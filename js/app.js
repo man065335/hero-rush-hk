@@ -70,6 +70,31 @@ function best(id) {
   return inStock[0] || offers(id, false)[0] || null;
 }
 
+// ---------- 關注（只存喺本機瀏覽器）：記低關注時嘅最平價，之後減價會提示 ----------
+const wKey = (id) => `${id}|${S.lang}`;
+const loadWatch = () => { try { return JSON.parse(localStorage.getItem('hr_watch')) || {}; } catch { return {}; } };
+S.watch = loadWatch();
+const saveWatch = () => localStorage.setItem('hr_watch', JSON.stringify(S.watch));
+const isWatched = (id) => !!S.watch[wKey(id)];
+function toggleWatch(id) {
+  const k = wKey(id);
+  if (S.watch[k]) delete S.watch[k];
+  else S.watch[k] = { p: best(id)?.price ?? null, t: Date.now() };
+  saveWatch();
+  toast(S.watch[k] ? T('已關注：{c}。減價會提你', { c: name(S.byId.get(id)) }) : T('已取消關注'));
+}
+// 關注之後減咗幾多（冇減就 null）
+function watchDrop(id) {
+  const w = S.watch[wKey(id)], now = best(id)?.price;
+  return w && w.p != null && now != null && now < w.p ? { was: w.p, now } : null;
+}
+function watchTag(id) {
+  if (!isWatched(id)) return '';
+  const d = watchDrop(id);
+  return d ? `<span class="watchTag drop" title="${T('關注時 {p}', { p: money(d.was) })}">★ ▼${Math.round((1 - d.now / d.was) * 100)}%</span>`
+    : `<span class="watchTag" title="${T('已關注')}">★</span>`;
+}
+
 // ---------- decks ----------
 function saveDecks() {
   localStorage.setItem('hr_decks', JSON.stringify(S.decks));
@@ -139,6 +164,7 @@ function filtered() {
     if (q && !`${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''}`.toLowerCase().includes(q)) return false;
     if (shop && !offers(c.id).some((o) => o.shop === shop)) return false;
     if (priced && !range(c.id)) return false;
+    if ($('#fWatch').checked && !isWatched(c.id)) return false;
     return true;
   });
   const sort = $('#sort').value;
@@ -164,7 +190,7 @@ function cardHTML(c) {
   const q = qtyOf(c.id);
   const cheap = r && offers(c.id)[0];
   const price = r
-    ? `<span class="price">${r.min === r.max ? money(r.min) : `${money(r.min)} <small>~ ${money(r.max)}</small>`} ${chgTag(c.id)}</span>
+    ? `<span class="price">${r.min === r.max ? money(r.min) : `${money(r.min)} <small>~ ${money(r.max)}</small>`} ${chgTag(c.id)} ${watchTag(c.id)}</span>
        <span class="cheap">${T('最平：{s}', { s: esc(shopName(cheap.shop)) })}</span>
        <span class="src">${T('{n} 個報價 · {d}', { n: r.n, d: diversity(r.shops) })}</span>`
     : '<span class="price none">暫無公開報價</span>';
@@ -193,7 +219,7 @@ function rowHTML(c) {
   }).join('');
   return `<tr class="row ${q ? 'has' : ''}" data-id="${esc(c.id)}">
     <td><img loading="lazy" src="${esc(img(c))}" alt="" data-open="${esc(c.id)}"></td>
-    <td class="nm" data-open="${esc(c.id)}"><span class="num">${esc(c.number)}${rarTag(c.rarity)}</span><br>${esc(name(c))} ${chgTag(c.id)}</td>
+    <td class="nm" data-open="${esc(c.id)}"><span class="num">${esc(c.number)}${rarTag(c.rarity)}</span><br>${esc(name(c))} ${chgTag(c.id)} ${watchTag(c.id)}</td>
     ${cells}
     <td class="addc"><button class="addS" data-add="${esc(c.id)}" title="加入牌組">＋</button>${q ? `<span class="inDeckS">×${q}</span>` : ''}</td></tr>`;
 }
@@ -238,6 +264,11 @@ function openCard(id) {
   $('#dlgPage').href = '/card/' + encodeURIComponent(id);
   $('#dlgEffect').textContent = (S.lang === 'zh' ? c.effectZh || c.effectEn : c.effectEn) || '';
   $('#dlgQty').textContent = qtyOf(id);
+  const wd = watchDrop(id), wv = S.watch[wKey(id)];
+  $('#dlgWatch').textContent = isWatched(id) ? T('★ 已關注') : T('☆ 關注此卡');
+  $('#dlgWatch').classList.toggle('on', isWatched(id));
+  $('#dlgWatchInfo').textContent = wd ? T('關注時 {p}，而家平咗 {d}', { p: money(wd.was), d: money(wd.was - wd.now) })
+    : wv && wv.p != null ? T('關注時 {p}', { p: money(wv.p) }) : '';
   const all = offers(id, false, true);
   const b = best(id);
   $('#dlgPrices').innerHTML = all.length
@@ -672,7 +703,8 @@ function bind() {
     if (typeof Market !== 'undefined') Market.render();
   });
   $('#curNote').hidden = S.cur === 'HKD';
-  ['#fSet', '#fRarity', '#fShop', '#sort', '#fPriced', '#fStock', '#fOverseas'].forEach((s) => $(s).addEventListener('change', () => { renderGrid(); renderDeckAll(); }));
+  $('#dlgWatch').addEventListener('click', () => { toggleWatch(S.dlgCard); openCard(S.dlgCard); renderGrid(false); });
+  ['#fSet', '#fRarity', '#fShop', '#sort', '#fPriced', '#fStock', '#fOverseas', '#fWatch'].forEach((s) => $(s).addEventListener('change', () => { renderGrid(); renderDeckAll(); }));
   $('#more').addEventListener('click', () => { S.shown += PAGE; renderGrid(false); });
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
   $('#filterToggle').addEventListener('click', () => $('#filters').classList.toggle('open'));
@@ -734,4 +766,7 @@ function bind() {
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === S.mode));
   setLang(S.lang);
   if (typeof Market !== 'undefined') { await Market.init(); renderGrid(false); renderDeckAll(); }
+  // 開網站時提示關注咗嘅卡有冇減價
+  const drops = S.cards.filter((c) => isWatched(c.id) && watchDrop(c.id));
+  if (drops.length) setTimeout(() => toast(T('你關注嘅卡有 {n} 張減咗價！喺「篩選」剔「只顯示關注」睇', { n: drops.length })), 800);
 })();

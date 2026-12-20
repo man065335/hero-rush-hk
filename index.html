@@ -63,6 +63,7 @@
       </select>
       <label class="chk"><input id="fPriced" type="checkbox"> 只顯示有報價</label>
       <label class="chk"><input id="fStock" type="checkbox"> 只計有貨</label>
+      <label class="chk"><input id="fWatch" type="checkbox"> 只顯示關注</label>
       <label class="chk" title="海外價已換算港幣，未計運費"><input id="fOverseas" type="checkbox"> 計埋海外報價</label>
       <label class="chk">顯示貨幣 <select id="fCur"></select></label>
       <span class="hint" id="curNote" hidden>（約數；輸入價錢仍以港幣計）</span>
@@ -187,6 +188,8 @@
         <span id="dlgQty">0</span>
         <button id="dlgPlus">＋</button>
         <span class="hint">張在牌組中</span>
+        <button type="button" id="dlgWatch" class="watchBtn">☆ 關注此卡</button>
+        <span class="hint" id="dlgWatchInfo"></span>
       </div>
       <h4>各卡店報價</h4>
       <table class="priceTable">

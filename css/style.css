@@ -313,3 +313,9 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
   .uiLang { position: absolute; top: 6px; right: 8px; min-width: 0; margin: 0; padding: 3px 9px; font-size: 12px; }
   .brand { padding-right: 46px; }
 }
+
+/* 關注 */
+.watchTag { font-size: 12px; color: #f5c518; white-space: nowrap; }
+.watchTag.drop { background: #13361f; color: #3ecf6e; border-radius: 4px; padding: 0 4px; }
+.watchBtn { margin-left: 12px; }
+.watchBtn.on { border-color: #f5c518; color: #f5c518; }
