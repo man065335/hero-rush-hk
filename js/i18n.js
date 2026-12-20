@@ -302,8 +302,10 @@ const EN = {
   // ---- 頁尾 ----
   '海外價以每日匯率換算（': 'Overseas prices use daily exchange rates (',
   '），未計運費。資料每日自動更新。卡圖及卡名版權屬 Marvel / Jason Entertainment。本網站與任何卡店無關，價格只供參考。': '), shipping not included. Data updates automatically every day. Card images and names © Marvel / Jason Entertainment. This site is not affiliated with any shop; prices are for reference only.',
-  '原盒／單包': 'Boxes',
-  '各卡舖每一彈嘅原盒同單包價錢，同單卡一齊自動更新。海外價已換算，未計運費；「每包約」= 盒價 ÷ 每盒包數。': 'Booster box and single pack prices for each set, updated together with single cards. Overseas prices are converted and exclude shipping; "per pack" = box price ÷ packs per box.',
+  '海外價已換算，未計運費。「每包約」= 盒價 ÷ 每盒包數。': 'Overseas prices are converted and exclude shipping. "Per pack" = box price ÷ packs per box.',
+  '每包約 {p}': '≈ {p} / pack',
+  '一盒': 'Box',
+  '撳入去睇各舖原盒／單包價': 'Tap to see box and pack prices by shop',
   '原盒': 'Booster box',
   '單包': 'Single pack',
   '每盒 {n} 包，最平有貨原盒每包約 {p}': '{n} packs per box; cheapest in-stock box works out to about {p} per pack',

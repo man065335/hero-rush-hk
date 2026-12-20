@@ -320,18 +320,27 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .watchBtn { margin-left: 12px; }
 .watchBtn.on { border-color: #f5c518; color: #f5c518; }
 
-/* 原盒／單包 */
-.sealedSet { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
-.sealedSet h3 { margin: 4px 0 6px; font-size: 16px; }
-.sealedSet h3 span { color: var(--muted); font-weight: 400; font-size: 13px; }
-.sealedSet h4 { margin: 10px 0 2px; font-size: 13px; color: var(--muted); font-weight: 400; }
-.sealedSet tr.oos td { opacity: .5; }
-.sealedSet td:nth-child(2) { white-space: nowrap; }
-.sealedSet td:last-child { width: 90px; color: var(--muted); font-size: 12px; }
-/* 窄手機：四個分頁自己一行，版本切換放下一行 */
-@media (max-width: 560px) {
-  .tabs { flex: 1 1 100%; }
-  .tab { white-space: nowrap; padding: 6px 2px; }
-  .edition { flex: 1 1 100%; }
-  .edition button { flex: 1; padding: 4px 6px; }
-}
+/* 原盒／單包：比價頁頂一列盒圖 */
+.boxStrip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: thin; }
+.boxTile { flex: 0 0 auto; display: flex; gap: 8px; align-items: center; text-align: left; padding: 6px 10px 6px 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-width: 190px; }
+.boxTile:hover { border-color: var(--accent2); }
+.boxTile img, .bsNoImg { width: 48px; height: 48px; object-fit: contain; border-radius: 4px; background: #fff; flex: 0 0 auto; }
+.bsNoImg { display: grid; place-items: center; font-size: 26px; background: var(--panel2); }
+.bsTxt { display: flex; flex-direction: column; font-size: 12px; line-height: 1.35; }
+.bsTxt span[data-noi18n] { color: var(--muted); font-size: 11px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bsBox { color: var(--accent2); font-weight: 700; }
+.bsBox small { color: var(--muted); font-weight: 400; }
+.bsPer { color: var(--muted); }
+#boxDlg { max-width: 560px; }
+.boxDlgBody { position: relative; padding: 16px; }
+.bsHead { display: flex; gap: 12px; align-items: center; }
+.bsHead img { width: 110px; height: 110px; object-fit: contain; background: #fff; border-radius: 6px; }
+.bsHead h3 { margin: 0 0 4px; }
+.bsHead h3 span { color: var(--muted); font-weight: 400; font-size: 13px; }
+.bsSum { margin: 0; color: var(--accent2); }
+#boxDlg h4 { margin: 12px 0 2px; font-size: 13px; color: var(--muted); font-weight: 400; }
+#boxDlg tr.oos td { opacity: .5; }
+#boxDlg td:nth-child(2) { white-space: nowrap; }
+#boxDlg td:last-child { width: 80px; color: var(--muted); font-size: 12px; }
+
+.boxDlgBody .close { top: 8px; right: 8px; }

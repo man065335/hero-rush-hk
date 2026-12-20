@@ -670,25 +670,44 @@ async function copy(text, msg) {
   catch { prompt(T('請手動複製：'), text); }
 }
 // ---------- 原盒／單包 ----------
-function renderSealed() {
+// 比價頁頂一列盒圖：最平有貨原盒（香港舖優先）同每包平均價；撳落去睇各舖詳細
+function sealedSets() {
   const sets = S.sealed?.sets || {};
-  const info = new Map(S.cards.map((c) => [c.set, c]));
-  const rank = (s) => { const i = SET_ORDER.findIndex((p) => s.startsWith(p)); return i < 0 ? 99 : i; };
-  const ids = Object.keys(sets).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  const rank = (x) => { const i = SET_ORDER.findIndex((p) => x.startsWith(p)); return i < 0 ? 99 : i; };
+  return Object.keys(sets).filter((id) => sets[id].box.length).sort((x, y) => rank(x) - rank(y) || x.localeCompare(y)).map((id) => [id, sets[id]]);
+}
+const cheapestBox = (s) => s.box.find((o) => o.inStock && o.region !== 'overseas') || s.box.find((o) => o.inStock) || s.box[0];
+function setTitle(id) {
+  const c = S.cards.find((x) => x.set === id);
+  return c ? (UI === 'zh' ? c.setNameZh || c.setName : c.setName) : '';
+}
+function renderBoxStrip() {
+  const list = sealedSets();
+  $('#boxStrip').hidden = !list.length;
+  $('#boxStrip').innerHTML = list.map(([id, s]) => {
+    const b = cheapestBox(s);
+    const per = s.packsPerBox ? `<span class="bsPer">${T('每包約 {p}', { p: money(b.price / s.packsPerBox) })}</span>` : '';
+    return `<button class="boxTile" data-set="${esc(id)}" title="${esc(T('撳入去睇各舖原盒／單包價'))}">
+      ${s.img ? `<img src="${esc(s.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="bsNoImg">📦</span>'}
+      <span class="bsTxt"><b>${esc(id)}</b> <span data-noi18n>${esc(setTitle(id))}</span>
+      <span class="bsBox">${T('一盒')} ${money(b.price)}${b.inStock ? '' : ` <small>${T('缺貨')}</small>`}</span>${per}</span>
+    </button>`;
+  }).join('');
+}
+function openBox(id) {
+  const s = S.sealed.sets[id];
   const row = (o) => `<tr${o.inStock ? '' : ' class="oos"'}>
     <td>${o.region === 'overseas' ? `<span class="tag os">${esc(T(S.shops[o.shop]?.country || '海外'))}</span> ` : ''}<a href="${esc(S.shops[o.shop]?.url || '#')}" target="_blank" rel="noopener">${esc(shopName(o.shop))}</a>
       <span class="tag">${o.lang === 'zh' ? T('簡中版') : T('英文版')}</span></td>
     <td class="p">${money(o.price)}${o.region === 'overseas' ? `<br><span class="hint">${o.cur} ${o.orig}</span>` : ''}</td>
     <td>${o.inStock ? T('有貨') : T('缺貨')}</td></tr>`;
-  const table = (title, list, per) => list.length ? `<h4>${title}</h4><table class="priceTable"><tbody>${list.map((o) => row(o)).join('')}</tbody></table>${per || ''}` : '';
-  $('#sealedList').innerHTML = ids.length ? ids.map((id) => {
-    const s = sets[id], c = info.get(id);
-    const nm = c ? (S.lang === 'zh' || UI === 'zh' ? c.setNameZh || c.setName : c.setName) : '';
-    const cheapBox = s.box.find((o) => o.inStock && o.region !== 'overseas') || s.box.find((o) => o.inStock);
-    const per = s.packsPerBox && cheapBox ? `<p class="hint">${T('每盒 {n} 包，最平有貨原盒每包約 {p}', { n: s.packsPerBox, p: money(cheapBox.price / s.packsPerBox) })}</p>` : '';
-    return `<section class="sealedSet"><h3>${esc(id)} <span data-noi18n>${esc(nm)}</span></h3>
-      ${table(T('原盒'), s.box, per)}${table(T('單包'), s.pack)}</section>`;
-  }).join('') : `<p class="hint">${T('暫時未有資料')}</p>`;
+  const table = (title, list) => list.length ? `<h4>${title}</h4><table class="priceTable"><tbody>${list.map(row).join('')}</tbody></table>` : '';
+  const b = cheapestBox(s);
+  const per = s.packsPerBox ? `<p class="bsSum">${T('每盒 {n} 包，最平有貨原盒每包約 {p}', { n: s.packsPerBox, p: money(b.price / s.packsPerBox) })}</p>` : '';
+  $('#sealedList').innerHTML = `<div class="bsHead">${s.img ? `<img src="${esc(s.img)}" alt="" referrerpolicy="no-referrer">` : ''}
+    <div><h3>${esc(id)} <span data-noi18n>${esc(setTitle(id))}</span></h3>${per}</div></div>
+    ${table(T('原盒'), s.box)}${table(T('單包'), s.pack)}`;
+  $('#boxDlg').showModal();
 }
 function switchView(v) {
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
@@ -698,7 +717,7 @@ function switchView(v) {
 function setLang(l) {
   S.lang = l; localStorage.setItem('hr_lang', l);
   document.querySelectorAll('.edition button').forEach((b) => b.classList.toggle('active', b.dataset.lang === l));
-  renderGrid(); renderDeckAll(); renderSealed();
+  renderGrid(); renderDeckAll(); renderBoxStrip();
   if (typeof Market !== 'undefined') Market.render();
 }
 
@@ -718,10 +737,13 @@ function bind() {
   $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(renderGrid, 150); });
   $('#fCur').innerHTML = Object.entries(CURRENCIES).map(([k, c]) => `<option value="${k}">${k} ${c}</option>`).join('');
   $('#fCur').value = S.cur;
+  $('#boxStrip').addEventListener('click', (e) => { const t = e.target.closest('[data-set]'); if (t) openBox(t.dataset.set); });
+  $('#boxDlgClose').addEventListener('click', () => $('#boxDlg').close());
+  $('#boxDlg').addEventListener('click', (e) => { if (e.target.id === 'boxDlg') $('#boxDlg').close(); });
   $('#fCur').addEventListener('change', (e) => {
     S.cur = e.target.value; localStorage.setItem('hr_cur', S.cur);
     $('#curNote').hidden = S.cur === 'HKD';
-    renderGrid(); renderDeckAll(); renderSealed(); if (S.dlgCard && $('#cardDlg').open) openCard(S.dlgCard);
+    renderGrid(); renderDeckAll(); renderBoxStrip(); if (S.dlgCard && $('#cardDlg').open) openCard(S.dlgCard);
     if (typeof Market !== 'undefined') Market.render();
   });
   $('#curNote').hidden = S.cur === 'HKD';

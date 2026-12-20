@@ -43,7 +43,7 @@ async function shopifySealed(host, handle, currency, country, keep) {
     for (const p of j.products) {
       if (!keep(p)) continue;
       const v = p.variants.find((x) => x.available) || p.variants[0];
-      out.push({ title: p.title, price: Number(v.price), inStock: p.variants.some((x) => x.available) });
+      out.push({ title: p.title, price: Number(v.price), inStock: p.variants.some((x) => x.available), imageUrl: p.images?.[0]?.src || null });
     }
     if (j.products.length < 250) break;
     await sleep(800);
@@ -57,7 +57,7 @@ export const SEALED_SOURCES = [
   { id: 'bg', region: 'hk', currency: 'HKD',
     fetch: async () => (await shopifyCollection('bgtcg.com', 'products-marvel-hero-rush'))
       .filter((p) => !/single/i.test(p.product_type))
-      .map((p) => ({ title: p.title, price: Number(p.variants[0].price), inStock: p.variants.some((v) => v.available) })) },
+      .map((p) => ({ title: p.title, price: Number(p.variants[0].price), inStock: p.variants.some((v) => v.available), imageUrl: p.images?.[0]?.src || null })) },
   { id: 'championhall', region: 'hk', currency: 'HKD',
     fetch: async () => (await shopage('www.championhalltcg.com', (n) => /marvel|hero rush|超英/i.test(n))).filter((r) => /hero rush/i.test(r.title)) },
   { id: 'cardslash', region: 'hk', currency: 'HKD',
@@ -84,7 +84,7 @@ export async function buildSealed(fx, old = null) {
         const orig = Number(r.price), rate = fx[src.currency];
         if (!(orig > 0 && orig < 99999) || !rate) continue;
         const lang = (r.lang || guessLang(title, 'en')) === 'zh-CN' ? 'zh' : 'en';
-        raw.push({ set, type: typeOf(title), title, shop: src.id, price: Math.round(orig * rate * 10) / 10, inStock: !!r.inStock, lang,
+        raw.push({ set, type: typeOf(title), title, shop: src.id, price: Math.round(orig * rate * 10) / 10, inStock: !!r.inStock, lang, img: r.imageUrl || null,
           ...(src.region === 'overseas' ? { region: 'overseas', cur: src.currency, orig } : {}), packs: packsIn(title) });
         n++;
       }
@@ -116,7 +116,16 @@ export async function buildSealed(fx, old = null) {
     const { set, type, packs, ...o } = r;
     s[type].push(o);
   }
-  for (const s of Object.values(sets)) for (const t of ['box', 'pack']) s[t].sort((a, b) => (b.inStock - a.inStock) || a.price - b.price);
+  const DEFAULT_PACKS = { BP: 20, SP: 20, LP: 30 };
+  for (const [id, s] of Object.entries(sets)) {
+    for (const t of ['box', 'pack']) s[t].sort((a, b) => (b.inStock - a.inStock) || a.price - b.price);
+    s.packsPerBox ??= DEFAULT_PACKS[id.slice(0, 2)] ?? null;
+    // 盒圖：原盒產品相，按 IMG_PREF 次序揀（ACard 嘅相係正面盒相；BG 部分係單包相）
+    const IMG_PREF = ['acard', 'imaginarium', 'spectre', 'championhall', 'cardslash', 'bg'];
+    const pick = (list) => list.filter((o) => o.img).sort((x, y) => IMG_PREF.indexOf(x.shop) - IMG_PREF.indexOf(y.shop))[0];
+    s.img = (pick(s.box) || pick(s.pack))?.img || null;
+    for (const t of ['box', 'pack']) for (const o of s[t]) delete o.img;
+  }
   return { data: { updatedAt: new Date().toISOString(), sets }, report };
 }
 
