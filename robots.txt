@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://herorushcardprice-hk.pages.dev/sitemap.xml

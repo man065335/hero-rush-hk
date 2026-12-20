@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Marvel Hero Rush 單卡格價網 & 組牌工具</title>
+<meta name="description" content="Marvel Hero Rush（漫威超英擊戰）TCG 單卡比價：香港卡舖同星馬台菲海外價一次睇晒，每日更新，附價格走勢、組牌計價、匯出牌組圖同免登入交易區。Hero Rush card price checker &amp; deck builder for Hong Kong and overseas shops.">
+<meta name="keywords" content="Marvel Hero Rush, Hero Rush TCG, 漫威超英擊戰, 單卡, 比價, 格價, 卡價, 組牌, deck builder, card prices, Hong Kong">
+<link rel="alternate" hreflang="zh-HK" href="https://herorushcardprice-hk.pages.dev/">
+<link rel="alternate" hreflang="en" href="https://herorushcardprice-hk.pages.dev/?ui=en">
+<link rel="alternate" hreflang="x-default" href="https://herorushcardprice-hk.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://herorushcardprice-hk.pages.dev/">
+<meta property="og:title" content="Marvel Hero Rush 單卡格價網 &amp; 組牌工具">
+<meta property="og:description" content="香港卡舖同海外單卡價一次睇晒，每日更新。組牌計價、匯出牌組圖、免登入交易區。">
+<meta property="og:locale" content="zh_HK">
+<meta property="og:locale:alternate" content="en_US">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -17,6 +28,7 @@
     <button class="tab" data-view="trade">交易區 <span class="badge" id="mkBadge">0</span></button>
     <button class="tab" data-view="deck">我的牌組 <span class="badge" id="deckCountBadge">0</span></button>
   </nav>
+  <button id="uiLang" class="uiLang" type="button">EN</button>
   <div class="edition" role="group" aria-label="版本">
     <button data-lang="en" class="active">英文版</button>
     <button data-lang="zh">簡中版</button>
@@ -56,7 +68,7 @@
       </div>
       <aside class="deckSide" id="deckSide">
         <div class="deckSideHead" id="deckSideHead">
-          <strong id="sideDeckName">牌組</strong>
+          <strong id="sideDeckName" data-noi18n></strong>
           <span id="sideDeckTotal"></span>
           <span class="chev">▴</span>
         </div>
@@ -93,7 +105,7 @@
   <!-- ========== 牌組 ========== -->
   <section id="view-deck" class="view">
     <div class="deckBar">
-      <select id="deckSelect"></select>
+      <select id="deckSelect" data-noi18n></select>
       <input id="deckName" placeholder="牌組名稱">
       <button id="deckNew">新增牌組</button>
       <button id="deckDup">複製</button>
@@ -261,6 +273,7 @@
 
 <div class="toast" id="toast"></div>
 <footer>海外價以每日匯率換算（<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>），未計運費。資料每日自動更新。卡圖及卡名版權屬 Marvel / Jason Entertainment。本網站與任何卡店無關，價格只供參考。</footer>
+<script src="js/i18n.js"></script>
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
 <script src="js/history.js"></script>

@@ -5,9 +5,9 @@
 const History = (() => {
   // 三個系列用固定次序的分類色（已用 dataviz 驗證器測試深色背景：色盲分辨、對比度全部通過）
   const SERIES = [
-    { name: '香港最低', color: '#338ced' },
-    { name: '香港中位數', color: '#e76624' },
-    { name: '海外最低', color: '#00a888' },
+    { name: T('香港最低'), color: '#338ced' },
+    { name: T('香港中位數'), color: '#e76624' },
+    { name: T('海外最低'), color: '#00a888' },
   ];
   let data = null;
   let loading = null;
@@ -25,10 +25,10 @@ const History = (() => {
 
   function changeHTML(prev, cur) {
     if (prev == null || cur == null) return '<span class="chg flat">—</span>';
-    if (cur === prev) return '<span class="chg flat">持平</span>';
+    if (cur === prev) return `<span class="chg flat">${T('持平')}</span>`;
     const up = cur > prev;
     const d = cur - prev;
-    return `<span class="chg ${up ? 'up' : 'down'}">${up ? '▲ 升' : '▼ 跌'} ${money(Math.abs(Math.round(d * 10) / 10))} (${Math.abs(pct(prev, cur)).toFixed(1)}%)</span>`;
+    return `<span class="chg ${up ? 'up' : 'down'}">${T(up ? '▲ 升' : '▼ 跌')} ${money(Math.abs(Math.round(d * 10) / 10))} (${Math.abs(pct(prev, cur)).toFixed(1)}%)</span>`;
   }
 
   // ---------- chart ----------
@@ -106,7 +106,7 @@ const History = (() => {
     const h = await load();
     if (S.dlgCard !== id) return; // 用戶已經揀咗另一張卡
     const ser = h.s[`${id}|${S.lang}`];
-    if (!ser) { el.innerHTML = `<h4>價格走勢</h4><p class="hint">暫時未有${LANG_LABEL[S.lang]}價格記錄。</p>`; return; }
+    if (!ser) { el.innerHTML = `<h4>${T('價格走勢')}</h4><p class="hint">${T('暫時未有{l}價格記錄。', { l: LANG_LABEL[S.lang] })}</p>`; return; }
 
     const start = Math.max(0, h.days.length - range);
     const days = h.days.slice(start);
@@ -139,14 +139,14 @@ const History = (() => {
     el.innerHTML = `
       <div class="hHead">
         <h4>價格走勢</h4>
-        <div class="hRange modeSwitch">${[30, 90, 180].map((r) => `<button type="button" data-hrange="${r}" class="${r === range ? 'active' : ''}">${r} 日</button>`).join('')}</div>
+        <div class="hRange modeSwitch">${[30, 90, 180].map((r) => `<button type="button" data-hrange="${r}" class="${r === range ? 'active' : ''}">${T('{n} 日', { n: r })}</button>`).join('')}</div>
       </div>
-      <p class="hSummary">${cur != null ? `香港最低價 <b>${money(cur)}</b>（${h.days[ci]}） ${changeHTML(prev, cur)}` : '香港暫無有貨報價'}
-        ${vis.length > 1 ? `<span class="hint">· ${range} 日內最低 ${money(Math.min(...vis))}／最高 ${money(Math.max(...vis))}</span>` : ''}</p>
+      <p class="hSummary">${cur != null ? `${T('香港最低價')} <b>${money(cur)}</b> (${h.days[ci]}) ${changeHTML(prev, cur)}` : T('香港暫無有貨報價')}
+        ${vis.length > 1 ? `<span class="hint">· ${T('{n} 日內最低 {lo}／最高 {hi}', { n: range, lo: money(Math.min(...vis)), hi: money(Math.max(...vis)) })}</span>` : ''}</p>
       ${series.length > 1 ? `<div class="hLegend">${series.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div>` : ''}
       ${geom ? `<div class="hChart">${geom.svg}<div class="htip" hidden></div></div>` : ''}
-      ${recorded < 2 ? `<p class="hint">已記錄 ${recorded} 日。每次價格更新都會記低當日價錢，走勢會逐日累積。</p>` : ''}
-      <details class="hTable"><summary>每日價格表（${rows.length} 日）</summary>
+      ${recorded < 2 ? `<p class="hint">${T('已記錄 {n} 日。每次價格更新都會記低當日價錢，走勢會逐日累積。', { n: recorded })}</p>` : ''}
+      <details class="hTable"><summary>${T('每日價格表（{n} 日）', { n: rows.length })}</summary>
         <table class="priceTable"><thead><tr><th>日期</th><th>香港最低</th><th>升跌</th><th>香港中位數</th><th>海外最低</th></tr></thead><tbody>${tableRows}</tbody></table>
       </details>`;
     if (geom) bindHover(el.querySelector('.hChart'), days, series, geom);
