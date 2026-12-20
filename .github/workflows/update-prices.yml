@@ -20,6 +20,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Check official card list (daily)
+        # 每日朝早 07:00 嗰次（同手動執行）先重新攞官方卡表；有新卡就加入，出錯就沿用舊卡表
+        if: github.event.schedule == '0 23 * * *' || github.event_name == 'workflow_dispatch'
+        run: node scripts/update-catalog.mjs
       - name: Scrape shop prices
         # 要逐頁抓嘅來源（SecretBase）只喺朝早 07:00 嗰次或者手動執行時抓，其餘沿用上次價格
         run: |
@@ -34,6 +38,6 @@ jobs:
         run: |
           git config user.name "price-bot"
           git config user.email "price-bot@users.noreply.github.com"
-          git add data/prices.json data/history.json data/sealed.json card sitemap.xml
+          git add data/cards.json data/prices.json data/history.json data/sealed.json card sitemap.xml
           git diff --cached --quiet || git commit -m "Update prices $(date -u +%Y-%m-%dT%H:%MZ)"
           git push
