@@ -56,6 +56,8 @@ node scripts/serve.mjs           # 開 http://localhost:8080
 
 管理：喺 Supabase 的 **Table Editor → listings** 可以直接刪帖；被檢舉而隱藏的帖，把 `reports` 改返 0 就會重新顯示。
 
+⚠️ Supabase Advisors 會警告 `public_listings` 係「security definer view」：**唔好撳 Fix**。呢個檢視刻意用擁有者權限，只公開有效帖、唔包密鑰；改成 security_invoker 會令網站讀唔到任何帖。如果唔小心改咗，行 `alter view public_listings set (security_invoker = false);` 改返。
+
 安全設計：資料表唔對外開放，所有寫入都經 `create_listing`／`update_listing`／`close_listing`／`report_listing` 函數；修改及落架要用放帖時瀏覽器產生嘅密鑰（伺服器只存 bcrypt 雜湊）。聯絡連結只接受 wa.me、instagram.com、facebook.com、t.me 等常見平台。
 
 ## 加新卡店
