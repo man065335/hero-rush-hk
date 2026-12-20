@@ -8,7 +8,9 @@ const UI = (() => {
   if (q === 'en' || q === 'zh') { localStorage.setItem('hr_ui', q); return q; }
   const saved = localStorage.getItem('hr_ui');
   if (saved === 'en' || saved === 'zh') return saved;
-  // 第一次嚟：瀏覽器唔係中文就用英文
+  // 第一次嚟：喺香港／澳門或者瀏覽器係中文就用中文，否則用英文
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  if (tz === 'Asia/Hong_Kong' || tz === 'Asia/Macau') return 'zh';
   return (navigator.languages || [navigator.language]).some((l) => /^zh/i.test(l)) ? 'zh' : 'en';
 })();
 
@@ -283,6 +285,8 @@ const EN = {
   '由牌組一鍵放帖': 'Post from deck',
   '剔走已經有嘅卡、改數量同價錢，所有卡會合併成一個帖。': 'Untick cards you already have and adjust quantities and prices; all cards go into one post.',
   '全選': 'Select all',
+  '顯示貨幣': 'Currency',
+  '（約數；輸入價錢仍以港幣計）': '(approx.; prices you enter are still in HKD)',
   '此卡專頁（可分享）': 'Card page (shareable)',
   '全部卡牌價錢列表': 'All card prices',
 

@@ -28,6 +28,7 @@ async function load() {
   (prices.shops || []).forEach((s) => { S.shops[s.id] = s; });
   S.updatedAt = prices.updatedAt;
   S.chg = prices.chg || {};
+  S.fx = prices.fx || { HKD: 1 };
 }
 
 const SET_ORDER = ['BP', 'SP', 'LP', 'SD', 'CB', 'EB', 'TB', 'PB'];
@@ -35,7 +36,22 @@ const RAR_ORDER = ['C', 'R', 'SR', 'UR', 'GR', 'ER', 'CR', 'PR', 'TR', 'MR', 'SE
 const img = (c) => (S.lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl);
 const name = (c) =>(S.lang === 'zh' ? c.nameZh || c.nameEn : c.nameEn || c.nameZh) || c.id;
 const shopName = (id) => T(S.shops[id]?.name || id);
-const money = (n) => (n == null ? '—' : 'HK$' + (Number.isInteger(n) ? n : n.toFixed(1)));
+// 顯示貨幣：所有價錢內部都係港幣，顯示時先換算。輸入（你的單價、放帖價錢）仍然係港幣。
+const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', CNY: '¥' };
+// 第一次嚟：瀏覽器語言有香港／澳門就用港幣，否則按時區估貨幣
+const curGuess = () => {
+  if ((navigator.languages || [navigator.language]).some((l) => /-(HK|MO)\b/i.test(l))) return 'HKD';
+  const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+  return { 'Asia/Singapore': 'SGD', 'Asia/Kuala_Lumpur': 'MYR', 'Asia/Kuching': 'MYR', 'Asia/Taipei': 'TWD', 'Asia/Manila': 'PHP', 'Asia/Shanghai': 'CNY' }[tz]
+    || (/^America\//.test(tz) ? 'USD' : 'HKD');
+};
+S.cur = CURRENCIES[localStorage.getItem('hr_cur')] ? localStorage.getItem('hr_cur') : curGuess();
+const conv = (n) => (S.cur === 'HKD' || !S.fx?.[S.cur] ? n : n / S.fx[S.cur]);
+const money = (n) => {
+  if (n == null) return '—';
+  const v = conv(n), r = Math.round(v * 10) / 10;
+  return CURRENCIES[S.cur] + (S.cur === 'TWD' || S.cur === 'PHP' || v >= 1000 ? Math.round(v).toLocaleString('en-US') : Number.isInteger(r) ? r : r.toFixed(1));
+};
 
 // 海外報價（未計運費）預設唔計入最平價；剔「計埋海外報價」先計。卡牌詳情（includeOverseas）永遠顯示。
 function offers(id, stockOnly = $('#fStock').checked, includeOverseas = $('#fOverseas').checked) {
@@ -647,6 +663,15 @@ function bind() {
   document.querySelectorAll('.edition button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
   let qt;
   $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(renderGrid, 150); });
+  $('#fCur').innerHTML = Object.entries(CURRENCIES).map(([k, c]) => `<option value="${k}">${k} ${c}</option>`).join('');
+  $('#fCur').value = S.cur;
+  $('#fCur').addEventListener('change', (e) => {
+    S.cur = e.target.value; localStorage.setItem('hr_cur', S.cur);
+    $('#curNote').hidden = S.cur === 'HKD';
+    renderGrid(); renderDeckAll(); if (S.dlgCard && $('#cardDlg').open) openCard(S.dlgCard);
+    if (typeof Market !== 'undefined') Market.render();
+  });
+  $('#curNote').hidden = S.cur === 'HKD';
   ['#fSet', '#fRarity', '#fShop', '#sort', '#fPriced', '#fStock', '#fOverseas'].forEach((s) => $(s).addEventListener('change', () => { renderGrid(); renderDeckAll(); }));
   $('#more').addEventListener('click', () => { S.shown += PAGE; renderGrid(false); });
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
