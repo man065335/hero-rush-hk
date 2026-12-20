@@ -1,4 +1,4 @@
-# Hero Rush 香港單卡比價 & 組牌工具
+# Marvel Hero Rush 單卡格價網 & 組牌工具
 
 網站：**https://herorushcardprice-hk.pages.dev**
 
