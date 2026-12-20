@@ -40,7 +40,6 @@ node scripts/serve.mjs           # 開 http://localhost:8080
 
 - **程式碼及自動抓價**：GitHub repo `man065335/hero-rush-hk`。`.github/workflows/update-prices.yml` 每日香港時間 07:00／18:00／22:30 自動抓價，將 `data/prices.json`、`data/history.json` commit 返 repo（亦可喺 Actions 頁手動按 Run workflow）。
 - **網站寄存**：Cloudflare Pages 項目 `herorushcardprice-hk`，連接 GitHub repo 嘅 `main` branch；冇 build command，輸出目錄 `/`。每次 repo 有新 commit（包括自動抓價）都會自動重新發佈。
-- 同時開咗 GitHub Pages（man065335.github.io/hero-rush-hk/），可以喺 repo → Settings → Pages 熄咗。
 
 ## 開啟交易區（Supabase，免費）
 
