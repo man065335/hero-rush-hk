@@ -40,4 +40,9 @@ jobs:
           git config user.email "price-bot@users.noreply.github.com"
           git add data/cards.json data/prices.json data/history.json data/sealed.json card sitemap.xml
           git diff --cached --quiet || git commit -m "Update prices $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push
+          # 跑緊期間 main 可能有新 commit：先 rebase 再 push，最多試 3 次
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && exit 0
+            sleep 5
+          done
+          exit 1
