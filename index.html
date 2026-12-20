@@ -253,6 +253,11 @@
     </div>
     <label>暱稱（可留空） <input id="pfNick" maxlength="30"></label>
     <label>備註（可留空） <textarea id="pfNote" maxlength="200" rows="2" placeholder="例如 可換卡、多買有優惠"></textarea></label>
+    <div class="photoField" data-photo="pf">
+      <label>卡牌相片（可留空，最多 4 張）<input id="pfPhotoIn" type="file" accept="image/*" multiple></label>
+      <div class="photoPrev" id="pfPhotoPrev"></div>
+      <p class="hint">會自動縮細同清走相片入面嘅位置資料。請只影卡牌，唔好影到人樣、地址等私人資料。</p>
+    </div>
     <p class="hint">聯絡資料會公開顯示，請只填你願意公開的方式。帖子 30 日後自動過期；修改及落架只可以喺放帖嘅呢部機進行。</p>
     <div class="formBtns">
       <button type="button" id="pfCancel">取消</button>
@@ -290,6 +295,11 @@
     </div>
     <label>暱稱（可留空） <input id="bfNick" maxlength="30"></label>
     <label>備註（可留空） <textarea id="bfNote" maxlength="200" rows="2" placeholder="例如 齊卡優先、可散買"></textarea></label>
+    <div class="photoField" data-photo="bf">
+      <label>卡牌相片（可留空，最多 4 張）<input id="bfPhotoIn" type="file" accept="image/*" multiple></label>
+      <div class="photoPrev" id="bfPhotoPrev"></div>
+      <p class="hint">會自動縮細同清走相片入面嘅位置資料。請只影卡牌，唔好影到人樣、地址等私人資料。</p>
+    </div>
     <div class="formBtns">
       <button type="button" id="bfCancel">取消</button>
       <button type="submit" class="primary" id="bfSubmit">放帖</button>

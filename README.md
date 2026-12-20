@@ -27,6 +27,7 @@ $1、$9,999 等佔位價會自動過濾；冇報價就顯示「暫無公開報�
 - **加到手機主畫面**：有 `manifest.webmanifest` 同 `sw.js`（先用網絡、斷網先用快取）。改咗 `sw.js` 嘅檔案清單要將 `CACHE` 版本號加一。
 - **原盒／單包**：`scripts/sealed.mjs` 抓 ACard、BG、Champion Hall、Card Slash、Imaginarium、Spectre 嘅原盒同單包，寫入 `data/sealed.json`（連盒相連結，ACard 優先）。比價頁頂一列盒圖顯示最平原盒同每包平均價（BP／SP 一盒 20 包、LP 30 包），撳落去睇各舖。預組 SD01–06 以「一副」計。預訂／訂單、First Edition、Case、卡套、冇寫明邊副嘅預組唔收。單獨試：`node scripts/sealed.mjs`。
 - **每日檢查卡表**：每朝 07:00 嗰次自動抓價會行 `scripts/update-catalog.mjs`，重新攞官方卡表，有新卡就加入（卡頁同 sitemap 跟住重建）。官方出錯、卡數少咗 5% 以上、或者有舊卡消失，就保留舊卡表唔覆蓋，記錄喺 Actions log。
+- **交易帖相片**：放帖可以上載最多 4 張卡牌相（瀏覽器先縮細到長邊 1600px、清走 GPS 等資料）。要先喺 Supabase SQL Editor 行一次 `supabase/photos.sql`（開 Storage bucket `listing-photos`、加 `photos` 欄、更新 `create_listing`）。要刪相：Supabase → Storage → listing-photos。
 - **分享預覽圖**：`img/og.jpg`。
 
 ## 每張卡獨立網頁（Google 收錄用）

@@ -48,6 +48,66 @@ const Market = (() => {
   }
   const withTs = async (body) => (TS_KEY ? { ...body, p_ts: await turnstileToken() } : body);
 
+  // ---------- 交易帖相片（Supabase Storage：listing-photos）----------
+  const PHOTO_MAX = 4;
+  const photoUrl = (p) => `${cfg.supabaseUrl}/storage/v1/object/public/listing-photos/${p}`;
+  const picked = { pf: [], bf: [] }; // [{ blob, url }]
+  // 縮細（長邊 1600px）再轉 JPEG：會順手清走 EXIF（GPS 位置等），亦確保少過 1 MB
+  async function shrink(file) {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    let max = 1600, q = 0.82, blob;
+    for (let i = 0; i < 5; i++) {
+      const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+      blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', q));
+      if (blob && blob.size < 950e3) break;
+      max = Math.round(max * 0.8); q = Math.max(0.6, q - 0.08);
+    }
+    bmp.close?.();
+    return blob;
+  }
+  function renderPicked(p) {
+    $(`#${p}PhotoPrev`).innerHTML = picked[p].map((x, i) => `<span class="ph"><img src="${x.url}" alt=""><button type="button" data-ph-del="${p}:${i}" aria-label="${T('移除')}">×</button></span>`).join('');
+  }
+  function clearPicked(p) { picked[p].forEach((x) => URL.revokeObjectURL(x.url)); picked[p] = []; renderPicked(p); $(`#${p}PhotoIn`).value = ''; }
+  async function addPhotos(p, files) {
+    for (const file of files) {
+      if (picked[p].length >= PHOTO_MAX) { toast(T('每個帖最多 {n} 張相', { n: PHOTO_MAX })); break; }
+      if (!/^image\//.test(file.type)) continue;
+      try { const blob = await shrink(file); picked[p].push({ blob, url: URL.createObjectURL(blob) }); }
+      catch { toast(T('讀取唔到呢張相：{f}', { f: file.name })); }
+    }
+    $(`#${p}PhotoIn`).value = '';
+    renderPicked(p);
+  }
+  // 上載到隨機資料夾，回傳檔名清單（例如 ["3f9c…/0.jpg"]）
+  async function uploadPicked(p) {
+    if (!picked[p].length) return null;
+    const dir = newKey().slice(0, 32);
+    const names = [];
+    for (const [i, x] of picked[p].entries()) {
+      const name = `${dir}/${i}.jpg`;
+      const res = await fetch(`${cfg.supabaseUrl}/storage/v1/object/listing-photos/${name}`, {
+        method: 'POST',
+        headers: {
+          apikey: cfg.supabaseAnonKey, 'Content-Type': 'image/jpeg', 'x-upsert': 'false',
+          ...(cfg.supabaseAnonKey.startsWith('eyJ') ? { Authorization: `Bearer ${cfg.supabaseAnonKey}` } : {}),
+        },
+        body: x.blob,
+      });
+      if (!res.ok) { let m = res.statusText; try { m = JSON.parse(await res.text()).message || m; } catch {} throw new Error(T('上載相片失敗：') + m); }
+      names.push(name);
+    }
+    return names;
+  }
+  function photosHTML(l) {
+    if (!CLOUD || !l.photos?.length) return '';
+    return `<div class="mkPhotos">${l.photos.filter((p) => /^[0-9a-f]{32}\/[0-3]\.(jpg|webp)$/.test(p)).map((p, i) =>
+      `<a href="${esc(photoUrl(p))}" target="_blank" rel="noopener" title="${T('睇大圖')}"><img src="${esc(photoUrl(p))}" alt="${T('賣家相片 {n}', { n: i + 1 })}" loading="lazy"></a>`).join('')}</div>`;
+  }
+
   const newKey = () => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
   async function api(path, body) {
@@ -64,6 +124,7 @@ const Market = (() => {
     if (!res.ok) {
       let msg = res.statusText; try { msg = JSON.parse(text).message || msg; } catch {}
       if (msg === 'captcha failed') msg = T('真人驗證失敗，請重新再試');
+      if (msg === 'bad photos') msg = T('相片上載唔完整，請再試');
       throw new Error(msg);
     }
     return text ? JSON.parse(text) : null;
@@ -71,7 +132,7 @@ const Market = (() => {
   const fromRow = (r) => ({
     id: r.id, createdAt: r.created_at, type: r.type, card: r.card_id, lang: r.lang, price: r.price == null ? null : Number(r.price),
     qty: r.qty, condition: r.condition, area: r.area, contactType: r.contact_type, contact: r.contact, nickname: r.nickname, note: r.note,
-    items: r.items || null,
+    items: r.items || null, photos: r.photos || null,
   });
 
   const db = {
@@ -88,7 +149,7 @@ const Market = (() => {
         id = await api('rpc/create_listing', await withTs({
           p_key: key, p_type: l.type, p_card_id: l.card, p_lang: l.lang, p_price: l.price, p_qty: l.qty, p_condition: l.condition,
           p_area: l.area, p_contact_type: l.contactType, p_contact: l.contact, p_nickname: l.nickname, p_note: l.note,
-          p_items: l.items || null,
+          p_items: l.items || null, ...(l.photos ? { p_photos: l.photos } : {}),
         }));
       } else {
         id = 'demo-' + newKey().slice(0, 12);
@@ -169,6 +230,7 @@ const Market = (() => {
         <div class="mkName">${T('{t} {k} 款卡（共 {n} 張）', { t: T(l.type === 'sell' ? '出售' : '徵求'), k: its.length, n: cards })}</div>
         <div class="mkThumbs">${thumbs}</div>
         <div class="mkPrice">${total ? T(l.type === 'want' ? (priced ? '總預算 ' : '部分預算 ') : (priced ? '合共 ' : '已標價部分 ')) + money(total) : (l.type === 'want' ? T('價錢可議') : '—')}</div>
+        ${photosHTML(l)}
         <details class="mkDetails"><summary>${T('睇晒卡牌清單')}</summary><ul>${rows}</ul></details>
         <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), ago(l.createdAt)].filter(Boolean).join(' · ')}</div>
         ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}
@@ -192,6 +254,7 @@ const Market = (() => {
           <span class="num">${esc(c.number)}</span>${rarTag(c.rarity)}<span class="tag">${LANG_LABEL[l.lang]}</span></div>
         <div class="mkName" data-open="${esc(c.id)}">${esc(name(c))}</div>
         <div class="mkPrice">${l.price ? money(l.price) : (l.type === 'want' ? T('價錢可議') : '—')} <small>${T('× {n} 張', { n: l.qty })}</small></div>
+        ${photosHTML(l)}
         <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), ago(l.createdAt)].filter(Boolean).join(' · ')}</div>
         ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}
         <div class="mkActions">
@@ -248,6 +311,7 @@ const Market = (() => {
     $('#pfCard').value = cardId ? `${cardId} ${name(S.byId.get(cardId))}` : '';
     $('#pfLang').value = S.lang;
     fillContact('#pf');
+    clearPicked('pf');
     typeChanged();
     $('#postDlg').showModal();
   }
@@ -272,7 +336,9 @@ const Market = (() => {
     localStorage.setItem('hr_contact', JSON.stringify({ type: l.contactType, contact: l.contact, nickname: l.nickname, area: l.area }));
     const btn = $('#pfSubmit'); btn.disabled = true;
     try {
+      l.photos = await uploadPicked('pf');
       await db.create(l);
+      clearPicked('pf');
       $('#postDlg').close();
       toast(T('已放帖！可以喺「我的帖子」修改或落架'));
       await refresh();
@@ -308,6 +374,7 @@ const Market = (() => {
         <td><input type="number" class="bfP" min="1" max="100000" step="0.5" value="${r.custom ? r.p : ''}" placeholder="${ref || (type === 'want' ? T('可議') : '')}"></td></tr>`;
     }).join('');
     fillContact('#bf');
+    clearPicked('bf');
     bulkSummary();
     $('#bulkDlg').showModal();
   }
@@ -345,7 +412,9 @@ const Market = (() => {
     localStorage.setItem('hr_contact', JSON.stringify({ type: l.contactType, contact, nickname: l.nickname, area: l.area }));
     const btn = $('#bfSubmit'); btn.disabled = true;
     try {
+      l.photos = await uploadPicked('bf');
       await db.create(l);
+      clearPicked('bf');
       $('#bulkDlg').close();
       await refresh();
       renderGrid(false); renderDeckAll();
@@ -356,6 +425,12 @@ const Market = (() => {
   }
 
   function bind() {
+    for (const p of ['pf', 'bf']) $(`#${p}PhotoIn`).addEventListener('change', (e) => addPhotos(p, [...e.target.files]));
+    document.body.addEventListener('click', (e) => {
+      const d = e.target.closest('[data-ph-del]'); if (!d) return;
+      const [p, i] = d.dataset.phDel.split(':');
+      URL.revokeObjectURL(picked[p][i].url); picked[p].splice(Number(i), 1); renderPicked(p);
+    });
     $('#deckWant').addEventListener('click', () => openBulk('want'));
     $('#deckSell').addEventListener('click', () => openBulk('sell'));
     $('#bfCancel').addEventListener('click', () => $('#bulkDlg').close());
@@ -404,6 +479,8 @@ const Market = (() => {
 
   async function init() {
     $('#mkMode').hidden = CLOUD;
+    // 相片要雲端（Supabase Storage）；示範模式唔顯示
+    document.querySelectorAll('.photoField').forEach((x) => { x.hidden = !CLOUD; });
     $('#pfCards').innerHTML = S.cards.map((c) => `<option value="${esc(c.id)} ${esc(c.nameEn)}${c.nameZh ? ' ' + esc(c.nameZh) : ''}">`).join('');
     bind();
     await refresh();
