@@ -283,6 +283,8 @@ const EN = {
   '由牌組一鍵放帖': 'Post from deck',
   '剔走已經有嘅卡、改數量同價錢，所有卡會合併成一個帖。': 'Untick cards you already have and adjust quantities and prices; all cards go into one post.',
   '全選': 'Select all',
+  '此卡專頁（可分享）': 'Card page (shareable)',
+  '全部卡牌價錢列表': 'All card prices',
 
   // ---- 頁尾 ----
   '海外價以每日匯率換算（': 'Overseas prices use daily exchange rates (',

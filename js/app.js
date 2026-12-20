@@ -219,6 +219,7 @@ function openCard(id) {
   $('#dlgTitle').textContent = name(c);
   $('#dlgMeta').textContent = [c.number, c.rarity, c.setName || c.set, S.lang === 'zh' ? c.nameEn : c.nameZh].filter(Boolean).join(' · ');
   if (c.unofficial) $('#dlgMeta').textContent += ' · ' + T('官方卡表未收錄此版本，圖片暫用普通版');
+  $('#dlgPage').href = '/card/' + encodeURIComponent(id);
   $('#dlgEffect').textContent = (S.lang === 'zh' ? c.effectZh || c.effectEn : c.effectEn) || '';
   $('#dlgQty').textContent = qtyOf(id);
   const all = offers(id, false, true);
@@ -498,6 +499,9 @@ async function loadDeckCode(code, from, z = false) {
   } catch { return false; }
 }
 async function readShareLink() {
+  // 由卡牌專頁跳返嚟：#card=卡號 → 直接打開嗰張卡
+  const cm = location.hash.match(/^#card=([\w-]+)/);
+  if (cm) { history.replaceState(null, '', location.pathname + location.search); if (S.byId.has(cm[1])) setTimeout(() => openCard(cm[1]), 0); return; }
   const l = linkCode(location.hash);
   if (!l) return;
   history.replaceState(null, '', location.pathname);
