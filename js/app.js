@@ -403,7 +403,8 @@ async function exportImage() {
   draw(g);
   g.fillStyle = '#8b93a7'; g.font = `16px ${FONT}`;
   g.fillText(new Date().toLocaleDateString('zh-HK'), pad, H - 22);
-  cv.toBlob((b) => download(fileBase() + '.png', b), 'image/png');
+  // 將牌組資料藏入 PNG（tEXt chunk），之後可以喺「匯入」揀返呢張圖還原
+  cv.toBlob(async (b) => download(fileBase() + '.png', await pngWithText(b, PNG_KEY, deckCode())), 'image/png');
 }
 function rarBadge(g, r, x, y) {
   if (!r) return;
@@ -427,26 +428,86 @@ function wrap(g, text, x, y, maxW, lh, font) {
 }
 
 // share link: #deck=<base64url json>
-function shareLink() {
+// 牌組編碼（分享連結同匯出圖片共用）：base64url(JSON { n: 名, c: [[卡號, 數量]], p: { 卡號: 自訂單價 } })
+function deckCode() {
   const data = { n: deck().name, c: Object.entries(deck().cards), p: deck().prices || {} };
-  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return location.origin + location.pathname + '#deck=' + b64;
+  return btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+// 由編碼建立一副新牌組；成功回傳 true
+function loadDeckCode(code, from) {
+  try {
+    const json = decodeURIComponent(escape(atob(code.replace(/-/g, '+').replace(/_/g, '/'))));
+    const data = JSON.parse(json);
+    const cards = {};
+    (data.c || []).forEach(([id, q]) => { if (S.byId.has(id) && q > 0) cards[id] = Math.min(99, Number(q)); });
+    if (!Object.keys(cards).length) throw new Error('empty');
+    const d = newDeck((data.n || '分享牌組') + '（匯入）', cards);
+    for (const [id, v] of Object.entries(data.p || {})) if (cards[id] && v > 0) (d.prices ||= {})[id] = Number(v);
+    saveDecks();
+    toast(`已從${from}匯入牌組「${d.name}」`);
+    setTimeout(() => { switchView('deck'); renderDeckAll(); renderGrid(false); }, 0);
+    return true;
+  } catch { return false; }
+}
+function shareLink() {
+  return location.origin + location.pathname + '#deck=' + deckCode();
 }
 function readShareLink() {
   const m = location.hash.match(/deck=([\w-]+)/);
   if (!m) return;
-  try {
-    const json = decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))));
-    const data = JSON.parse(json);
-    const cards = {};
-    (data.c || []).forEach(([id, q]) => { if (S.byId.has(id)) cards[id] = q; });
-    const d = newDeck((data.n || '分享牌組') + '（匯入）', cards);
-    for (const [id, v] of Object.entries(data.p || {})) if (cards[id] && v > 0) (d.prices ||= {})[id] = Number(v);
-    saveDecks();
-    history.replaceState(null, '', location.pathname);
-    toast('已從分享連結匯入牌組');
-    setTimeout(() => switchView('deck'), 0);
-  } catch { toast('分享連結無效'); }
+  history.replaceState(null, '', location.pathname);
+  if (!loadDeckCode(m[1], '分享連結')) toast('分享連結無效');
+}
+
+// ---------- PNG 隱藏資料（tEXt chunk）----------
+const PNG_KEY = 'herorush-deck';
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+// 喺 IEND 之前加一個 tEXt chunk（keyword\0text，只用 ASCII）
+async function pngWithText(blob, keyword, text) {
+  const src = new Uint8Array(await blob.arrayBuffer());
+  const body = new TextEncoder().encode(keyword + '\0' + text);
+  const chunk = new Uint8Array(12 + body.length);
+  const dv = new DataView(chunk.buffer);
+  dv.setUint32(0, body.length);
+  chunk.set([0x74, 0x45, 0x58, 0x74], 4); // "tEXt"
+  chunk.set(body, 8);
+  dv.setUint32(8 + body.length, crc32(chunk.subarray(4, 8 + body.length)));
+  const iend = src.length - 12; // IEND chunk 一定喺最尾，長 12 bytes
+  const out = new Uint8Array(src.length + chunk.length);
+  out.set(src.subarray(0, iend)); out.set(chunk, iend); out.set(src.subarray(iend), iend + chunk.length);
+  return new Blob([out], { type: 'image/png' });
+}
+function readPngText(buf, keyword) {
+  const u = new Uint8Array(buf), dv = new DataView(buf);
+  const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+  if (u.length < 8 || sig.some((v, i) => u[i] !== v)) return null; // 唔係 PNG（例如被轉咗做 JPG）
+  for (let p = 8; p + 12 <= u.length;) {
+    const len = dv.getUint32(p), type = String.fromCharCode(...u.subarray(p + 4, p + 8));
+    if (type === 'tEXt') {
+      const t = new TextDecoder('latin1').decode(u.subarray(p + 8, p + 8 + len));
+      const z = t.indexOf('\0');
+      if (t.slice(0, z) === keyword) return t.slice(z + 1);
+    }
+    if (type === 'IEND') break;
+    p += 12 + len;
+  }
+  return null;
+}
+async function importImage(file) {
+  if (!file) return;
+  const code = readPngText(await file.arrayBuffer(), PNG_KEY);
+  $('#importImage').value = '';
+  if (!code) return toast(/png$/i.test(file.type) ? '呢張圖冇牌組資料：要用本網站匯出嘅原圖' : '要用本網站匯出嘅 PNG 原圖；經 WhatsApp／IG 傳過嘅圖會被壓縮，資料會唔見');
+  if (!loadDeckCode(code, '圖片')) toast('圖片入面嘅牌組資料讀唔到');
 }
 
 function resolveId(token) {
@@ -559,6 +620,7 @@ function bind() {
   $('#exCsv').addEventListener('click', exportCsv);
   $('#exLink').addEventListener('click', () => copy(shareLink(), '已複製分享連結'));
   $('#importBtn').addEventListener('click', importText);
+  $('#importImage').addEventListener('change', (e) => importImage(e.target.files[0]));
 }
 
 (async function main() {
