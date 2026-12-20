@@ -44,6 +44,10 @@ const page = ({ title, desc, path, image, body, jsonld, lang = 'zh-HK' }) => `<!
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${esc(image || SITE + 'img/og.jpg')}">
+<link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#b31217">
 <meta name="twitter:card" content="${image ? 'summary' : 'summary_large_image'}">
 <style>${CSS}</style>
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}

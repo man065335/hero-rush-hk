@@ -20,7 +20,14 @@ Marvel Hero Rush TCG（漫威超英擊戰）香港單卡比價網站：
 $1、$9,999 等佔位價會自動過濾；冇報價就顯示「暫無公開報價」。
 
 
-### 每張卡獨立網頁（Google 收錄用）
+### 其他功能
+
+- **顯示貨幣**：「篩選」入面可以揀 HKD／SGD／MYR／TWD／PHP／USD／CNY，第一次按瀏覽器語言同時區估。所有輸入價錢仍以港幣計。
+- **關注卡**：卡牌彈窗撳「☆ 關注此卡」，記低當時最平價；之後減價會喺卡上顯示 ★ ▼%，開網站時亦會提示。只存喺本機瀏覽器。
+- **加到手機主畫面**：有 `manifest.webmanifest` 同 `sw.js`（先用網絡、斷網先用快取）。改咗 `sw.js` 嘅檔案清單要將 `CACHE` 版本號加一。
+- **分享預覽圖**：`img/og.jpg`。
+
+## 每張卡獨立網頁（Google 收錄用）
 
 `scripts/build-pages.mjs` 會為每張卡產生 `card/<卡號>.html`（例如 /card/BP01-001_SEC）、全部卡牌列表 `card/index.html` 同 `sitemap.xml`。每次自動抓價後喺 GitHub Actions 執行。卡頁中英對照，有各卡舖價錢同結構化資料，等 Google 可以收錄每張卡。
 
