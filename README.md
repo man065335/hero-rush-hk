@@ -1,10 +1,12 @@
 # Hero Rush 香港單卡比價 & 組牌工具
 
+網站：**https://herorushcardprice-hk.pages.dev**
+
 Marvel Hero Rush TCG（漫威超英擊戰）香港單卡比價網站：
 
-1. **卡牌比價**：857 張卡（BP01／BP02／SP01／LP01／SD01–06／促銷卡），顯示各卡店及玩家報價的最低～最高價，按入去睇每筆價錢、有冇貨、原始連結。
+1. **卡牌比價**：872 張卡（BP01／BP02／SP01／LP01／SD01–06／促銷卡），顯示各卡店及玩家報價的最低～最高價，按入去睇每筆價錢、有冇貨同每日價格走勢。卡店價只作參考，唔附連結。
 2. **組牌工具**：加卡、調數量、多副牌組（存喺瀏覽器），自動計最平組合總價，同「一間店買齊」要幾錢。
-3. **匯出**：牌組圖片 (PNG，卡圖格仔或清單樣式)、文字清單、.txt、CSV（連價格）、分享連結；亦可貼上文字清單匯入。
+3. **匯出**：每張卡可以自訂單價（出售／收購用）；牌組圖片 (PNG，卡圖格仔或清單樣式)、文字清單、.txt、CSV（連價格）、分享連結；亦可貼上文字清單匯入。
 4. **交易區**：玩家免登入放售／徵求單卡，自填 WhatsApp／IG／FB／Telegram 聯絡；放售價會一併出現喺比價。帖子 30 日過期，被檢舉 3 次自動隱藏。
 
 ## 資料來源
@@ -34,14 +36,11 @@ node scripts/serve.mjs           # 開 http://localhost:8080
 
 官方卡表漏咗嘅版本（例如 BP01-121～130 RUSH POINT 異圖 MR、BP01-121／147～150 SEC）寫喺 `data/extra-prints.json`，重建卡表時會自動加入，圖片暫用普通版。如果之後官方補返，重建時會自動跳過。
 
-## 公開上線（GitHub Pages，免費）
+## 上線方式（全部免費）
 
-1. 喺 GitHub 開一個新 repo，把成個資料夾 push 上去。
-2. Repo → Settings → Pages → Source 揀 **Deploy from a branch**，branch 揀 `main`、資料夾 `/ (root)`。
-3. Repo → Settings → Actions → General → Workflow permissions 揀 **Read and write permissions**。
-
-之後：
-- `.github/workflows/update-prices.yml` 每日香港時間 07:00／18:00／22:30 自動抓價（亦可喺 Actions 頁手動按 Run）。
+- **程式碼及自動抓價**：GitHub repo `man065335/hero-rush-hk`。`.github/workflows/update-prices.yml` 每日香港時間 07:00／18:00／22:30 自動抓價，將 `data/prices.json`、`data/history.json` commit 返 repo（亦可喺 Actions 頁手動按 Run workflow）。
+- **網站寄存**：Cloudflare Pages 項目 `herorushcardprice-hk`，連接 GitHub repo 嘅 `main` branch；冇 build command，輸出目錄 `/`。每次 repo 有新 commit（包括自動抓價）都會自動重新發佈。
+- 同時開咗 GitHub Pages（man065335.github.io/hero-rush-hk/），可以喺 repo → Settings → Pages 熄咗。
 
 ## 開啟交易區（Supabase，免費）
 
