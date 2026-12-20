@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hero Rush 香港單卡比價 & 組牌工具</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <h1><span class="logo">HERO RUSH</span> 香港單卡比價</h1>
+    <span class="updated" id="updated">載入中…</span>
+  </div>
+  <nav class="tabs">
+    <button class="tab active" data-view="market">卡牌比價</button>
+    <button class="tab" data-view="trade">交易區 <span class="badge" id="mkBadge">0</span></button>
+    <button class="tab" data-view="deck">我的牌組 <span class="badge" id="deckCountBadge">0</span></button>
+  </nav>
+  <div class="edition" role="group" aria-label="版本">
+    <button data-lang="en" class="active">英文版</button>
+    <button data-lang="zh">簡中版</button>
+  </div>
+</header>
+
+<main>
+  <!-- ========== 比價 ========== -->
+  <section id="view-market" class="view active">
+    <div class="searchRow">
+      <input id="q" type="search" placeholder="搜尋卡名或編號，例如 Iron Man / BP01-001">
+      <div class="modeSwitch" role="group" aria-label="顯示方式">
+        <button data-mode="grid" class="active" title="格仔">▦ 格仔</button>
+        <button data-mode="list" title="列表比價">☰ 列表比價</button>
+      </div>
+      <button id="filterToggle" class="filterToggle">篩選 ▾</button>
+    </div>
+    <div class="filters" id="filters">
+      <select id="fSet"><option value="">全部系列</option></select>
+      <select id="fRarity"><option value="">全部稀有度</option></select>
+      <select id="fShop"><option value="">全部卡店</option></select>
+      <select id="sort">
+        <option value="number">按編號</option>
+        <option value="low">最低價 ↑</option>
+        <option value="high">最低價 ↓</option>
+        <option value="sources">報價數量 ↓</option>
+      </select>
+      <label class="chk"><input id="fPriced" type="checkbox"> 只顯示有報價</label>
+      <label class="chk"><input id="fStock" type="checkbox"> 只計有貨</label>
+      <label class="chk" title="海外價已換算港幣，未計運費"><input id="fOverseas" type="checkbox"> 計埋海外報價</label>
+    </div>
+    <div class="layout">
+      <div>
+        <p class="resultInfo" id="resultInfo"></p>
+        <div class="grid" id="grid"></div>
+        <button class="more" id="more" hidden>顯示更多</button>
+      </div>
+      <aside class="deckSide" id="deckSide">
+        <div class="deckSideHead" id="deckSideHead">
+          <strong id="sideDeckName">牌組</strong>
+          <span id="sideDeckTotal"></span>
+          <span class="chev">▴</span>
+        </div>
+        <ul class="sideList" id="sideList"></ul>
+        <button class="primary" data-goto="deck">查看牌組 / 匯出</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ========== 交易區 ========== -->
+  <section id="view-trade" class="view">
+    <p class="demoNote" id="mkMode">示範模式：帖子只會儲存喺你呢部機嘅瀏覽器，其他人睇唔到。管理員設定 Supabase 後就會變成公開交易區。</p>
+    <div class="mkBar">
+      <div class="modeSwitch">
+        <button data-mk-type="" class="active">全部</button>
+        <button data-mk-type="sell">出售</button>
+        <button data-mk-type="want">徵求</button>
+      </div>
+      <input id="mkQ" type="search" placeholder="搜尋卡名、編號、地區、賣家">
+      <select id="mkLang"><option value="">全部版本</option><option value="en">英文版</option><option value="zh">簡中版</option></select>
+      <label class="chk"><input type="checkbox" id="mkDeck"> 只顯示我牌組入面的卡</label>
+      <button id="mkRefresh" title="重新載入">⟳</button>
+      <button class="primary" id="mkNew">＋ 放帖（出售／徵求）</button>
+    </div>
+    <div id="mkMineWrap" hidden>
+      <h2>我的帖子</h2>
+      <div class="mkList" id="mkMine"></div>
+    </div>
+    <h2>最新帖子 <small id="mkCount"></small></h2>
+    <div class="mkList" id="mkList"></div>
+    <p class="hint">本站只提供刊登及配對，交易由買賣雙方自行聯絡進行。建議面交或使用有保障的付款方式，小心騙徒。</p>
+  </section>
+
+  <!-- ========== 牌組 ========== -->
+  <section id="view-deck" class="view">
+    <div class="deckBar">
+      <select id="deckSelect"></select>
+      <input id="deckName" placeholder="牌組名稱">
+      <button id="deckNew">新增牌組</button>
+      <button id="deckDup">複製</button>
+      <button id="deckDel" class="danger">刪除</button>
+    </div>
+
+    <div class="deckGrid">
+      <div class="deckMain">
+        <h2 id="deckPreviewHead">牌組預覽</h2>
+        <div class="deckPreview" id="deckPreview"></div>
+
+        <h2>卡牌清單 <small id="deckCount"></small></h2>
+        <table class="deckTable">
+          <thead><tr><th></th><th>編號</th><th>卡名</th><th>數量</th><th>參考最平價</th><th>你的單價</th><th>小計</th></tr></thead>
+          <tbody id="deckBody"></tbody>
+          <tfoot><tr><td colspan="6">合共 <span class="hint">（未填單價就用參考最平價）</span><span class="hint" id="deckMissing"></span>
+            <button type="button" id="deckResetPrices" class="ghost" hidden>全部重設為參考價</button></td><td id="deckTotal"></td></tr></tfoot>
+        </table>
+        <p class="hint">「你的單價」可以自由改，用嚟出售或者收購；匯出圖片、CSV、分享連結同一鍵放帖都會用呢個價。</p>
+        <p class="empty" id="deckEmpty">牌組未有卡牌。去「卡牌比價」按 ＋ 加入。</p>
+      </div>
+
+      <div class="deckAside">
+        <h2>交易區</h2>
+        <div class="exportBtns">
+          <button class="primary" id="deckWant">一鍵徵求牌組的卡</button>
+          <button id="deckSell">一鍵出售牌組的卡</button>
+        </div>
+        <p class="hint" id="deckMatch"></p>
+
+        <h2>匯出</h2>
+        <div class="exportBtns">
+          <button class="primary" id="exImage">下載牌組圖片 (PNG)</button>
+          <button id="exText">複製文字清單</button>
+          <button id="exTxt">下載 .txt</button>
+          <button id="exCsv">下載 CSV（連價格）</button>
+          <button id="exLink">複製分享連結</button>
+        </div>
+        <div class="exOpts">
+          <label>圖片樣式
+            <select id="exStyle"><option value="grid">卡圖格仔</option><option value="list">清單</option></select>
+          </label>
+          <label class="chk"><input type="checkbox" id="exWithPrice" checked> 顯示價格</label>
+        </div>
+
+        <h2>匯入</h2>
+        <textarea id="importText" rows="5" placeholder="每行一張：數量 卡號&#10;例如：&#10;4 BP01-001_UR&#10;2 SP01-010"></textarea>
+        <button id="importBtn">匯入到目前牌組</button>
+
+        <h2>一間店買齊？</h2>
+        <p class="hint">如果只喺一間卡店買，可買到幾多張、要幾錢：</p>
+        <ul class="shopTotals" id="shopTotals"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="cardDlg">
+  <div class="dlgBody">
+    <img id="dlgImg" alt="">
+    <div class="dlgInfo">
+      <button class="close" id="dlgClose" aria-label="關閉">×</button>
+      <h3 id="dlgTitle"></h3>
+      <p id="dlgMeta" class="meta"></p>
+      <p id="dlgEffect" class="effect"></p>
+      <div class="qtyRow">
+        <button id="dlgMinus">−</button>
+        <span id="dlgQty">0</span>
+        <button id="dlgPlus">＋</button>
+        <span class="hint">張在牌組中</span>
+      </div>
+      <h4>各卡店報價</h4>
+      <table class="priceTable">
+        <thead><tr><th>來源</th><th>價錢</th><th>狀態</th><th>類型</th><th></th></tr></thead>
+        <tbody id="dlgPrices"></tbody>
+      </table>
+      <div id="dlgHist" class="hist"></div>
+      <p class="hint">價格只供參考，交易前請向賣家確認。海外價以當日匯率換算港幣，未計運費及關稅。</p>
+      <div class="dlgBtns">
+        <button class="primary" id="dlgSell">我要放售此卡</button>
+        <button id="dlgWant">我要徵求此卡</button>
+      </div>
+      <div id="dlgMarket" class="mkList one"></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="postDlg">
+  <form class="reportForm" id="postForm">
+    <h3>放帖</h3>
+    <label>類型
+      <select id="pfType"><option value="sell">出售</option><option value="want">徵求</option></select>
+    </label>
+    <label>卡牌（輸入卡名或編號揀選）
+      <input id="pfCard" list="pfCards" required autocomplete="off" placeholder="例如 BP01-001 或 Iron Man">
+      <datalist id="pfCards"></datalist>
+    </label>
+    <div class="row2">
+      <label>版本
+        <select id="pfLang"><option value="en">英文版</option><option value="zh">簡中版</option></select>
+      </label>
+      <label>數量 <input id="pfQty" type="number" min="1" max="99" value="1"></label>
+    </div>
+    <div class="row2">
+      <label id="pfPriceLabel">售價 HK$<input id="pfPrice" type="number" min="1" max="100000" step="0.5"></label>
+      <label>卡況
+        <select id="pfCond"><option value="">不註明</option><option value="new">全新</option><option value="near">近全新</option><option value="played">有使用痕跡</option></select>
+      </label>
+    </div>
+    <label>交收地區（可留空） <input id="pfArea" maxlength="30" placeholder="例如 旺角／觀塘／可郵寄"></label>
+    <div class="row2">
+      <label>聯絡方式
+        <select id="pfContactType"><option value="whatsapp">WhatsApp</option><option value="ig">Instagram</option><option value="fb">Facebook</option><option value="telegram">Telegram</option><option value="other">其他</option></select>
+      </label>
+      <label>聯絡資料 <input id="pfContact" required maxlength="120" placeholder="電話／帳號名／連結"></label>
+    </div>
+    <label>暱稱（可留空） <input id="pfNick" maxlength="30"></label>
+    <label>備註（可留空） <textarea id="pfNote" maxlength="200" rows="2" placeholder="例如 可換卡、多買有優惠"></textarea></label>
+    <p class="hint">聯絡資料會公開顯示，請只填你願意公開的方式。帖子 30 日後自動過期；修改及落架只可以喺放帖嘅呢部機進行。</p>
+    <div class="formBtns">
+      <button type="button" id="pfCancel">取消</button>
+      <button type="submit" class="primary" id="pfSubmit">放帖</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="bulkDlg">
+  <form class="reportForm" id="bulkForm">
+    <h3 id="bfTitle">由牌組一鍵放帖</h3>
+    <input type="hidden" id="bfType">
+    <p class="hint">剔走已經有嘅卡、改數量同價錢，所有卡會合併成一個帖。</p>
+    <div class="bfTableWrap">
+      <table class="bfTable">
+        <thead><tr><th><input type="checkbox" id="bfAll" checked title="全選"></th><th></th><th>卡牌</th><th>數量</th><th id="bfPriceHead">售價</th></tr></thead>
+        <tbody id="bfRows"></tbody>
+      </table>
+    </div>
+    <p class="bfSummary" id="bfSummary"></p>
+    <div class="row2">
+      <label>版本
+        <select id="bfLang"><option value="en">英文版</option><option value="zh">簡中版</option></select>
+      </label>
+      <label id="bfCondWrap">卡況
+        <select id="bfCond"><option value="">不註明</option><option value="new">全新</option><option value="near">近全新</option><option value="played">有使用痕跡</option></select>
+      </label>
+    </div>
+    <label>交收地區（可留空） <input id="bfArea" maxlength="30" placeholder="例如 旺角／觀塘／可郵寄"></label>
+    <div class="row2">
+      <label>聯絡方式
+        <select id="bfContactType"><option value="whatsapp">WhatsApp</option><option value="ig">Instagram</option><option value="fb">Facebook</option><option value="telegram">Telegram</option><option value="other">其他</option></select>
+      </label>
+      <label>聯絡資料 <input id="bfContact" required maxlength="120" placeholder="電話／帳號名／連結"></label>
+    </div>
+    <label>暱稱（可留空） <input id="bfNick" maxlength="30"></label>
+    <label>備註（可留空） <textarea id="bfNote" maxlength="200" rows="2" placeholder="例如 齊卡優先、可散買"></textarea></label>
+    <div class="formBtns">
+      <button type="button" id="bfCancel">取消</button>
+      <button type="submit" class="primary" id="bfSubmit">放帖</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+<footer>海外價以每日匯率換算（<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>），未計運費。資料每日自動更新。卡圖及卡名版權屬 Marvel / Jason Entertainment。本網站與任何卡店無關，價格只供參考。</footer>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script src="js/history.js"></script>
+<script src="js/market.js"></script>
+</body>
+</html>

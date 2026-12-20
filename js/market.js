@@ -1,0 +1,384 @@
+'use strict';
+// 交易區：玩家免登入放售／徵求。有設定 Supabase 就用雲端，否則用示範模式（只存喺本機瀏覽器）。
+
+const Market = (() => {
+  const cfg = window.HR_CONFIG || {};
+  const CLOUD = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+  const DEMO_KEY = 'hr_market_demo';
+  const MINE_KEY = 'hr_mykeys';
+  const COND = { new: '全新', near: '近全新', played: '有使用痕跡' };
+  const CONTACT = { whatsapp: 'WhatsApp', ig: 'Instagram', fb: 'Facebook', telegram: 'Telegram', other: '其他' };
+  let all = [];
+  let typeFilter = '';
+
+  // ---------- data layer ----------
+  const mine = () => { try { return JSON.parse(localStorage.getItem(MINE_KEY)) || {}; } catch { return {}; } };
+  const saveMine = (m) => localStorage.setItem(MINE_KEY, JSON.stringify(m));
+  const demoAll = () => { try { return JSON.parse(localStorage.getItem(DEMO_KEY)) || []; } catch { return []; } };
+  const demoSave = (l) => localStorage.setItem(DEMO_KEY, JSON.stringify(l));
+  const newKey = () => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+  async function api(path, body) {
+    const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        apikey: cfg.supabaseAnonKey, 'Content-Type': 'application/json',
+        // 舊式 anon key 係 JWT（eyJ 開頭）要同時放喺 Authorization；新式 sb_publishable_ key 只用 apikey
+        ...(cfg.supabaseAnonKey.startsWith('eyJ') ? { Authorization: `Bearer ${cfg.supabaseAnonKey}` } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const text = await res.text();
+    if (!res.ok) { let msg = res.statusText; try { msg = JSON.parse(text).message || msg; } catch {} throw new Error(msg); }
+    return text ? JSON.parse(text) : null;
+  }
+  const fromRow = (r) => ({
+    id: r.id, createdAt: r.created_at, type: r.type, card: r.card_id, lang: r.lang, price: r.price == null ? null : Number(r.price),
+    qty: r.qty, condition: r.condition, area: r.area, contactType: r.contact_type, contact: r.contact, nickname: r.nickname, note: r.note,
+    items: r.items || null,
+  });
+
+  const db = {
+    async list() {
+      if (CLOUD) return (await api('public_listings?select=*&order=created_at.desc&limit=2000')).map(fromRow);
+      const now = Date.now();
+      return demoAll().filter((l) => l.status === 'active' && now - new Date(l.createdAt) < 30 * 864e5 && (l.reports || 0) < 3)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+    async create(l) {
+      const key = newKey();
+      let id;
+      if (CLOUD) {
+        id = await api('rpc/create_listing', {
+          p_key: key, p_type: l.type, p_card_id: l.card, p_lang: l.lang, p_price: l.price, p_qty: l.qty, p_condition: l.condition,
+          p_area: l.area, p_contact_type: l.contactType, p_contact: l.contact, p_nickname: l.nickname, p_note: l.note,
+          p_items: l.items || null,
+        });
+      } else {
+        id = 'demo-' + newKey().slice(0, 12);
+        demoSave([...demoAll(), { ...l, id, key, status: 'active', reports: 0, createdAt: new Date().toISOString() }]);
+      }
+      const m = mine(); m[id] = key; saveMine(m);
+      return id;
+    },
+    async update(id, patch) {
+      const key = mine()[id];
+      if (CLOUD) return api('rpc/update_listing', { p_id: id, p_key: key, p_price: patch.price, p_qty: patch.qty, p_note: patch.note });
+      demoSave(demoAll().map((l) => (l.id === id && l.key === key ? { ...l, ...patch, createdAt: new Date().toISOString() } : l)));
+    },
+    async close(id) {
+      const key = mine()[id];
+      if (CLOUD) await api('rpc/close_listing', { p_id: id, p_key: key });
+      else demoSave(demoAll().map((l) => (l.id === id && l.key === key ? { ...l, status: 'done' } : l)));
+      const m = mine(); delete m[id]; saveMine(m);
+    },
+    async report(id) {
+      if (CLOUD) return api('rpc/report_listing', { p_id: id });
+      demoSave(demoAll().map((l) => (l.id === id ? { ...l, reports: (l.reports || 0) + 1 } : l)));
+    },
+  };
+
+  // ---------- helpers ----------
+  function contactLink(type, v) {
+    v = String(v || '').trim();
+    // 只容許常見社交平台連結，避免有人放可疑網址
+    if (/^https:\/\//i.test(v)) {
+      try {
+        const host = new URL(v).hostname.replace(/^(www|m)\./, '');
+        return /^(wa\.me|instagram\.com|facebook\.com|fb\.com|m\.me|t\.me|carousell\.com\.hk)$/.test(host) ? v : null;
+      } catch { return null; }
+    }
+    const h = v.replace(/^@/, '');
+    if (type === 'whatsapp') { const d = v.replace(/\D/g, ''); return d.length >= 8 ? `https://wa.me/${d.length === 8 ? '852' + d : d}` : null; }
+    if (type === 'ig') return /^[\w.]+$/.test(h) ? `https://instagram.com/${h}` : null;
+    if (type === 'fb') return /^[\w.]+$/.test(h) ? `https://facebook.com/${h}` : null;
+    if (type === 'telegram') return /^\w+$/.test(h) ? `https://t.me/${h}` : null;
+    return null;
+  }
+  function ago(t) {
+    const m = Math.round((Date.now() - new Date(t)) / 6e4);
+    if (m < 60) return `${Math.max(1, m)} 分鐘前`;
+    if (m < 1440) return `${Math.round(m / 60)} 小時前`;
+    return `${Math.round(m / 1440)} 日前`;
+  }
+  const isMine = (id) => !!mine()[id];
+  // 單卡帖都當成 1 項，方便統一處理
+  const itemsOf = (l) => (l.items && l.items.length ? l.items : [{ c: l.card, q: l.qty, p: l.price }]).filter((it) => S.byId.has(it.c));
+  const isMulti = (l) => !!(l.items && l.items.length > 1);
+
+  // 交易區放售帖亦會出現喺比價（來源：本站交易區）
+  function syncOffers() {
+    S.market = {};
+    S.shops.market = { id: 'market', name: '本站交易區', platform: 'market' };
+    all.filter((l) => l.type === 'sell').forEach((l) => itemsOf(l).forEach((it) => {
+      if (!it.p) return;
+      (S.market[it.c] ||= []).push({ shop: 'market', price: it.p, inStock: true, lang: l.lang, kind: 'listing', seller: l.nickname, url: contactLink(l.contactType, l.contact), listingId: l.id });
+    }));
+  }
+
+  // ---------- render ----------
+  function multiHTML(l) {
+    const its = itemsOf(l);
+    const link = contactLink(l.contactType, l.contact);
+    const own = isMine(l.id);
+    const cards = its.reduce((a, it) => a + it.q, 0);
+    const priced = its.every((it) => it.p);
+    const total = its.reduce((a, it) => a + (it.p || 0) * it.q, 0);
+    const thumbs = its.slice(0, 8).map((it) => `<img src="${esc(img(S.byId.get(it.c)))}" alt="" loading="lazy" data-open="${esc(it.c)}">`).join('')
+      + (its.length > 8 ? `<span class="more">+${its.length - 8}</span>` : '');
+    const rows = its.map((it) => { const c = S.byId.get(it.c); return `<li data-open="${esc(c.id)}"><span>${it.q}× ${esc(c.number)} ${rarTag(c.rarity)} ${esc(name(c))}</span><b>${it.p ? money(it.p) : (l.type === 'want' ? '可議' : '—')}</b></li>`; }).join('');
+    return `<div class="mkItem multi ${l.type}" data-lid="${esc(l.id)}">
+      <div class="mkBody">
+        <div class="mkTop"><span class="mkType">${l.type === 'sell' ? '出售' : '徵求'}</span><span class="tag">多卡</span><span class="tag">${LANG_LABEL[l.lang]}</span></div>
+        <div class="mkName">${l.type === 'sell' ? '出售' : '徵求'} ${its.length} 款卡（共 ${cards} 張）</div>
+        <div class="mkThumbs">${thumbs}</div>
+        <div class="mkPrice">${total ? (l.type === 'want' ? (priced ? '總預算 ' : '部分預算 ') : (priced ? '合共 ' : '已標價部分 ')) + money(total) : (l.type === 'want' ? '價錢可議' : '—')}</div>
+        <details class="mkDetails"><summary>睇晒卡牌清單</summary><ul>${rows}</ul></details>
+        <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || '匿名'), ago(l.createdAt)].filter(Boolean).join(' · ')}</div>
+        ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}
+        <div class="mkActions">
+          ${link ? `<a class="btn primary" href="${esc(link)}" target="_blank" rel="noopener nofollow">聯絡 ${CONTACT[l.contactType]}</a>` : `<span class="hint">${CONTACT[l.contactType]}：${esc(l.contact)}</span>`}
+          ${own ? `<button data-mk-close="${esc(l.id)}">已成交／落架</button>` : `<button class="ghost" data-mk-report="${esc(l.id)}">檢舉</button>`}
+        </div>
+      </div></div>`;
+  }
+
+  function itemHTML(l) {
+    if (isMulti(l)) return multiHTML(l);
+    const c = S.byId.get(l.card);
+    if (!c) return '';
+    const link = contactLink(l.contactType, l.contact);
+    const own = isMine(l.id);
+    return `<div class="mkItem ${l.type}" data-lid="${esc(l.id)}">
+      <img src="${esc(img(c))}" alt="" loading="lazy" data-open="${esc(c.id)}">
+      <div class="mkBody">
+        <div class="mkTop"><span class="mkType">${l.type === 'sell' ? '出售' : '徵求'}</span>
+          <span class="num">${esc(c.number)}</span>${rarTag(c.rarity)}<span class="tag">${LANG_LABEL[l.lang]}</span></div>
+        <div class="mkName" data-open="${esc(c.id)}">${esc(name(c))}</div>
+        <div class="mkPrice">${l.price ? money(l.price) : (l.type === 'want' ? '價錢可議' : '—')} <small>× ${l.qty} 張</small></div>
+        <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || '匿名'), ago(l.createdAt)].filter(Boolean).join(' · ')}</div>
+        ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}
+        <div class="mkActions">
+          ${link ? `<a class="btn primary" href="${esc(link)}" target="_blank" rel="noopener nofollow">聯絡 ${CONTACT[l.contactType]}</a>` : `<span class="hint">${CONTACT[l.contactType]}：${esc(l.contact)}</span>`}
+          ${own ? `<button data-mk-edit="${esc(l.id)}">改價</button><button data-mk-close="${esc(l.id)}">已成交／落架</button>`
+                : `<button class="ghost" data-mk-report="${esc(l.id)}" title="檢舉">檢舉</button>`}
+        </div>
+      </div></div>`;
+  }
+
+  function filteredList() {
+    const q = $('#mkQ').value.trim().toLowerCase();
+    const deckOnly = $('#mkDeck').checked;
+    const lang = $('#mkLang').value;
+    return all.filter((l) => {
+      const its = itemsOf(l);
+      if (!its.length) return false;
+      if (typeFilter && l.type !== typeFilter) return false;
+      if (lang && l.lang !== lang) return false;
+      if (deckOnly && !its.some((it) => qtyOf(it.c))) return false;
+      if (q) {
+        const hay = its.map((it) => { const c = S.byId.get(it.c); return `${c.id} ${c.nameEn} ${c.nameZh}`; }).join(' ') + ` ${l.area || ''} ${l.nickname || ''}`;
+        if (!hay.toLowerCase().includes(q)) return false;
+      }
+      return true;
+    });
+  }
+  function render() {
+    const list = filteredList();
+    $('#mkList').innerHTML = list.map(itemHTML).join('') || '<p class="empty">暫時未有帖子。做第一個放帖嘅人啦！</p>';
+    $('#mkCount').textContent = `${list.length} 個帖子`;
+    const mineList = all.filter((l) => isMine(l.id));
+    $('#mkMineWrap').hidden = !mineList.length;
+    $('#mkMine').innerHTML = mineList.map(itemHTML).join('');
+    $('#mkBadge').textContent = all.length;
+  }
+  function cardListingsHTML(id) {
+    const ls = all.filter((l) => itemsOf(l).some((it) => it.c === id));
+    return ls.length ? `<h4>交易區帖子（${ls.length}）</h4>${ls.map(itemHTML).join('')}` : '';
+  }
+
+  async function refresh() {
+    try { all = await db.list(); } catch (e) { toast('交易區載入失敗：' + e.message); all = []; }
+    syncOffers();
+    render();
+    renderDeckAll();
+  }
+
+  // ---------- post form ----------
+  function openPost(cardId, type = 'sell') {
+    const f = $('#postForm');
+    f.reset();
+    $('#pfType').value = type;
+    $('#pfCard').value = cardId ? `${cardId} ${name(S.byId.get(cardId))}` : '';
+    $('#pfLang').value = S.lang;
+    fillContact('#pf');
+    typeChanged();
+    $('#postDlg').showModal();
+  }
+  function typeChanged() {
+    const want = $('#pfType').value === 'want';
+    $('#pfPriceLabel').firstChild.textContent = want ? '預算 HK$（可留空）' : '售價 HK$';
+    $('#pfPrice').required = !want;
+  }
+  async function submitPost(e) {
+    e.preventDefault();
+    const card = $('#pfCard').value.trim().split(/\s+/)[0];
+    const id = resolveId(card);
+    if (!id) return toast('請由清單揀選卡牌');
+    const l = {
+      type: $('#pfType').value, card: id, lang: $('#pfLang').value,
+      price: $('#pfPrice').value ? Number($('#pfPrice').value) : null, qty: Number($('#pfQty').value) || 1,
+      condition: $('#pfCond').value || null, area: $('#pfArea').value.trim() || null,
+      contactType: $('#pfContactType').value, contact: $('#pfContact').value.trim(),
+      nickname: $('#pfNick').value.trim() || null, note: $('#pfNote').value.trim() || null,
+    };
+    if (l.contact.length < 2) return toast('請填寫聯絡方法');
+    localStorage.setItem('hr_contact', JSON.stringify({ type: l.contactType, contact: l.contact, nickname: l.nickname, area: l.area }));
+    const btn = $('#pfSubmit'); btn.disabled = true;
+    try {
+      await db.create(l);
+      $('#postDlg').close();
+      toast('已放帖！可以喺「我的帖子」修改或落架');
+      await refresh();
+      renderGrid(false);
+    } catch (err) { toast('放帖失敗：' + err.message); }
+    finally { btn.disabled = false; }
+  }
+
+  // ---------- 由牌組一鍵放帖 ----------
+  function fillContact(prefix) {
+    const saved = JSON.parse(localStorage.getItem('hr_contact') || '{}');
+    if (saved.type) $(prefix + 'ContactType').value = saved.type;
+    if (saved.contact) $(prefix + 'Contact').value = saved.contact;
+    if (saved.nickname) $(prefix + 'Nick').value = saved.nickname;
+    if (saved.area) $(prefix + 'Area').value = saved.area;
+  }
+  function openBulk(type) {
+    const rows = deckRows();
+    if (!rows.length) return toast('牌組未有卡牌');
+    $('#bulkForm').reset();
+    $('#bfType').value = type;
+    $('#bfTitle').textContent = type === 'sell' ? '由牌組一鍵出售' : '由牌組一鍵徵求';
+    $('#bfLang').value = S.lang;
+    $('#bfCondWrap').hidden = type !== 'sell';
+    $('#bfPriceHead').textContent = type === 'sell' ? '售價' : '預算';
+    $('#bfRows').innerHTML = rows.map((r) => {
+      const ref = r.b ? `參考 ${money(r.b.price)}` : '';
+      return `<tr data-c="${esc(r.c.id)}">
+        <td><input type="checkbox" class="bfOn" checked></td>
+        <td><img src="${esc(img(r.c))}" alt=""></td>
+        <td>${esc(r.c.number)} ${rarTag(r.c.rarity)}<br><span class="hint">${esc(name(r.c))}</span></td>
+        <td><input type="number" class="bfQ" min="1" max="99" value="${r.q}"></td>
+        <td><input type="number" class="bfP" min="1" max="100000" step="0.5" value="${r.custom ? r.p : ''}" placeholder="${ref || (type === 'want' ? '可議' : '')}"></td></tr>`;
+    }).join('');
+    fillContact('#bf');
+    bulkSummary();
+    $('#bulkDlg').showModal();
+  }
+  function bulkItems() {
+    return [...document.querySelectorAll('#bfRows tr')].filter((tr) => tr.querySelector('.bfOn').checked).map((tr) => ({
+      c: tr.dataset.c,
+      q: Math.min(99, Math.max(1, Number(tr.querySelector('.bfQ').value) || 1)),
+      p: tr.querySelector('.bfP').value ? Number(tr.querySelector('.bfP').value) : null,
+    }));
+  }
+  function bulkSummary() {
+    const its = bulkItems();
+    const total = its.reduce((a, it) => a + (it.p || 0) * it.q, 0);
+    $('#bfSummary').textContent = `已揀 ${its.length} 款、共 ${its.reduce((a, it) => a + it.q, 0)} 張` + (total ? `，合共 ${money(total)}` : '');
+  }
+  async function submitBulk(e) {
+    e.preventDefault();
+    const type = $('#bfType').value;
+    const items = bulkItems();
+    if (!items.length) return toast('請至少揀一張卡');
+    if (items.length > 60) return toast('一個帖最多 60 款卡');
+    if (type === 'sell' && items.some((it) => !it.p)) return toast('出售請為每張已揀嘅卡填售價');
+    const contact = $('#bfContact').value.trim();
+    if (contact.length < 2) return toast('請填寫聯絡方法');
+    const single = items.length === 1;
+    const l = {
+      type, lang: $('#bfLang').value, card: items[0].c,
+      qty: Math.min(99, items.reduce((a, it) => a + it.q, 0)),
+      price: single ? items[0].p : null,
+      items: single ? null : items,
+      condition: type === 'sell' ? $('#bfCond').value || null : null,
+      area: $('#bfArea').value.trim() || null, contactType: $('#bfContactType').value, contact,
+      nickname: $('#bfNick').value.trim() || null, note: $('#bfNote').value.trim() || null,
+    };
+    localStorage.setItem('hr_contact', JSON.stringify({ type: l.contactType, contact, nickname: l.nickname, area: l.area }));
+    const btn = $('#bfSubmit'); btn.disabled = true;
+    try {
+      await db.create(l);
+      $('#bulkDlg').close();
+      await refresh();
+      renderGrid(false); renderDeckAll();
+      toast(`已放帖：${type === 'sell' ? '出售' : '徵求'} ${items.length} 款卡`);
+      switchView('trade');
+    } catch (err) { toast('放帖失敗：' + err.message); }
+    finally { btn.disabled = false; }
+  }
+
+  function bind() {
+    $('#deckWant').addEventListener('click', () => openBulk('want'));
+    $('#deckSell').addEventListener('click', () => openBulk('sell'));
+    $('#bfCancel').addEventListener('click', () => $('#bulkDlg').close());
+    $('#bulkForm').addEventListener('submit', submitBulk);
+    $('#bulkForm').addEventListener('input', bulkSummary);
+    $('#bfAll').addEventListener('change', (e) => { document.querySelectorAll('.bfOn').forEach((x) => { x.checked = e.target.checked; }); bulkSummary(); });
+    document.querySelectorAll('[data-mk-type]').forEach((b) => b.addEventListener('click', () => {
+      typeFilter = b.dataset.mkType;
+      document.querySelectorAll('[data-mk-type]').forEach((x) => x.classList.toggle('active', x === b));
+      render();
+    }));
+    ['#mkQ', '#mkDeck', '#mkLang'].forEach((s) => $(s).addEventListener('input', render));
+    $('#mkNew').addEventListener('click', () => openPost(null));
+    $('#mkRefresh').addEventListener('click', refresh);
+    $('#pfType').addEventListener('change', typeChanged);
+    $('#postForm').addEventListener('submit', submitPost);
+    $('#pfCancel').addEventListener('click', () => $('#postDlg').close());
+    $('#dlgSell').addEventListener('click', () => { $('#cardDlg').close(); openPost(S.dlgCard, 'sell'); });
+    $('#dlgWant').addEventListener('click', () => { $('#cardDlg').close(); openPost(S.dlgCard, 'want'); });
+
+    document.body.addEventListener('click', async (e) => {
+      const t = e.target.closest('[data-mk-edit],[data-mk-close],[data-mk-report]');
+      if (!t) return;
+      try {
+        if (t.dataset.mkEdit) {
+          const l = all.find((x) => x.id === t.dataset.mkEdit);
+          const p = prompt('新價錢（HK$），留空即價錢可議：', l.price ?? '');
+          if (p === null) return;
+          await db.update(l.id, { price: p === '' ? null : Number(p), qty: l.qty, note: l.note });
+          toast('已更新，有效期重新計 30 日');
+        } else if (t.dataset.mkClose) {
+          if (!confirm('確定將呢個帖標為已成交／落架？')) return;
+          await db.close(t.dataset.mkClose);
+          toast('已落架');
+        } else if (t.dataset.mkReport) {
+          if (!confirm('檢舉呢個帖（例如假帖、洗版、不當內容）？')) return;
+          await db.report(t.dataset.mkReport);
+          toast('多謝檢舉');
+        }
+        await refresh();
+        renderGrid(false);
+        if ($('#cardDlg').open) $('#dlgMarket').innerHTML = cardListingsHTML(S.dlgCard);
+      } catch (err) { toast('操作失敗：' + err.message); }
+    });
+  }
+
+  async function init() {
+    $('#mkMode').hidden = CLOUD;
+    $('#pfCards').innerHTML = S.cards.map((c) => `<option value="${esc(c.id)} ${esc(c.nameEn)}${c.nameZh ? ' ' + esc(c.nameZh) : ''}">`).join('');
+    bind();
+    await refresh();
+  }
+
+  // 牌組頁：交易區有幾多帖同牌組入面嘅卡有關
+  function deckMatches() {
+    const sell = all.filter((l) => l.type === 'sell' && !isMine(l.id) && itemsOf(l).some((it) => qtyOf(it.c))).length;
+    const want = all.filter((l) => l.type === 'want' && !isMine(l.id) && itemsOf(l).some((it) => qtyOf(it.c))).length;
+    return { sell, want };
+  }
+
+  return { init, refresh, render, cardListingsHTML, deckMatches };
+})();

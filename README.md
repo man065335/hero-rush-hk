@@ -1,0 +1,65 @@
+# Hero Rush 香港單卡比價 & 組牌工具
+
+Marvel Hero Rush TCG（漫威超英擊戰）香港單卡比價網站：
+
+1. **卡牌比價**：857 張卡（BP01／BP02／SP01／LP01／SD01–06／促銷卡），顯示各卡店及玩家報價的最低～最高價，按入去睇每筆價錢、有冇貨、原始連結。
+2. **組牌工具**：加卡、調數量、多副牌組（存喺瀏覽器），自動計最平組合總價，同「一間店買齊」要幾錢。
+3. **匯出**：牌組圖片 (PNG，卡圖格仔或清單樣式)、文字清單、.txt、CSV（連價格）、分享連結；亦可貼上文字清單匯入。
+4. **交易區**：玩家免登入放售／徵求單卡，自填 WhatsApp／IG／FB／Telegram 聯絡；放售價會一併出現喺比價。帖子 30 日過期，被檢舉 3 次自動隱藏。
+
+## 資料來源
+
+| 來源 | 方式 |
+|---|---|
+| 卡表、卡圖、英文／簡中卡名 | 官方卡牌資料庫 marvelherorush.com（`scripts/build-catalog.mjs`） |
+| ACard TCG、BG TCG、Champion Hall TCG、Card Slash | 自動抓取網店（`scripts/shops.mjs`） |
+| 海外：Kyo Cards（新加坡）、The Imaginarium（新加坡）、Spectre（馬來西亞）、SecretBase TCG（馬來西亞）、Hobby Collect（菲律賓）、露天拍賣（台灣） | 自動抓取（`scripts/overseas.mjs`），按 open.er-api.com 每日匯率換算港幣；預設唔計入最平價，剔「計埋海外報價」先計。SecretBase 要逐頁抓，只喺每朝 07:00 更新。露天只收有註明英文版／簡中嘅帖 |
+
+$1、$9,999 等佔位價會自動過濾；冇報價就顯示「暫無公開報價」。
+
+
+### 價格走勢
+每次更新價格（scripts/update-prices.mjs）都會將每張卡當日嘅「香港最低（有貨）／香港中位數／海外最低」寫入 `data/history.json`，以香港日期計，每日一格，保留 180 日。卡牌詳情會顯示走勢圖同每日升跌表，卡牌格仔會顯示同上一個記錄日比較嘅升跌（▲／▼ %）。卡店價只作參考，唔附連結；玩家交易帖先有聯絡連結。
+
+## 本機運行
+
+需要 Node.js 18+。
+
+```powershell
+node scripts/update-prices.mjs   # 抓最新價格 → data/prices.json
+node scripts/serve.mjs           # 開 http://localhost:8080
+```
+
+卡表有新系列時：`node scripts/build-catalog.mjs data/cards.json`
+
+官方卡表漏咗嘅版本（例如 BP01-121～130 RUSH POINT 異圖 MR、BP01-121／147～150 SEC）寫喺 `data/extra-prints.json`，重建卡表時會自動加入，圖片暫用普通版。如果之後官方補返，重建時會自動跳過。
+
+## 公開上線（GitHub Pages，免費）
+
+1. 喺 GitHub 開一個新 repo，把成個資料夾 push 上去。
+2. Repo → Settings → Pages → Source 揀 **Deploy from a branch**，branch 揀 `main`、資料夾 `/ (root)`。
+3. Repo → Settings → Actions → General → Workflow permissions 揀 **Read and write permissions**。
+
+之後：
+- `.github/workflows/update-prices.yml` 每日香港時間 07:00／18:00／22:30 自動抓價（亦可喺 Actions 頁手動按 Run）。
+
+## 開啟交易區（Supabase，免費）
+
+未設定前，交易區係「示範模式」：帖子只存喺各自瀏覽器，其他人睇唔到。
+
+1. 去 supabase.com 開一個免費帳戶，New project（Region 揀 Singapore 會較快）。
+2. 左邊 **SQL Editor** → New query → 貼上 `supabase/schema.sql` 全部內容 → Run。
+3. 左邊 **Project Settings → API**（或 API Keys），複製 **Project URL** 同 **anon / publishable key**（唔好用 service_role / secret key）。
+4. 填入 `js/config.js` 的 `supabaseUrl` 同 `supabaseAnonKey`，push 上 GitHub。
+
+管理：喺 Supabase 的 **Table Editor → listings** 可以直接刪帖；被檢舉而隱藏的帖，把 `reports` 改返 0 就會重新顯示。
+
+安全設計：資料表唔對外開放，所有寫入都經 `create_listing`／`update_listing`／`close_listing`／`report_listing` 函數；修改及落架要用放帖時瀏覽器產生嘅密鑰（伺服器只存 bcrypt 雜湊）。聯絡連結只接受 wa.me、instagram.com、facebook.com、t.me 等常見平台。
+
+## 加新卡店
+
+喺 `scripts/shops.mjs` 的 `shops` 陣列加一項 `{ id, name, url, platform, fetchListings }`，`fetchListings()` 回傳 `[{ title, price, inStock, url, sku? }]`。標題（或 SKU）要有卡號（例如 `BP01-001`）及稀有度（例如 `MR`），`update-prices.mjs` 會自動配對。
+
+`kkzone`（KK zone tcg）已寫好但停用：該網站會封鎖自動抓取，如要加入請先取得店主同意。
+
+*價格只供參考，交易前請向賣家確認。卡圖及卡名版權屬 Marvel／Jason Entertainment。*
