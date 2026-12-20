@@ -674,9 +674,13 @@ async function copy(text, msg) {
 function sealedSets() {
   const sets = S.sealed?.sets || {};
   const rank = (x) => { const i = SET_ORDER.findIndex((p) => x.startsWith(p)); return i < 0 ? 99 : i; };
-  return Object.keys(sets).filter((id) => sets[id].box.length).sort((x, y) => rank(x) - rank(y) || x.localeCompare(y)).map((id) => [id, sets[id]]);
+  return Object.keys(sets).filter((id) => sets[id].box.length || sets[id].deck?.length).sort((x, y) => rank(x) - rank(y) || x.localeCompare(y)).map((id) => [id, sets[id]]);
 }
-const cheapestBox = (s) => s.box.find((o) => o.inStock && o.region !== 'overseas') || s.box.find((o) => o.inStock) || s.box[0];
+// 預組（SD）冇原盒，用「一副」價
+const cheapestBox = (s) => {
+  const list = s.box.length ? s.box : s.deck || [];
+  return list.find((o) => o.inStock && o.region !== 'overseas') || list.find((o) => o.inStock) || list[0];
+};
 function setTitle(id) {
   const c = S.cards.find((x) => x.set === id);
   return c ? (UI === 'zh' ? c.setNameZh || c.setName : c.setName) : '';
@@ -690,7 +694,7 @@ function renderBoxStrip() {
     return `<button class="boxTile" data-set="${esc(id)}" title="${esc(T('撳入去睇各舖原盒／單包價'))}">
       ${s.img ? `<img src="${esc(s.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="bsNoImg">📦</span>'}
       <span class="bsTxt"><b>${esc(id)}</b> <span data-noi18n>${esc(setTitle(id))}</span>
-      <span class="bsBox">${T('一盒')} ${money(b.price)}${b.inStock ? '' : ` <small>${T('缺貨')}</small>`}</span>${per}</span>
+      <span class="bsBox">${s.box.length ? T('一盒') : T('一副')} ${money(b.price)}${b.inStock ? '' : ` <small>${T('缺貨')}</small>`}</span>${per}</span>
     </button>`;
   }).join('');
 }
@@ -706,7 +710,7 @@ function openBox(id) {
   const per = s.packsPerBox ? `<p class="bsSum">${T('每盒 {n} 包，最平有貨原盒每包約 {p}', { n: s.packsPerBox, p: money(b.price / s.packsPerBox) })}</p>` : '';
   $('#sealedList').innerHTML = `<div class="bsHead">${s.img ? `<img src="${esc(s.img)}" alt="" referrerpolicy="no-referrer">` : ''}
     <div><h3>${esc(id)} <span data-noi18n>${esc(setTitle(id))}</span></h3>${per}</div></div>
-    ${table(T('原盒'), s.box)}${table(T('單包'), s.pack)}`;
+    ${table(T('原盒'), s.box)}${table(T('預組（一副）'), s.deck || [])}${table(T('單包'), s.pack)}`;
   $('#boxDlg').showModal();
 }
 function switchView(v) {

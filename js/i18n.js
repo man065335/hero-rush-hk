@@ -305,6 +305,8 @@ const EN = {
   '海外價已換算，未計運費。「每包約」= 盒價 ÷ 每盒包數。': 'Overseas prices are converted and exclude shipping. "Per pack" = box price ÷ packs per box.',
   '每包約 {p}': '≈ {p} / pack',
   '一盒': 'Box',
+  '一副': 'Deck',
+  '預組（一副）': 'Starter deck',
   '撳入去睇各舖原盒／單包價': 'Tap to see box and pack prices by shop',
   '原盒': 'Booster box',
   '單包': 'Single pack',
