@@ -4,5 +4,5 @@ window.HR_CONFIG = {
   supabaseUrl: 'https://epszrgeioeamhtoimhiv.supabase.co',
   supabaseAnonKey: 'sb_publishable_k40MMeJrPHl1nO-SVIQWFw_rJZttH0X', // publishable key，可以公開
   // 防洗版：Cloudflare Turnstile 嘅 site key（可以公開）。留空 = 唔用。
-  turnstileSiteKey: '',
+  turnstileSiteKey: '0x4AAAAAAG4e2xNXCyebupIJ',
 };
