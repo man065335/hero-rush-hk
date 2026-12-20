@@ -16,6 +16,38 @@ const Market = (() => {
   const saveMine = (m) => localStorage.setItem(MINE_KEY, JSON.stringify(m));
   const demoAll = () => { try { return JSON.parse(localStorage.getItem(DEMO_KEY)) || []; } catch { return []; } };
   const demoSave = (l) => localStorage.setItem(DEMO_KEY, JSON.stringify(l));
+  // ---------- Cloudflare Turnstile（防洗版）----------
+  // 資料庫會向 Cloudflare 驗證 token；冇設定 site key 就唔用（示範模式／未啟用）
+  const TS_KEY = CLOUD ? cfg.turnstileSiteKey || '' : '';
+  let tsLoading = null;
+  const loadTurnstile = () => (tsLoading ||= new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    sc.async = true; sc.onload = () => res(); sc.onerror = () => { tsLoading = null; rej(new Error('載入真人驗證失敗，請檢查網絡')); };
+    document.head.appendChild(sc);
+  }));
+  async function turnstileToken() {
+    if (!TS_KEY) return null;
+    await loadTurnstile();
+    return new Promise((resolve, reject) => {
+      // 放喺目前打開嘅對話框入面，否則會被對話框遮住
+      const host = document.querySelector('dialog[open] form') || document.body;
+      const box = document.createElement('div');
+      box.className = 'tsBox';
+      box.innerHTML = '<span class="hint">真人驗證中…</span><div></div>';
+      host.appendChild(box);
+      let id;
+      const finish = (fn, v) => { try { window.turnstile.remove(id); } catch {} box.remove(); fn(v); };
+      id = window.turnstile.render(box.lastChild, {
+        sitekey: TS_KEY, appearance: 'interaction-only', action: 'market',
+        callback: (t) => finish(resolve, t),
+        'error-callback': () => finish(reject, new Error('真人驗證失敗，請再試')),
+        'timeout-callback': () => finish(reject, new Error('真人驗證逾時，請再試')),
+      });
+    });
+  }
+  const withTs = async (body) => (TS_KEY ? { ...body, p_ts: await turnstileToken() } : body);
+
   const newKey = () => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
   async function api(path, body) {
@@ -29,7 +61,11 @@ const Market = (() => {
       body: body ? JSON.stringify(body) : undefined,
     });
     const text = await res.text();
-    if (!res.ok) { let msg = res.statusText; try { msg = JSON.parse(text).message || msg; } catch {} throw new Error(msg); }
+    if (!res.ok) {
+      let msg = res.statusText; try { msg = JSON.parse(text).message || msg; } catch {}
+      if (msg === 'captcha failed') msg = '真人驗證失敗，請重新再試';
+      throw new Error(msg);
+    }
     return text ? JSON.parse(text) : null;
   }
   const fromRow = (r) => ({
@@ -49,11 +85,11 @@ const Market = (() => {
       const key = newKey();
       let id;
       if (CLOUD) {
-        id = await api('rpc/create_listing', {
+        id = await api('rpc/create_listing', await withTs({
           p_key: key, p_type: l.type, p_card_id: l.card, p_lang: l.lang, p_price: l.price, p_qty: l.qty, p_condition: l.condition,
           p_area: l.area, p_contact_type: l.contactType, p_contact: l.contact, p_nickname: l.nickname, p_note: l.note,
           p_items: l.items || null,
-        });
+        }));
       } else {
         id = 'demo-' + newKey().slice(0, 12);
         demoSave([...demoAll(), { ...l, id, key, status: 'active', reports: 0, createdAt: new Date().toISOString() }]);
@@ -73,7 +109,7 @@ const Market = (() => {
       const m = mine(); delete m[id]; saveMine(m);
     },
     async report(id) {
-      if (CLOUD) return api('rpc/report_listing', { p_id: id });
+      if (CLOUD) return api('rpc/report_listing', await withTs({ p_id: id }));
       demoSave(demoAll().map((l) => (l.id === id ? { ...l, reports: (l.reports || 0) + 1 } : l)));
     },
   };

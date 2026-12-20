@@ -50,6 +50,10 @@ node scripts/serve.mjs           # 開 http://localhost:8080
 3. 左邊 **Project Settings → API**（或 API Keys），複製 **Project URL** 同 **anon / publishable key**（唔好用 service_role / secret key）。
 4. 填入 `js/config.js` 的 `supabaseUrl` 同 `supabaseAnonKey`，push 上 GitHub。
 
+防洗版（Cloudflare Turnstile）：喺 schema.sql 之後再行 `supabase/turnstile.sql`，再用 SQL 存入 Turnstile secret key：
+`insert into private_settings values ('turnstile_secret', '你的secret') on conflict (k) do update set v = excluded.v;`
+並將 site key 填入 `js/config.js` 的 `turnstileSiteKey`。放帖同檢舉都要通過驗證，資料庫會直接向 Cloudflare 核實，跳過網站直接 call API 都冇用。
+
 管理：喺 Supabase 的 **Table Editor → listings** 可以直接刪帖；被檢舉而隱藏的帖，把 `reports` 改返 0 就會重新顯示。
 
 安全設計：資料表唔對外開放，所有寫入都經 `create_listing`／`update_listing`／`close_listing`／`report_listing` 函數；修改及落架要用放帖時瀏覽器產生嘅密鑰（伺服器只存 bcrypt 雜湊）。聯絡連結只接受 wa.me、instagram.com、facebook.com、t.me 等常見平台。

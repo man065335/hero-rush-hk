@@ -3,4 +3,6 @@ window.HR_CONFIG = {
   // 留空 = 示範模式，帖子只會儲存喺各自的瀏覽器。
   supabaseUrl: 'https://epszrgeioeamhtoimhiv.supabase.co',
   supabaseAnonKey: 'sb_publishable_k40MMeJrPHl1nO-SVIQWFw_rJZttH0X', // publishable key，可以公開
+  // 防洗版：Cloudflare Turnstile 嘅 site key（可以公開）。留空 = 唔用。
+  turnstileSiteKey: '',
 };
