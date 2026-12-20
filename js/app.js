@@ -336,6 +336,9 @@ async function exportImage() {
   const imgs = await Promise.all(rows.map((r) => loadImg(img(r.c))));
   const total = rows.reduce((s, r) => s + (r.p ?? 0) * r.q, 0);
 
+  // QR code：手機掃描即可開網站匯入（圖片被 WhatsApp／IG 壓縮都讀到）
+  const qr = await deckQr();
+  const qrCell = qr ? Math.max(4, Math.ceil(300 / (qr.n + 8))) : 0, qrSize = qr ? qrCell * (qr.n + 8) : 0;
   let H, draw;
   if (style === 'list') {
     const rowH = 104, colsN = rows.length > 14 ? 2 : 1, colW = (W - pad * 2 - (colsN - 1) * 24) / colsN;
@@ -385,6 +388,8 @@ async function exportImage() {
   }
 
   const cv = document.createElement('canvas');
+  const bodyH = H;
+  if (qr) H += qrSize + 20;
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
   g.fillStyle = '#0f1117'; g.fillRect(0, 0, W, H);
@@ -403,6 +408,18 @@ async function exportImage() {
   draw(g);
   g.fillStyle = '#8b93a7'; g.font = `16px ${FONT}`;
   g.fillText(new Date().toLocaleDateString('zh-HK'), pad, H - 22);
+  if (qr) {
+    const qx = W - pad - qrSize, qy = bodyH - 30;
+    g.fillStyle = '#fff'; roundRect(g, qx, qy, qrSize, qrSize, 12); g.fill();
+    g.fillStyle = '#000';
+    for (let r = 0; r < qr.n; r++) for (let c = 0; c < qr.n; c++)
+      if (qr.isDark(r, c)) g.fillRect(qx + (c + 4) * qrCell, qy + (r + 4) * qrCell, qrCell, qrCell);
+    g.textAlign = 'right'; g.fillStyle = '#e8eaf0'; g.font = `bold 22px ${FONT}`;
+    g.fillText('用手機掃描，即可匯入呢副牌組', qx - 24, qy + qrSize / 2);
+    g.fillStyle = '#8b93a7'; g.font = `16px ${FONT}`;
+    g.fillText('或者喺網站「匯入」揀返呢張圖', qx - 24, qy + qrSize / 2 + 30);
+    g.textAlign = 'left';
+  }
   // 將牌組資料藏入 PNG（tEXt chunk），之後可以喺「匯入」揀返呢張圖還原
   cv.toBlob(async (b) => download(fileBase() + '.png', await pngWithText(b, PNG_KEY, deckCode())), 'image/png');
 }
@@ -433,11 +450,42 @@ function deckCode() {
   const data = { n: deck().name, c: Object.entries(deck().cards), p: deck().prices || {} };
   return btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-// 由編碼建立一副新牌組；成功回傳 true
-function loadDeckCode(code, from) {
+// 壓縮版編碼（QR code／分享連結用，短好多）：base64url(deflate-raw(JSON))
+const b64url = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64url = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+async function packDeck() {
+  const data = { n: deck().name, c: Object.entries(deck().cards), p: deck().prices || {} };
+  const stream = new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return b64url(new Uint8Array(await new Response(stream).arrayBuffer()));
+}
+async function unpackDeck(code) {
+  const stream = new Blob([unb64url(code)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return JSON.parse(await new Response(stream).text());
+}
+const SITE = 'https://herorushcardprice-hk.pages.dev/';
+async function shortLink() { return SITE + '#d=' + await packDeck(); }
+// 由網址抽出牌組資料（#d= 壓縮版／#deck= 舊版）
+function linkCode(text) {
+  const m = String(text).match(/#(d|deck)=([\w-]+)/);
+  return m ? { z: m[1] === 'd', code: m[2] } : null;
+}
+let qrLib = null;
+const loadScript = (src) => new Promise((res, rej) => {
+  const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('load ' + src));
+  document.head.appendChild(sc);
+});
+async function deckQr() {
   try {
-    const json = decodeURIComponent(escape(atob(code.replace(/-/g, '+').replace(/_/g, '/'))));
-    const data = JSON.parse(json);
+    if (!window.qrcode) await (qrLib ||= loadScript('js/vendor/qrcode.js'));
+    const q = window.qrcode(0, 'M');
+    q.addData(await shortLink(), 'Byte'); q.make();
+    return { n: q.getModuleCount(), isDark: (r, c) => q.isDark(r, c) };
+  } catch { return null; } // 牌組太大放唔落 QR code 就唔加
+}
+// 由編碼建立一副新牌組；成功回傳 true
+async function loadDeckCode(code, from, z = false) {
+  try {
+    const data = z ? await unpackDeck(code) : JSON.parse(decodeURIComponent(escape(atob(code.replace(/-/g, '+').replace(/_/g, '/')))));
     const cards = {};
     (data.c || []).forEach(([id, q]) => { if (S.byId.has(id) && q > 0) cards[id] = Math.min(99, Number(q)); });
     if (!Object.keys(cards).length) throw new Error('empty');
@@ -449,14 +497,11 @@ function loadDeckCode(code, from) {
     return true;
   } catch { return false; }
 }
-function shareLink() {
-  return location.origin + location.pathname + '#deck=' + deckCode();
-}
-function readShareLink() {
-  const m = location.hash.match(/deck=([\w-]+)/);
-  if (!m) return;
+async function readShareLink() {
+  const l = linkCode(location.hash);
+  if (!l) return;
   history.replaceState(null, '', location.pathname);
-  if (!loadDeckCode(m[1], '分享連結')) toast('分享連結無效');
+  if (!(await loadDeckCode(l.code, '分享連結', l.z))) toast('分享連結無效');
 }
 
 // ---------- PNG 隱藏資料（tEXt chunk）----------
@@ -502,12 +547,36 @@ function readPngText(buf, keyword) {
   }
   return null;
 }
+let jsqrLib = null;
+// 讀圖入面嘅 QR code（圖片被壓縮咗都得）
+async function scanQr(file) {
+  try {
+    if (!window.jsQR) await (jsqrLib ||= loadScript('js/vendor/jsQR.js'));
+    const bmp = await createImageBitmap(file);
+    const W = bmp.width, H = bmp.height;
+    // 先試右下角（匯出圖嘅 QR code 位置）原尺寸，再試成張圖縮細
+    const tries = [[W * 0.4, Math.max(0, H - W * 0.45), W * 0.6, Math.min(H, W * 0.45)], [0, 0, W, H]];
+    for (const [sx, sy, sw, sh] of tries) {
+      const k = Math.min(1, 2000 / Math.max(sw, sh));
+      const w = Math.round(sw * k), h = Math.round(sh * k);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, sx, sy, sw, sh, 0, 0, w, h);
+      const res = window.jsQR(g.getImageData(0, 0, w, h).data, w, h);
+      const l = res && linkCode(res.data);
+      if (l) return l;
+    }
+    return null;
+  } catch { return null; }
+}
 async function importImage(file) {
   if (!file) return;
-  const code = readPngText(await file.arrayBuffer(), PNG_KEY);
   $('#importImage').value = '';
-  if (!code) return toast(/png$/i.test(file.type) ? '呢張圖冇牌組資料：要用本網站匯出嘅原圖' : '要用本網站匯出嘅 PNG 原圖；經 WhatsApp／IG 傳過嘅圖會被壓縮，資料會唔見');
-  if (!loadDeckCode(code, '圖片')) toast('圖片入面嘅牌組資料讀唔到');
+  const code = readPngText(await file.arrayBuffer(), PNG_KEY);
+  if (code && (await loadDeckCode(code, '圖片'))) return;
+  toast('讀取緊 QR code…');
+  const l = await scanQr(file);
+  if (l && (await loadDeckCode(l.code, '圖片 QR code', l.z))) return;
+  toast('呢張圖讀唔到牌組：要用本網站匯出、有 QR code 嘅牌組圖片');
 }
 
 function resolveId(token) {
@@ -618,7 +687,7 @@ function bind() {
   $('#exText').addEventListener('click', () => copy(deckText(), '已複製文字清單'));
   $('#exTxt').addEventListener('click', () => download(fileBase() + '.txt', new Blob([deckText()], { type: 'text/plain' })));
   $('#exCsv').addEventListener('click', exportCsv);
-  $('#exLink').addEventListener('click', () => copy(shareLink(), '已複製分享連結'));
+  $('#exLink').addEventListener('click', async () => copy(await shortLink(), '已複製分享連結'));
   $('#importBtn').addEventListener('click', importText);
   $('#importImage').addEventListener('change', (e) => importImage(e.target.files[0]));
 }
