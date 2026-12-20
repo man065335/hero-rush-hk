@@ -36,6 +36,7 @@
   </div>
   <nav class="tabs">
     <button class="tab active" data-view="market">卡牌比價</button>
+    <button class="tab" data-view="sealed">原盒／單包</button>
     <button class="tab" data-view="trade">交易區 <span class="badge" id="mkBadge">0</span></button>
     <button class="tab" data-view="deck">我的牌組 <span class="badge" id="deckCountBadge">0</span></button>
   </nav>
@@ -90,6 +91,12 @@
         <button class="primary" data-goto="deck">查看牌組 / 匯出</button>
       </aside>
     </div>
+  </section>
+
+  <!-- ========== 原盒／單包 ========== -->
+  <section id="view-sealed" class="view">
+    <p class="hint">各卡舖每一彈嘅原盒同單包價錢，同單卡一齊自動更新。海外價已換算，未計運費；「每包約」= 盒價 ÷ 每盒包數。</p>
+    <div id="sealedList"></div>
   </section>
 
   <!-- ========== 交易區 ========== -->

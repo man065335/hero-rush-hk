@@ -18,6 +18,7 @@ async function load() {
     fetch('data/cards.json').then((r) => r.json()),
     fetch('data/prices.json').then((r) => (r.ok ? r.json() : { prices: {}, shops: [] })).catch(() => ({ prices: {}, shops: [] })),
   ]);
+  S.sealed = await fetch('data/sealed.json').then((r) => (r.ok ? r.json() : { sets: {} })).catch(() => ({ sets: {} }));
   // order: boosters first, then starters, then promos; within a set by number then rarity
   const setRank = (s) => { const i = SET_ORDER.findIndex((p) => s.startsWith(p)); return i < 0 ? 99 : i; };
   const rarRank = (r) => { const i = RAR_ORDER.indexOf(r); return i < 0 ? 99 : i; };
@@ -668,6 +669,27 @@ async function copy(text, msg) {
   try { await navigator.clipboard.writeText(text); toast(msg); }
   catch { prompt(T('請手動複製：'), text); }
 }
+// ---------- 原盒／單包 ----------
+function renderSealed() {
+  const sets = S.sealed?.sets || {};
+  const info = new Map(S.cards.map((c) => [c.set, c]));
+  const rank = (s) => { const i = SET_ORDER.findIndex((p) => s.startsWith(p)); return i < 0 ? 99 : i; };
+  const ids = Object.keys(sets).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  const row = (o) => `<tr${o.inStock ? '' : ' class="oos"'}>
+    <td>${o.region === 'overseas' ? `<span class="tag os">${esc(T(S.shops[o.shop]?.country || '海外'))}</span> ` : ''}<a href="${esc(S.shops[o.shop]?.url || '#')}" target="_blank" rel="noopener">${esc(shopName(o.shop))}</a>
+      <span class="tag">${o.lang === 'zh' ? T('簡中版') : T('英文版')}</span></td>
+    <td class="p">${money(o.price)}${o.region === 'overseas' ? `<br><span class="hint">${o.cur} ${o.orig}</span>` : ''}</td>
+    <td>${o.inStock ? T('有貨') : T('缺貨')}</td></tr>`;
+  const table = (title, list, per) => list.length ? `<h4>${title}</h4><table class="priceTable"><tbody>${list.map((o) => row(o)).join('')}</tbody></table>${per || ''}` : '';
+  $('#sealedList').innerHTML = ids.length ? ids.map((id) => {
+    const s = sets[id], c = info.get(id);
+    const nm = c ? (S.lang === 'zh' || UI === 'zh' ? c.setNameZh || c.setName : c.setName) : '';
+    const cheapBox = s.box.find((o) => o.inStock && o.region !== 'overseas') || s.box.find((o) => o.inStock);
+    const per = s.packsPerBox && cheapBox ? `<p class="hint">${T('每盒 {n} 包，最平有貨原盒每包約 {p}', { n: s.packsPerBox, p: money(cheapBox.price / s.packsPerBox) })}</p>` : '';
+    return `<section class="sealedSet"><h3>${esc(id)} <span data-noi18n>${esc(nm)}</span></h3>
+      ${table(T('原盒'), s.box, per)}${table(T('單包'), s.pack)}</section>`;
+  }).join('') : `<p class="hint">${T('暫時未有資料')}</p>`;
+}
 function switchView(v) {
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
   document.querySelectorAll('.view').forEach((x) => x.classList.toggle('active', x.id === 'view-' + v));
@@ -676,7 +698,7 @@ function switchView(v) {
 function setLang(l) {
   S.lang = l; localStorage.setItem('hr_lang', l);
   document.querySelectorAll('.edition button').forEach((b) => b.classList.toggle('active', b.dataset.lang === l));
-  renderGrid(); renderDeckAll();
+  renderGrid(); renderDeckAll(); renderSealed();
   if (typeof Market !== 'undefined') Market.render();
 }
 
@@ -699,7 +721,7 @@ function bind() {
   $('#fCur').addEventListener('change', (e) => {
     S.cur = e.target.value; localStorage.setItem('hr_cur', S.cur);
     $('#curNote').hidden = S.cur === 'HKD';
-    renderGrid(); renderDeckAll(); if (S.dlgCard && $('#cardDlg').open) openCard(S.dlgCard);
+    renderGrid(); renderDeckAll(); renderSealed(); if (S.dlgCard && $('#cardDlg').open) openCard(S.dlgCard);
     if (typeof Market !== 'undefined') Market.render();
   });
   $('#curNote').hidden = S.cur === 'HKD';

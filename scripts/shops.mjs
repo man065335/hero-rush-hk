@@ -220,3 +220,5 @@ if (isMain) {
     }
   }
 }
+
+export { get, sleep, guessLang, shopifyCollection, shoplineCategory, shopage, CARD_NO };

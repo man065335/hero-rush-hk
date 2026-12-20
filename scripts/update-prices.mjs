@@ -4,6 +4,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { shops } from './shops.mjs';
 import { overseas, fetchFx } from './overseas.mjs';
+import { buildSealed } from './sealed.mjs';
 
 // 露天標題多數冇講係咩語言版本：只收有註明 英文版／簡中 嘅
 const SOURCES = [
@@ -162,6 +163,12 @@ const out = {
   prices,
 };
 await writeFile(new URL('data/prices.json', root), JSON.stringify(out));
+// 每一彈原盒／單包價錢（data/sealed.json）；出錯都唔影響單卡價錢
+try {
+  const { data, report: rep } = await buildSealed(fx, await readJson('data/sealed.json', null));
+  await writeFile(new URL('data/sealed.json', root), JSON.stringify(data));
+  report.push(...rep);
+} catch (e) { report.push(`sealed: FAILED (${e.message})`); }
 console.log(report.join('\n'));
 if (unmatched.length) console.log('unmatched samples:\n  ' + unmatched.join('\n  '));
 console.log(`cards with prices: ${Object.keys(prices).length}`);
