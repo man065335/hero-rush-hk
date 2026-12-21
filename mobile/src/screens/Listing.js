@@ -9,8 +9,8 @@ import { dmDraft, startChat } from '../chat';
 import { Btn, CardImg, Field, Hint, open, Rar, Sheet, st, T, Tag } from '../ui';
 import { toast } from '../toast';
 
-export const confirm = (msg, yes, onYes) => (Platform.OS === 'web' ? window.confirm(msg) && onYes()
-  : Alert.alert('', msg, [{ text: '取消', style: 'cancel' }, { text: yes, style: 'destructive', onPress: onYes }]));
+export const confirm = (msg, yes, onYes, onNo) => (Platform.OS === 'web' ? (window.confirm(msg) ? onYes() : onNo?.())
+  : Alert.alert('', msg, [{ text: '取消', style: 'cancel', onPress: onNo }, { text: yes, style: 'destructive', onPress: onYes }], { cancelable: false }));
 
 // 一個交易帖。focus：喺卡牌詳情入面，只顯示嗰張卡嘅價錢
 export default function Listing({ l, focus, nav }) {

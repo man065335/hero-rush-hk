@@ -543,11 +543,32 @@ const Market = !GAME.trade ? undefined : (() => {
     f.reset();
     $('#pfType').value = type;
     $('#pfCard').value = cardId ? `${cardId} ${name(S.byId.get(cardId))}` : '';
+    $('#pfSet').value = '';
+    syncPick();
     $('#pfLang').value = S.lang;
     fillContact('#pf');
     clearPicked('pf');
     typeChanged();
     $('#postDlg').showModal();
+  }
+  // 放帖揀卡：遊戲 → 系列 → 卡；同搜尋欄互相跟住變
+  const optLabel = (c) => {
+    const v = /_([pr])(\d+)$/.exec(c.id), sp = UI === 'en' ? ' ' : '';
+    return [c.number, c.rarity, v ? T(v[1] === 'p' ? '異畫' : '再版') + sp + v[2] : c.variant > 1 ? T('版本') + sp + c.variant : '', name(c)].filter(Boolean).join(' ');
+  };
+  function fillSel(id = '') {
+    const set = $('#pfSet').value;
+    $('#pfSel').innerHTML = `<option value="">${T(set ? '揀卡' : '先揀系列')}</option>` + S.cards.filter((c) => c.set === set).map((c) => `<option value="${esc(c.id)}">${esc(optLabel(c))}</option>`).join('');
+    $('#pfSel').disabled = !set;
+    $('#pfSel').value = id;
+    const c = S.byId.get(id);
+    $('#pfImg').hidden = !c;
+    if (c) $('#pfImg').src = img(c);
+  }
+  function syncPick() {
+    const c = S.byId.get(resolveId($('#pfCard').value.trim().split(/\s+/)[0]));
+    if (c) $('#pfSet').value = c.set;
+    fillSel(c?.id);
   }
   function typeChanged() {
     const want = $('#pfType').value === 'want';
@@ -694,6 +715,10 @@ const Market = !GAME.trade ? undefined : (() => {
     });
     $('#deckWant').addEventListener('click', () => openBulk('want'));
     $('#deckSell').addEventListener('click', () => openBulk('sell'));
+    $('#pfGame').addEventListener('change', (e) => { location.href = `/${e.target.value}/#post=${$('#pfType').value}`; });
+    $('#pfSet').addEventListener('change', () => { $('#pfCard').value = ''; fillSel(); });
+    $('#pfSel').addEventListener('change', (e) => { const c = S.byId.get(e.target.value); $('#pfCard').value = c ? `${c.id} ${name(c)}` : ''; fillSel(c?.id); });
+    $('#pfCard').addEventListener('change', syncPick);
     $('#bfCancel').addEventListener('click', () => $('#bulkDlg').close());
     $('#bulkForm').addEventListener('submit', submitBulk);
     $('#bulkForm').addEventListener('input', bulkSummary);
@@ -804,6 +829,8 @@ const Market = !GAME.trade ? undefined : (() => {
     $('#pfLang').innerHTML = $('#bfLang').innerHTML = langOpts;
     $('#mkLang').innerHTML = `<option value="">${T('全部版本')}</option>` + langOpts;
     $('#pfCards').innerHTML = S.cards.map((c) => `<option value="${esc(c.id)} ${esc(c.nameEn)}${c.nameZh ? ' ' + esc(c.nameZh) : ''}">`).join('');
+    $('#pfGame').innerHTML = Object.keys(GAMES).map((g) => `<option value="${g}"${g === GAME_ID ? ' selected' : ''}>${esc(gameTitle(g))}</option>`).join('');
+    $('#pfSet').innerHTML = `<option value="">${T('揀系列')}</option>` + [...new Set(S.cards.map((c) => c.set))].map((s) => { const n = setTitle(s); return `<option value="${esc(s)}">${esc(s)}${n && n !== s ? ' ' + esc(n) : ''}</option>`; }).join('');
     bind();
     Auth.onChange(refresh); // 登入／登出後重新載入，「我的帖子」會跟住變
     Cart.onChange(() => { if (!typing) renderSL(); });
@@ -814,6 +841,9 @@ const Market = !GAME.trade ? undefined : (() => {
     // 由另一隻遊戲嘅結算轉過嚟：打開放帖表格
     const cm = location.hash.match(/^#cart=(want|sell)$/);
     if (cm) { history.replaceState(null, '', location.pathname + location.search); openBulk(cm[1], 'list'); }
+    // 放帖表格轉咗遊戲
+    const pm = location.hash.match(/^#post=(want|sell)$/);
+    if (pm) { history.replaceState(null, '', location.pathname + location.search); switchView('trade'); openPost(null, pm[1]); }
   }
 
   // 牌組頁：交易區有幾多帖同牌組入面嘅卡有關

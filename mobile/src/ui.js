@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -78,8 +78,10 @@ export function Price({ id, s = 17 }) {
   );
 }
 
+// iPhone 要等上一個彈出視窗收埋先可以再彈／再收，唔係會消失或者卡住
+export const afterSheet = (f) => (Platform.OS === 'ios' ? setTimeout(f, 600) : f());
 // 底部彈出
-export function Sheet({ visible, onClose, title, children, footer }) {
+export function Sheet({ visible, onClose, title, children, footer, scroll = true }) {
   const ins = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
@@ -89,32 +91,32 @@ export function Sheet({ visible, onClose, title, children, footer }) {
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <T s={17} b>{title}</T><Btn icon="close" kind="ghost" label="關閉" onPress={onClose} />
           </View>
-          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingBottom: 6 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          {scroll ? <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingBottom: 6 }} keyboardShouldPersistTaps="handled">{children}</ScrollView> : children}
           {footer}
         </View>
       </KeyboardAvoidingView>
     </Modal>
   );
 }
-// 揀選欄：opts = [[值, 字]]
-export function Select({ label, value, opts, onChange, style }) {
+// 揀選欄：opts = [[值, 字, 卡（可以冇，有就顯示卡圖）]]
+export function Select({ label, value, opts, onChange, style, placeholder = '', disabled }) {
   const [on, setOn] = useState(false);
   const cur = opts.find(([v]) => v === value);
   return (
     <View style={style}>
       {label ? <Hint style={{ marginBottom: 5 }}>{label}</Hint> : null}
-      <Pressable onPress={() => setOn(true)} accessibilityRole="button" accessibilityLabel={`${label || ''} ${cur?.[1] || ''}`} style={[st.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
-        <T numberOfLines={1} style={{ flex: 1 }}>{cur?.[1] ?? ''}</T><Icon n="chevron-down" s={16} c={C.muted} />
+      <Pressable onPress={() => setOn(true)} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${label || ''} ${cur?.[1] || ''}`} style={[st.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: disabled ? 0.5 : 1 }]}>
+        <T numberOfLines={1} c={cur ? C.text : C.muted} style={{ flex: 1 }}>{cur?.[1] ?? placeholder}</T><Icon n="chevron-down" s={16} c={C.muted} />
       </Pressable>
-      <Sheet visible={on} onClose={() => setOn(false)} title={label || '揀選'}>
-        <View>
-          {opts.map(([v, t]) => (
-            <Pressable key={v} onPress={() => { setOn(false); onChange(v); }} style={st.opt} accessibilityRole="button">
+      <Sheet visible={on} onClose={() => setOn(false)} title={label || '揀選'} scroll={false}>
+        <FlatList style={{ flexGrow: 0 }} data={opts} keyExtractor={([v]) => String(v)} initialNumToRender={15}
+          renderItem={({ item: [v, t, c] }) => (
+            <Pressable onPress={() => { setOn(false); onChange(v); }} style={st.opt} accessibilityRole="button">
+              {c ? <CardImg c={c} style={{ width: 40, marginVertical: 5, marginRight: 10 }} /> : null}
               <T c={v === value ? C.price : C.text} b={v === value} style={{ flex: 1 }}>{t}</T>
               {v === value ? <Icon n="checkmark" c={C.price} /> : null}
             </Pressable>
-          ))}
-        </View>
+          )} />
       </Sheet>
     </View>
   );

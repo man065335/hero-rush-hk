@@ -6,7 +6,7 @@ import { C } from '../config';
 import { useS } from '../store';
 import { user } from '../auth';
 import { blockChat, CH, loadChats, readChat, sendChat } from '../chat';
-import { Btn, Empty, Hint, NO_OUTLINE, Sheet, st, T } from '../ui';
+import { afterSheet, Btn, Empty, Hint, NO_OUTLINE, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
 import { confirm } from './Listing';
 
@@ -61,7 +61,7 @@ export function Chat({ route, navigation }) {
     setMenu(false);
     const go = async () => { try { await blockChat(id, on, report); toast(report ? '多謝檢舉' : on ? '已封鎖' : '已解除封鎖'); await load(); } catch (e) { toast(e.message); } };
     if (!on) return go();
-    confirm(report ? '檢舉並封鎖對方？我哋會睇返呢個對話。' : '封鎖對方？之後大家都傳唔到訊息，你可以隨時解除。', report ? '檢舉' : '封鎖', go);
+    afterSheet(() => confirm(report ? '檢舉並封鎖對方？我哋會睇返呢個對話。' : '封鎖對方？之後大家都傳唔到訊息，你可以隨時解除。', report ? '檢舉' : '封鎖', go));
   };
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding" keyboardVerticalOffset={ins.top + 56}>

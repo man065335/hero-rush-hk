@@ -1,29 +1,41 @@
 // 放帖：單張（由卡牌詳情／「放帖」）、或者由牌組、購物車一次過放多張
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C } from '../config';
-import { best, card, deckRows, game, money, nameOf, read, S, save, useS } from '../store';
+import { C, GAMES } from '../config';
+import { best, card, deckRows, ensureGame, game, money, nameOf, read, S, save, switchGame, useS } from '../store';
 import { setCart } from '../cart';
 import { COND, CONTACT, createListing, refreshMarket, uploadPhotos } from '../market';
 import { user } from '../auth';
 import { CH } from '../chat';
-import { Btn, CardImg, Check, Empty, Field, Hint, Qty, Rar, Seg, Select, Sheet, st, T } from '../ui';
+import { afterSheet, Btn, CardImg, Check, Empty, Field, Hint, Qty, Rar, Seg, Select, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
+import { confirm } from './Listing';
 
 const start = ({ card: id, from }) => (from === 'list' ? S.cart.filter((r) => r.g === S.gameId && !r.l && card(r.c)).map((r) => ({ ...r }))
   : from === 'deck' ? deckRows().map((r) => ({ c: r.c.id, q: r.q, p: r.custom ?? null }))
     : id ? [{ c: id, q: 1, p: null }] : []).map((r) => ({ ...r, p: r.p ? String(r.p) : '' }));
 
-function PickCard({ visible, onClose, onPick }) {
-  const [q, setQ] = useState('');
+// 同一編號有幾個版本：寫埋稀有度同異畫／再版
+const optLabel = (c) => {
+  const v = /_([pr])(\d+)$/.exec(c.id);
+  return [c.number, c.rarity, v ? `${v[1] === 'p' ? '異畫' : '再版'}${v[2]}` : c.variant > 1 ? `版本${c.variant}` : '', nameOf(c)].filter(Boolean).join(' ');
+};
+// 揀卡：遊戲 → 系列 → 卡，或者直接搜尋
+function PickCard({ visible, onClose, onPick, onGame }) {
+  const [q, setQ] = useState(''), [set, setSet] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => { if (visible) setQ(''); }, [visible]);
   const k = q.trim().toLowerCase(), hits = k ? S.g.cards.filter((c) => c._q.includes(k)).slice(0, 30) : [];
+  const change = async (g) => { if (g === S.gameId) return; setBusy(true); if (await onGame(g)) { setSet(''); setQ(''); } setBusy(false); };
   return (
     <Sheet visible={visible} onClose={onClose} title="揀卡牌">
-      <Field accessibilityLabel="卡名或編號" value={q} onChangeText={setQ} placeholder="輸入卡名或編號" autoFocus autoCorrect={false} />
+      <Select label="遊戲" value={S.gameId} onChange={change} disabled={busy} opts={Object.entries(GAMES).map(([g, x]) => [g, `${x.short}（${x.zh}）`])} />
+      {busy ? <Hint>載入緊…</Hint> : null}
+      <Select label="系列" value={set} onChange={setSet} disabled={busy} placeholder="揀系列" opts={S.g.sets.map(([id, n]) => [id, n && n !== id ? `${id} ${n}` : id])} />
+      <Select label="卡牌" value="" disabled={busy || !set} placeholder={set ? '揀卡' : '先揀系列'} opts={S.g.cards.filter((c) => c.set === set).map((c) => [c.id, optLabel(c), c])} onChange={(id) => { onPick(id); afterSheet(onClose); }} />
+      <Field label="或者直接搜尋" value={q} onChangeText={setQ} placeholder="輸入卡名或編號" autoCorrect={false} />
       <View>{hits.map((c) => (
         <Pressable key={c.id} onPress={() => { onPick(c.id); onClose(); }} accessibilityRole="button" style={st.opt}>
           <CardImg c={c} style={{ width: 36, marginVertical: 5, marginRight: 10 }} /><View style={{ flex: 1 }}><T s={13} numberOfLines={1}>{nameOf(c)}</T><Hint>{c.id}</Hint></View><Rar r={c.rarity} />
@@ -41,7 +53,7 @@ export default function Post({ route, navigation }) {
   const [items, setItems] = useState(() => (S.g ? start(route.params) : []));
   const [f, setF] = useState({ type: route.params.type || 'sell', lang: S.lang, cond: '', area: saved.area || me.area || '', ct: saved.type || 'dm', contact: saved.type === 'dm' ? '' : saved.contact || '', nick: saved.nickname || me.nickname || '', note: '' });
   const [split, setSplit] = useState(route.params.type !== 'want'), [photos, setPhotos] = useState([]), [pick, setPick] = useState(false), [busy, setBusy] = useState(false);
-  const [gameId] = useState(S.gameId);
+  const gameId = useRef(S.gameId);
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
   // 揀 WhatsApp 而未填，就用會員資料嘅手機號碼
   const setCt = (ct) => setF((x) => ({ ...x, ct, contact: x.contact || (ct === 'whatsapp' && me.phone) || '' }));
@@ -49,9 +61,19 @@ export default function Post({ route, navigation }) {
   if (!user()) {
     return <View style={{ flex: 1, backgroundColor: C.bg, padding: 24, gap: 14, justifyContent: 'center' }}><T s={18} b style={{ textAlign: 'center' }}>放帖要先登入</T><T c={C.muted} style={{ textAlign: 'center' }}>登入之後，喺任何裝置都可以改價同落架。</T><Btn kind="primary" t="登入／註冊" onPress={() => navigation.navigate('Login')} /></View>;
   }
-  if (!S.g || S.gameId !== gameId) return <View style={{ flex: 1, backgroundColor: C.bg }}><Empty t="已經轉咗遊戲，請返去重新放帖" /></View>;
+  if (!S.g || S.gameId !== gameId.current) return <View style={{ flex: 1, backgroundColor: C.bg }}><Empty t="已經轉咗遊戲，請返去重新放帖" /></View>;
 
   const sell = f.type === 'sell', total = items.reduce((a, r) => a + (Number(r.p) || 0) * r.q, 0);
+  // 一個帖只可以放一隻遊戲嘅卡，所以轉遊戲要清走已揀嘅卡。先載入好先轉，畫面唔會閃
+  const onGame = async (g) => {
+    if (items.length && !(await new Promise((ok) => afterSheet(() => confirm(`一個帖只可以放一隻遊戲嘅卡。轉去 ${GAMES[g].short} 會清走已經揀咗嘅卡，繼續？`, '繼續', () => ok(true), () => ok(false)))))) return false;
+    try { await ensureGame(g); } catch { toast('載入唔到資料，請檢查網絡再試'); return false; }
+    gameId.current = g;
+    setItems([]);
+    switchGame(g);
+    setF((x) => ({ ...x, lang: S.lang }));
+    return true;
+  };
   const addPhoto = async (camera) => {
     if (photos.length >= 4) return toast('每個帖最多 4 張相');
     if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return toast('未有相機權限，可以喺手機設定開返');
@@ -87,6 +109,7 @@ export default function Post({ route, navigation }) {
         <Seg value={f.type} onChange={(t) => { set('type')(t); setSplit(t === 'sell'); }} opts={[['sell', '出售'], ['want', '徵求']]} />
         {items.map((r) => {
           const c = card(r.c), b = best(r.c);
+          if (!c) return null;
           return (
             <View key={r.c} style={[st.panel, { flexDirection: 'row', alignItems: 'center' }]}>
               <CardImg c={c} lang={f.lang} style={{ width: 58 }} />
@@ -133,7 +156,7 @@ export default function Post({ route, navigation }) {
         <Hint style={{ lineHeight: 18 }}>買家可以喺站內私訊你。如果揀其他聯絡方式，資料會公開顯示，請只填你願意公開嘅。帖子 30 日後自動過期。</Hint>
       </ScrollView>
       <View style={{ padding: 12, paddingBottom: ins.bottom + 12, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bar }}><Btn kind="primary" t="放帖" busy={busy} onPress={submit} /></View>
-      <PickCard visible={pick} onClose={() => setPick(false)} onPick={(id) => (items.some((r) => r.c === id) ? toast('呢張卡已經揀咗') : setItems((l) => [...l, { c: id, q: 1, p: '' }]))} />
+      <PickCard onGame={onGame} visible={pick} onClose={() => setPick(false)} onPick={(id) => (items.some((r) => r.c === id) ? toast('呢張卡已經揀咗') : setItems((l) => [...l, { c: id, q: 1, p: '' }]))} />
     </KeyboardAvoidingView>
   );
 }

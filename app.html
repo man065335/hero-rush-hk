@@ -373,7 +373,12 @@
     <label>類型
       <select id="pfType"><option value="sell">出售</option><option value="want">徵求</option></select>
     </label>
-    <label>卡牌（輸入卡名或編號揀選）
+    <div class="row2">
+      <label>遊戲 <select id="pfGame"></select></label>
+      <label>系列 <select id="pfSet"></select></label>
+    </div>
+    <div class="pfPick"><img id="pfImg" alt="" hidden><label>卡牌 <select id="pfSel"></select></label></div>
+    <label>或者輸入卡名或編號搜尋
       <input id="pfCard" list="pfCards" required autocomplete="off" placeholder="例如 BP01-001 或 Iron Man">
       <datalist id="pfCards"></datalist>
     </label>
