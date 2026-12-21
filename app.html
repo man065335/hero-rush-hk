@@ -31,7 +31,7 @@
 <body>
 <header class="topbar">
   <div class="brand">
-    <h1><span class="gamePick" title="切換遊戲"><span class="logo">MARVEL HERO RUSH</span><span class="gameCaret">▾</span><select id="gameSel" aria-label="切換遊戲"></select></span> <span class="siteSuffix">單卡格價網</span></h1>
+    <h1><button type="button" class="gamePick" id="gamePick" title="切換遊戲" aria-haspopup="true" aria-expanded="false"><span class="logo">MARVEL HERO RUSH</span><span class="gameCaret">▾</span></button> <span class="siteSuffix">單卡格價網</span></h1>
     <span class="updated" id="updated">載入中…</span>
   </div>
   <nav class="tabs">
@@ -39,6 +39,7 @@
     <button class="tab" data-view="trade">交易區 <span class="badge" id="mkBadge">0</span></button>
     <button class="tab" data-view="deck">我的牌組 <span class="badge" id="deckCountBadge">0</span></button>
   </nav>
+  <div class="gameMenu" id="gameMenu" hidden></div>
   <button id="authBtn" class="authBtn" type="button" hidden>登入</button>
   <button id="uiLang" class="uiLang" type="button">EN</button>
   <div class="edition" role="group" aria-label="版本">

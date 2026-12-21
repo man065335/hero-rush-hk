@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>卡牌單卡格價網 & 組牌工具 · TCG Card Prices Hong Kong</title>
-<meta name="description" content="香港卡舖單卡價一次睇晒：Marvel Hero Rush、One Piece 卡牌。每日更新，附組牌計價同交易區。Hong Kong TCG single card price checker.">
+<meta name="description" content="香港卡舖單卡價一次睇晒：Marvel Hero Rush、One Piece 卡牌。熱門單卡、價格走勢、玩家交易區，每日更新。Hong Kong TCG single card price checker.">
 <script>
   // 舊分享連結／QR code（/#d=…、/#deck=…、/#card=…）全部係 Hero Rush 嘅，轉去 /hero-rush/
   if (/^#(d|deck|card)=/.test(location.hash)) location.replace('/hero-rush/' + location.search + location.hash);
@@ -14,29 +14,154 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <style>
-body{margin:0;background:#0f1117;color:#e8eaf0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5}
-header{background:linear-gradient(90deg,#b31217,#e23636);border-bottom:4px solid #f5c518;padding:14px 16px}
-h1{margin:0;font-size:22px}.sub{margin:2px 0 0;opacity:.85;font-size:14px}
-main{max-width:860px;margin:0 auto;padding:20px 16px}
-.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.game{display:block;background:#181b24;border:1px solid #262b38;border-radius:12px;padding:18px;color:inherit;text-decoration:none}
-.game:hover,.game:focus{border-color:#f5c518}
-.game b{display:block;font-size:20px;color:#f5c518}.game span{color:#8b93a7;font-size:14px}
-footer{color:#8b93a7;font-size:12px;text-align:center;padding:24px 16px}
+:root{--bg:#0f1117;--panel:#181b24;--panel2:#20242f;--line:#262b38;--text:#e8eaf0;--muted:#8b93a7;--accent:#e23636;--accent2:#f5c518;--ok:#3ccf7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5}
+a{color:inherit}
+header{background:linear-gradient(100deg,#7d0d10,#b31217 40%,#e23636);border-bottom:4px solid var(--accent2);padding:22px 16px 20px}
+.wrap{max-width:1080px;margin:0 auto}
+h1{margin:0;font-size:26px;letter-spacing:.5px}
+.sub{margin:4px 0 0;opacity:.9;font-size:14px}
+main{padding:18px 16px 8px}
+h2{font-size:18px;margin:26px 0 10px;display:flex;align-items:center;gap:8px}
+h2 small{font-size:12px;color:var(--muted);font-weight:400}
+/* 遊戲 */
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.game{position:relative;display:flex;gap:14px;align-items:center;min-height:150px;padding:16px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-decoration:none;overflow:hidden;transition:border-color .15s,transform .15s}
+.game:hover,.game:focus-visible{border-color:var(--accent2);transform:translateY(-2px)}
+.game .art{flex:none;width:86px;height:120px;border-radius:6px;object-fit:cover;box-shadow:0 6px 18px #000a;background:var(--panel2)}
+.game .logo{display:inline-block;background:var(--accent);color:#fff;font-weight:900;font-style:italic;padding:2px 8px;border-radius:3px;letter-spacing:1px;transform:skewX(-8deg);box-shadow:3px 3px 0 var(--accent2);font-size:14px;white-space:nowrap}
+.game.op .logo{background:#1d5fbf}
+.game p{margin:8px 0 6px;color:var(--muted);font-size:13px}
+.game .stats{font-size:12px;color:var(--text)}
+.game .go{position:absolute;right:14px;bottom:10px;color:var(--accent2);font-size:13px;font-weight:700}
+/* 熱門 */
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;padding:6px 12px;border-radius:6px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.hc{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;text-decoration:none;transition:border-color .15s}
+.hc:hover,.hc:focus-visible{border-color:var(--accent2)}
+.hc .im{position:relative;aspect-ratio:5/7;background:var(--panel2)}
+.hc img{width:100%;height:100%;object-fit:cover;display:block}
+.hc .rank{position:absolute;top:6px;left:6px;background:#000b;color:var(--accent2);font-weight:800;font-size:12px;padding:1px 7px;border-radius:9px}
+.hc .gm{position:absolute;bottom:6px;left:6px;background:#000b;font-size:10px;padding:1px 6px;border-radius:9px;color:#fff}
+.hc .bd{padding:8px;font-size:12px;display:flex;flex-direction:column;gap:2px;flex:1}
+.hc .nm{font-size:13px;line-height:1.3;max-height:2.6em;overflow:hidden}
+.hc .num{color:var(--muted)}
+.hc .pr{margin-top:auto;font-size:16px;font-weight:800;color:var(--accent2)}
+.hc .up{color:var(--ok);font-size:12px;font-weight:700}
+.tag{display:inline-block;font-size:10px;padding:0 5px;border-radius:3px;background:var(--panel2);border:1px solid var(--line);margin-left:4px;color:var(--text)}
+.empty{grid-column:1/-1;color:var(--muted);padding:24px 0;text-align:center}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
+@media (max-width:520px){h1{font-size:20px}.games{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.game{min-height:130px}.game .art{width:72px;height:100px}.seg button{padding:6px 9px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>卡牌單卡格價網 · TCG Card Prices</h1>
-  <p class="sub">香港卡舖單卡價一次睇晒，每日更新 · Hong Kong shop prices, updated daily</p>
-</header>
-<main>
-  <div class="games">
-    <a class="game" href="/hero-rush/"><b>Marvel Hero Rush</b><span>漫威超英擊戰 · 比價、組牌、交易區</span></a>
-    <a class="game" href="/one-piece/"><b>One Piece 卡牌</b><span>航海王卡牌遊戲 · 卡表、組牌（價錢準備中）</span></a>
+  <div class="wrap">
+    <h1>卡牌單卡格價網</h1>
+    <p class="sub">香港卡舖單卡價一次睇晒 · 價格走勢 · 玩家交易區 · 每日更新</p>
   </div>
+</header>
+<main class="wrap">
+  <h2>揀卡牌遊戲</h2>
+  <div class="games">
+    <a class="game" href="/hero-rush/"><img class="art" alt="" data-art="hero-rush"><div><span class="logo">MARVEL HERO RUSH</span><p>漫威超英擊戰 · 比價、組牌、交易區</p><div class="stats" data-stats="hero-rush"></div></div><span class="go">入去睇 →</span></a>
+    <a class="game op" href="/one-piece/"><img class="art" alt="" data-art="one-piece"><div><span class="logo">ONE PIECE CARD GAME</span><p>航海王卡牌遊戲 · 比價、組牌、交易區</p><div class="stats" data-stats="one-piece"></div></div><span class="go">入去睇 →</span></a>
+  </div>
+
+  <h2>熱門單卡 <small id="upd"></small></h2>
+  <div class="bar">
+    <div class="seg" id="kind">
+      <button data-k="top" class="on">最高價</button>
+      <button data-k="up">升幅最大</button>
+      <button data-k="mk">玩家最新放售</button>
+    </div>
+    <div class="seg" id="game">
+      <button data-g="" class="on">全部</button>
+      <button data-g="hero-rush">Hero Rush</button>
+      <button data-g="one-piece">One Piece</button>
+    </div>
+  </div>
+  <div class="grid" id="hot"></div>
 </main>
-<footer>卡圖及卡名版權屬各遊戲版權持有人。本網站與任何卡店無關，價格只供參考。</footer>
-<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
+<footer>價格為香港卡舖有貨最低價，只供參考；本網站與任何卡店無關。卡圖及卡名版權屬各遊戲版權持有人。</footer>
+<script src="/js/config.js"></script>
+<script>
+'use strict';
+const GAMES = { 'hero-rush': { name: 'Hero Rush', langs: { en: '英文版', zh: '簡中版' }, data: '/data/' }, 'one-piece': { name: 'One Piece', langs: { ja: '日文版', tc: '繁中版', en: '英文版' }, data: '/data/one-piece/' } };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n) => 'HK$' + (Math.round(n * 10) / 10).toLocaleString('en-HK');
+let home = null, kind = 'top', game = '', market = null;
+
+function tile(x, i) {
+  const g = GAMES[x.game];
+  const name = x.nameZh || x.nameEn;
+  return `<a class="hc" href="/${x.game}/#card=${encodeURIComponent(x.id)}">
+    <div class="im"><img loading="lazy" src="${esc(x.img)}" alt="${esc(name)}"><span class="rank">#${i + 1}</span><span class="gm">${esc(g.name)}</span></div>
+    <div class="bd"><span class="num">${esc(x.number)}<span class="tag">${esc(x.rarity)}</span><span class="tag">${esc(g.langs[x.lang] || x.lang)}</span></span>
+      <span class="nm">${esc(name)}</span>
+      ${x.prev ? `<span class="up">▲ ${Math.round((x.price - x.prev) / x.prev * 100)}%（${money(x.prev)} → ${money(x.price)}）</span>` : ''}
+      <span class="pr">${money(x.price)}${x.qty > 1 ? ` <small>×${x.qty}</small>` : ''}</span></div></a>`;
+}
+async function loadMarket() {
+  // 交易區最新放售：要卡名同卡圖，所以要載入嗰款遊戲嘅卡表（只會喺撳呢個分頁先載）
+  const cfg = window.HR_CONFIG || {};
+  if (!cfg.supabaseUrl) return [];
+  const res = await fetch(`${cfg.supabaseUrl}/rest/v1/public_listings?select=*&type=eq.sell&order=created_at.desc&limit=60`, { headers: { apikey: cfg.supabaseAnonKey } });
+  const rows = res.ok ? await res.json() : [];
+  const items = [];
+  for (const l of rows) {
+    const its = l.items && l.items.length ? l.items : [{ c: l.card_id, q: l.qty, p: l.price }];
+    for (const it of its) if (it.p) items.push({ game: l.game || 'hero-rush', id: it.c, lang: l.lang, price: Number(it.p), qty: it.q });
+  }
+  const maps = {};
+  await Promise.all([...new Set(items.map((x) => x.game))].filter((g) => GAMES[g]).map(async (g) => {
+    maps[g] = new Map((await (await fetch(GAMES[g].data + 'cards.json')).json()).map((c) => [c.id, c]));
+  }));
+  return items.filter((x) => maps[x.game]?.has(x.id)).map((x) => {
+    const c = maps[x.game].get(x.id);
+    return { ...x, number: c.number, rarity: c.rarity, nameEn: c.nameEn, nameZh: c.nameZh, img: (x.lang === 'zh' && c.imageUrlZh) || c.imageUrl };
+  });
+}
+async function render() {
+  const el = $('#hot');
+  let list = [];
+  if (kind === 'mk') {
+    if (!market) { el.innerHTML = '<p class="empty">載入緊…</p>'; try { market = await loadMarket(); } catch { market = []; } }
+    list = market.filter((x) => !game || x.game === game).slice(0, 24);
+  } else if (home) {
+    const pct = (x) => (x.price - x.prev) / x.prev;
+    list = Object.entries(home.games).filter(([g]) => !game || g === game).flatMap(([g, d]) => d[kind].map((x) => ({ ...x, game: g })));
+    list = list.sort(kind === 'up' ? (a, b) => pct(b) - pct(a) : (a, b) => b.price - a.price).slice(0, game ? 12 : 18);
+  }
+  el.innerHTML = list.map(tile).join('') || `<p class="empty">${kind === 'up' ? '價格記錄未夠日子，過幾日就會見到升幅最大嘅卡。' : kind === 'mk' ? '暫時未有玩家放售。' : '暫時未有資料。'}</p>`;
+}
+for (const [sel, set] of [['#kind', (b) => { kind = b.dataset.k; }], ['#game', (b) => { game = b.dataset.g; }]]) {
+  $(sel).addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    set(b);
+    $(sel).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    render();
+  });
+}
+(async () => {
+  try { home = await (await fetch('/data/home.json')).json(); } catch { home = null; }
+  if (home) {
+    for (const [g, d] of Object.entries(home.games)) {
+      const s = document.querySelector(`[data-stats="${g}"]`);
+      if (s) s.textContent = `${d.cards.toLocaleString()} 張卡 · ${d.priced.toLocaleString()} 張有卡舖價`;
+      const a = document.querySelector(`[data-art="${g}"]`);
+      if (a && d.top[0]) a.src = d.top[0].img;
+    }
+    $('#upd').textContent = '更新於 ' + new Date(home.updatedAt).toLocaleString('zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  render();
+})();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+</script>
 </body>
 </html>
