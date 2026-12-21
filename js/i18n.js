@@ -100,6 +100,7 @@ const EN = {
   '香港最低': 'HK lowest',
   '香港中位數': 'HK median',
   '海外最低': 'Overseas lowest',
+  '玩家放售最低': 'Player listing lowest',
   '持平': 'No change',
   '▲ 升': '▲ Up',
   '▼ 跌': '▼ Down',

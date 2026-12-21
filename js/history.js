@@ -1,13 +1,14 @@
 'use strict';
 // 每張卡的每日價格走勢：線圖（十字線＋提示）、升跌摘要、每日價格表。
-// 資料：data/history.json → { days: [...], s: { 'BP01-001_UR|en': [香港最低[], 香港中位[], 海外最低[]] } }
+// 資料：data/history.json → { days: [...], s: { 'BP01-001_UR|en': [香港最低[], 香港中位[], 海外最低[], 玩家放售最低[]] }（舊資料可能只有三個） }
 
 const History = (() => {
-  // 三個系列用固定次序的分類色（已用 dataviz 驗證器測試深色背景：色盲分辨、對比度全部通過）
+  // 四個系列用固定次序的分類色（已用 dataviz 驗證器測試深色背景：色盲分辨、對比度全部通過）
   const SERIES = [
     { name: T('香港最低'), color: '#338ced' },
     { name: T('香港中位數'), color: '#e76624' },
     { name: T('海外最低'), color: '#00a888' },
+    { name: T('玩家放售最低'), color: '#d28e05' },
   ];
   let data = null;
   let loading = null;
@@ -111,7 +112,7 @@ const History = (() => {
     const start = Math.max(0, h.days.length - range);
     const days = h.days.slice(start);
     const series = SERIES.map((s, k) => {
-      const d = ser[k].slice(start);
+      const d = (ser[k] || []).slice(start);
       let lastIdx = -1;
       d.forEach((v, i) => { if (v != null) lastIdx = i; });
       return { ...s, data: d, lastIdx };
@@ -133,7 +134,7 @@ const History = (() => {
       let p = null;
       for (let j = i - 1; j >= 0; j--) if (lo[j] != null) { p = lo[j]; break; }
       prevLo = p;
-      return `<tr><td>${d}</td><td>${lo[i] == null ? '—' : money(lo[i])}</td><td>${changeHTML(prevLo, lo[i])}</td><td>${ser[1][i] == null ? '—' : money(ser[1][i])}</td><td>${ser[2][i] == null ? '—' : money(ser[2][i])}</td></tr>`;
+      return `<tr><td>${d}</td><td>${lo[i] == null ? '—' : money(lo[i])}</td><td>${changeHTML(prevLo, lo[i])}</td><td>${ser[1][i] == null ? '—' : money(ser[1][i])}</td><td>${ser[2][i] == null ? '—' : money(ser[2][i])}</td><td>${ser[3]?.[i] == null ? '—' : money(ser[3][i])}</td></tr>`;
     }).join('');
 
     el.innerHTML = `
@@ -147,7 +148,7 @@ const History = (() => {
       ${geom ? `<div class="hChart">${geom.svg}<div class="htip" hidden></div></div>` : ''}
       ${recorded < 2 ? `<p class="hint">${T('已記錄 {n} 日。每次價格更新都會記低當日價錢，走勢會逐日累積。', { n: recorded })}</p>` : ''}
       <details class="hTable"><summary>${T('每日價格表（{n} 日）', { n: rows.length })}</summary>
-        <table class="priceTable"><thead><tr><th>日期</th><th>香港最低</th><th>升跌</th><th>香港中位數</th><th>海外最低</th></tr></thead><tbody>${tableRows}</tbody></table>
+        <table class="priceTable"><thead><tr><th>日期</th><th>香港最低</th><th>升跌</th><th>香港中位數</th><th>海外最低</th><th>玩家放售最低</th></tr></thead><tbody>${tableRows}</tbody></table>
       </details>`;
     if (geom) bindHover(el.querySelector('.hChart'), days, series, geom);
     el.querySelectorAll('[data-hrange]').forEach((b) => b.addEventListener('click', () => { range = Number(b.dataset.hrange); render(id, el); }));

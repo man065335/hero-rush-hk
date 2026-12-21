@@ -111,12 +111,33 @@ for (const shop of SOURCES) {
 for (const list of Object.values(prices)) list.sort((a, b) => a.price - b.price);
 
 // ---------- 每日價格記錄（data/history.json） ----------
-// days: ['2026-12-20', ...]；s['BP01-001_UR|en'] = [香港最低[], 香港中位數[], 海外最低[]]，同 days 對齊，冇資料 = null
+// days: ['2026-12-20', ...]；s['BP01-001_UR|en'] = [香港最低[], 香港中位數[], 海外最低[], 玩家放售最低[]]，同 days 對齊，冇資料 = null
 // 每日（香港時間）一格；同一日再跑會覆蓋當日數值。保留 180 日。
 const HIST_DAYS = 180;
 const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
 const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 const hist = await readJson('data/history.json', { days: [], s: {} });
+// 本站交易區嘅放售帖（public_listings，用公開 publishable key 讀）：每張卡每個版本最低放售價
+const market = {};
+try {
+  const cfg = await readFile(new URL('js/config.js', root), 'utf8');
+  const url = cfg.match(/supabaseUrl:\s*'([^']+)'/)?.[1], key = cfg.match(/supabaseAnonKey:\s*'([^']+)'/)?.[1];
+  if (url && key) {
+    const res = await fetch(`${url}/rest/v1/public_listings?select=type,card_id,lang,price,items&type=eq.sell&limit=5000`, { headers: { apikey: key } });
+    if (!res.ok) throw new Error(res.status);
+    const rows = await res.json();
+    for (const l of rows) {
+      const items = l.items && l.items.length ? l.items : [{ c: l.card_id, p: l.price }];
+      for (const it of items) {
+        const p = Number(it.p);
+        if (!it.c || !(p > 0)) continue;
+        const k = `${it.c}|${l.lang}`;
+        market[k] = Math.min(market[k] ?? Infinity, p);
+      }
+    }
+    report.push(`market: ${rows.length} sell listings, ${Object.keys(market).length} card prices`);
+  }
+} catch (e) { report.push(`market: FAILED (${e.message})`); }
 const chg = {};
 {
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
@@ -126,7 +147,9 @@ const chg = {};
     for (const ser of Object.values(hist.s)) ser.forEach((arr) => arr.push(null));
     idx = hist.days.length - 1;
   }
-  for (const [id, list] of Object.entries(prices)) {
+  const ids = new Set([...Object.keys(prices), ...Object.keys(market).map((k) => k.split('|')[0])]);
+  for (const id of ids) {
+    const list = prices[id] || [];
     for (const lang of ['en', 'zh']) {
       const shopOffers = list.filter((o) => o.kind === 'shop' && o.lang === lang && o.inStock);
       // 香港有貨就用有貨價；全部缺貨就用卡舖標價，等走勢唔會斷
@@ -134,16 +157,20 @@ const chg = {};
       const hk = (hkAll.some((o) => o.inStock) ? hkAll.filter((o) => o.inStock) : hkAll).map((o) => o.price);
       const os = shopOffers.filter((o) => o.region === 'overseas').map((o) => o.price);
       const key = `${id}|${lang}`;
-      if (!hk.length && !os.length && !hist.s[key]) continue;
-      const ser = (hist.s[key] ||= [[], [], []]);
+      const mk = market[key] ?? null;
+      if (!hk.length && !os.length && mk == null && !hist.s[key]) continue;
+      const ser = (hist.s[key] ||= [[], [], [], []]);
+      if (ser.length < 4) ser.push([]);
       ser.forEach((arr) => { while (arr.length < hist.days.length) arr.push(null); });
       ser[0][idx] = hk.length ? r1(Math.min(...hk)) : null;
       ser[1][idx] = r1(median(hk));
       ser[2][idx] = os.length ? r1(Math.min(...os)) : null;
+      ser[3][idx] = r1(mk);
     }
   }
   // 清走冇資料嘅舊日子
   while (hist.days.length > HIST_DAYS) { hist.days.shift(); for (const ser of Object.values(hist.s)) ser.forEach((arr) => arr.shift()); }
+  for (const ser of Object.values(hist.s)) while (ser.length < 4) ser.push(hist.days.map(() => null));
   for (const [k, ser] of Object.entries(hist.s)) if (ser.every((arr) => arr.every((v) => v == null))) delete hist.s[k];
   await writeFile(new URL('data/history.json', root), JSON.stringify(hist));
 }
