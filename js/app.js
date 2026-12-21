@@ -833,6 +833,7 @@ function bind() {
 
 (async function main() {
   bind();
+  await Auth.init(); // 要喺讀分享連結之前：登入連結返嚟會帶住 #access_token
   try { await load(); } catch (e) {
     $('#updated').textContent = T('載入資料失敗：請用網頁伺服器開啟（例如 npx serve）');
     console.error(e); return;

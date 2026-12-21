@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google-site-verification" content="9qPDLX7isK5btB9142dCueqHoS-Gb8Z5Rm5ew63vCec">
 <title>Marvel Hero Rush 單卡格價網 & 組牌工具</title>
-<meta name="description" content="Marvel Hero Rush（漫威超英擊戰）TCG 單卡比價：香港卡舖同星馬台菲海外價一次睇晒，每日更新，附價格走勢、組牌計價、匯出牌組圖同免登入交易區。Hero Rush card price checker &amp; deck builder for Hong Kong and overseas shops.">
+<meta name="description" content="Marvel Hero Rush（漫威超英擊戰）TCG 單卡比價：香港卡舖同星馬台菲海外價一次睇晒，每日更新，附價格走勢、組牌計價、匯出牌組圖同交易區。Hero Rush card price checker &amp; deck builder for Hong Kong and overseas shops.">
 <meta name="keywords" content="Marvel Hero Rush, Hero Rush TCG, 漫威超英擊戰, 單卡, 比價, 格價, 卡價, 組牌, deck builder, card prices, Hong Kong">
 <link rel="alternate" hreflang="zh-HK" href="https://herorushcardprice-hk.pages.dev/">
 <link rel="alternate" hreflang="en" href="https://herorushcardprice-hk.pages.dev/?ui=en">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://herorushcardprice-hk.pages.dev/">
 <meta property="og:title" content="Marvel Hero Rush 單卡格價網 &amp; 組牌工具">
-<meta property="og:description" content="香港卡舖同海外單卡價一次睇晒，每日更新。組牌計價、匯出牌組圖、免登入交易區。">
+<meta property="og:description" content="香港卡舖同海外單卡價一次睇晒，每日更新。組牌計價、匯出牌組圖、交易區。">
 <meta property="og:image" content="https://herorushcardprice-hk.pages.dev/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -39,6 +39,7 @@
     <button class="tab" data-view="trade">交易區 <span class="badge" id="mkBadge">0</span></button>
     <button class="tab" data-view="deck">我的牌組 <span class="badge" id="deckCountBadge">0</span></button>
   </nav>
+  <button id="authBtn" class="authBtn" type="button" hidden>登入</button>
   <button id="uiLang" class="uiLang" type="button">EN</button>
   <div class="edition" role="group" aria-label="版本">
   </div>
@@ -214,6 +215,28 @@
   </div>
 </dialog>
 
+<dialog id="authDlg">
+  <div class="reportForm">
+    <button class="close" id="authClose" type="button" aria-label="關閉">×</button>
+    <h3>登入</h3>
+    <p class="demoNote" id="authWhy" hidden></p>
+    <div id="authIn">
+      <p class="hint">用電郵登入，唔使密碼：我哋會寄一條登入連結俾你。第一次登入就會自動開帳戶。</p>
+      <form id="authForm">
+        <label>電郵<input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <div class="formBtns"><button class="primary" id="authSend">寄登入連結</button></div>
+      </form>
+      <p class="ok" id="authSent" hidden></p>
+      <button type="button" id="authGoogle" hidden>用 Google 登入</button>
+    </div>
+    <div id="authOut" hidden>
+      <p>已登入：<b id="authEmailShow"></b></p>
+      <p class="hint">登入咗之後，你放嘅帖喺任何裝置都可以改價同落架。</p>
+      <div class="formBtns"><button type="button" id="authSignOut">登出</button></div>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="boxDlg">
   <div class="boxDlgBody">
     <button class="close" id="boxDlgClose" aria-label="關閉">×</button>
@@ -312,6 +335,7 @@
 <script src="/js/games.js"></script>
 <script src="/js/i18n.js"></script>
 <script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
 <script src="/js/app.js"></script>
 <script src="/js/history.js"></script>
 <script src="/js/market.js"></script>

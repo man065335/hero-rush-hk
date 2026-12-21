@@ -1,5 +1,5 @@
 'use strict';
-// 交易區：玩家免登入放售／徵求。有設定 Supabase 就用雲端，否則用示範模式（只存喺本機瀏覽器）。
+// 交易區：玩家放售／徵求（放帖要登入）。有設定 Supabase 就用雲端，否則用示範模式（只存喺本機瀏覽器）。
 
 // 未開交易區嘅遊戲：Market = undefined，app.js 會自動略過
 const Market = !GAME.trade ? undefined : (() => {
@@ -92,10 +92,7 @@ const Market = !GAME.trade ? undefined : (() => {
       const name = `${dir}/${i}.jpg`;
       const res = await fetch(`${cfg.supabaseUrl}/storage/v1/object/listing-photos/${name}`, {
         method: 'POST',
-        headers: {
-          apikey: cfg.supabaseAnonKey, 'Content-Type': 'image/jpeg', 'x-upsert': 'false',
-          ...(cfg.supabaseAnonKey.startsWith('eyJ') ? { Authorization: `Bearer ${cfg.supabaseAnonKey}` } : {}),
-        },
+        headers: { ...(await authHeaders()), 'Content-Type': 'image/jpeg', 'x-upsert': 'false' },
         body: x.blob,
       });
       if (!res.ok) { let m = res.statusText; try { m = JSON.parse(await res.text()).message || m; } catch {} throw new Error(T('上載相片失敗：') + m); }
@@ -111,14 +108,15 @@ const Market = !GAME.trade ? undefined : (() => {
 
   const newKey = () => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
+  // 登入咗就帶住用戶 token（資料庫用嚟認放帖人）；未登入：舊式 anon key（eyJ 開頭）要放喺 Authorization，新式 sb_publishable_ key 只用 apikey
+  async function authHeaders() {
+    const tok = await Auth.token();
+    return { apikey: cfg.supabaseAnonKey, ...(tok ? { Authorization: `Bearer ${tok}` } : cfg.supabaseAnonKey.startsWith('eyJ') ? { Authorization: `Bearer ${cfg.supabaseAnonKey}` } : {}) };
+  }
   async function api(path, body) {
     const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${path}`, {
       method: body ? 'POST' : 'GET',
-      headers: {
-        apikey: cfg.supabaseAnonKey, 'Content-Type': 'application/json',
-        // 舊式 anon key 係 JWT（eyJ 開頭）要同時放喺 Authorization；新式 sb_publishable_ key 只用 apikey
-        ...(cfg.supabaseAnonKey.startsWith('eyJ') ? { Authorization: `Bearer ${cfg.supabaseAnonKey}` } : {}),
-      },
+      headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
     });
     const text = await res.text();
@@ -126,6 +124,7 @@ const Market = !GAME.trade ? undefined : (() => {
       let msg = res.statusText; try { msg = JSON.parse(text).message || msg; } catch {}
       if (msg === 'captcha failed') msg = T('真人驗證失敗，請重新再試');
       if (msg === 'bad photos') msg = T('相片上載唔完整，請再試');
+      if (msg === 'login required') msg = T('請先登入');
       throw new Error(msg);
     }
     return text ? JSON.parse(text) : null;
@@ -133,12 +132,12 @@ const Market = !GAME.trade ? undefined : (() => {
   const fromRow = (r) => ({
     id: r.id, createdAt: r.created_at, type: r.type, card: r.card_id, lang: r.lang, price: r.price == null ? null : Number(r.price),
     qty: r.qty, condition: r.condition, area: r.area, contactType: r.contact_type, contact: r.contact, nickname: r.nickname, note: r.note,
-    items: r.items || null, photos: r.photos || null,
+    items: r.items || null, photos: r.photos || null, mine: !!r.mine,
   });
 
   const db = {
     async list() {
-      if (CLOUD) return (await api('public_listings?select=*&order=created_at.desc&limit=2000')).map(fromRow);
+      if (CLOUD) return (await api(`public_listings?select=*&game=eq.${GAME_ID}&order=created_at.desc&limit=2000`)).map(fromRow);
       const now = Date.now();
       return demoAll().filter((l) => l.status === 'active' && now - new Date(l.createdAt) < 30 * 864e5 && (l.reports || 0) < 3)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -150,7 +149,7 @@ const Market = !GAME.trade ? undefined : (() => {
         id = await api('rpc/create_listing', await withTs({
           p_key: key, p_type: l.type, p_card_id: l.card, p_lang: l.lang, p_price: l.price, p_qty: l.qty, p_condition: l.condition,
           p_area: l.area, p_contact_type: l.contactType, p_contact: l.contact, p_nickname: l.nickname, p_note: l.note,
-          p_items: l.items || null, ...(l.photos ? { p_photos: l.photos } : {}),
+          p_items: l.items || null, ...(l.photos ? { p_photos: l.photos } : {}), p_game: GAME_ID,
         }));
       } else {
         id = 'demo-' + newKey().slice(0, 12);
@@ -161,12 +160,12 @@ const Market = !GAME.trade ? undefined : (() => {
     },
     async update(id, patch) {
       const key = mine()[id];
-      if (CLOUD) return api('rpc/update_listing', { p_id: id, p_key: key, p_price: patch.price, p_qty: patch.qty, p_note: patch.note });
+      if (CLOUD) return api('rpc/update_listing', { p_id: id, p_key: key ?? null, p_price: patch.price, p_qty: patch.qty, p_note: patch.note });
       demoSave(demoAll().map((l) => (l.id === id && l.key === key ? { ...l, ...patch, createdAt: new Date().toISOString() } : l)));
     },
     async close(id) {
       const key = mine()[id];
-      if (CLOUD) await api('rpc/close_listing', { p_id: id, p_key: key });
+      if (CLOUD) await api('rpc/close_listing', { p_id: id, p_key: key ?? null });
       else demoSave(demoAll().map((l) => (l.id === id && l.key === key ? { ...l, status: 'done' } : l)));
       const m = mine(); delete m[id]; saveMine(m);
     },
@@ -199,7 +198,8 @@ const Market = !GAME.trade ? undefined : (() => {
     if (m < 1440) return T('{n} 小時前', { n: Math.round(m / 60) });
     return T('{n} 日前', { n: Math.round(m / 1440) });
   }
-  const isMine = (id) => !!mine()[id];
+  // 自己嘅帖：呢部機有修改密鑰（舊帖），或者係登入帳戶放嘅
+  const isMine = (id) => !!mine()[id] || !!all.find((l) => l.id === id)?.mine;
   // 單卡帖都當成 1 項，方便統一處理
   const itemsOf = (l) => (l.items && l.items.length ? l.items : [{ c: l.card, q: l.qty, p: l.price }]).filter((it) => S.byId.has(it.c));
   const isMulti = (l) => !!(l.items && l.items.length > 1);
@@ -305,7 +305,10 @@ const Market = !GAME.trade ? undefined : (() => {
   }
 
   // ---------- post form ----------
+  // 雲端交易區放帖要登入（示範模式唔使）
+  const needLogin = () => { if (CLOUD && !Auth.user()) { Auth.open(T('放帖要先登入。登入之後喺任何裝置都可以改價同落架。')); return true; } return false; };
   function openPost(cardId, type = 'sell') {
+    if (needLogin()) return;
     const f = $('#postForm');
     f.reset();
     $('#pfType').value = type;
@@ -357,6 +360,7 @@ const Market = !GAME.trade ? undefined : (() => {
     if (saved.area) $(prefix + 'Area').value = saved.area;
   }
   function openBulk(type) {
+    if (needLogin()) return;
     const rows = deckRows();
     if (!rows.length) return toast(T('牌組未有卡牌'));
     $('#bulkForm').reset();
@@ -484,6 +488,7 @@ const Market = !GAME.trade ? undefined : (() => {
     document.querySelectorAll('.photoField').forEach((x) => { x.hidden = !CLOUD; });
     $('#pfCards').innerHTML = S.cards.map((c) => `<option value="${esc(c.id)} ${esc(c.nameEn)}${c.nameZh ? ' ' + esc(c.nameZh) : ''}">`).join('');
     bind();
+    Auth.onChange(refresh); // 登入／登出後重新載入，「我的帖子」會跟住變
     await refresh();
   }
 

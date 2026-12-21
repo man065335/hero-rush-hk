@@ -320,9 +320,15 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 
 /* 介面語言切換 */
 .uiLang { font-weight: 700; min-width: 48px; margin-right: 8px; }
+.authBtn { margin-right: 8px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.authBtn.on { border-color: var(--ok); color: var(--ok); }
+#authDlg { max-width: 420px; }
+#authDlg .reportForm { position: relative; }
+#authGoogle { width: 100%; margin-top: 8px; }
 .topbar { position: relative; }
 @media (max-width: 860px) {
   .uiLang { position: absolute; top: 6px; right: 8px; min-width: 0; margin: 0; padding: 3px 9px; font-size: 12px; }
+  .authBtn { position: absolute; top: 6px; right: 62px; margin: 0; padding: 3px 9px; font-size: 12px; max-width: 110px; }
   .brand { padding-right: 46px; }
 }
 
