@@ -191,7 +191,7 @@ export function deckRows() {
 export const deckText = () => [`# ${deck().name}（${langLabel(S.lang)}）— 共 ${deckRows().reduce((a, r) => a + r.q, 0)} 張`,
   ...deckRows().map((r) => `${r.q} ${r.c.id} ${nameOf(r.c)}`)].join('\n');
 
-// ---------- 放售清單 ----------
+// ---------- 購物車（一次過徵求或者放售）----------
 export function setSellList(l) { S.sellList = l; save(K('sellList'), l); emit(); }
 export function addSell(id, q = 1) {
   const l = S.sellList.map((r) => ({ ...r })), r = l.find((x) => x.c === id);

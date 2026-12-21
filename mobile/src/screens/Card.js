@@ -84,7 +84,7 @@ export default function Card({ route, navigation }) {
           <T s={16} b>玩家放售{ls.length ? <Hint>（{ls.length} 個帖）</Hint> : null}</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn t="出售" kind="primary" style={{ flex: 1 }} onPress={() => navigation.navigate('Post', { card: id, type: 'sell' })} />
-            <Btn t="＋放售清單" style={{ flex: 1.4 }} onPress={() => toast(`已加入放售清單（${addSell(id)} 款）`)} />
+            <Btn t="＋購物車" style={{ flex: 1.4 }} onPress={() => toast(`已放入購物車（${addSell(id)} 款），去「交易 → 購物車」結算`)} />
             <Btn t="徵求" style={{ flex: 1 }} onPress={() => navigation.navigate('Post', { card: id, type: 'want' })} />
           </View>
           {ls.map((l) => <Listing key={l.id} l={l} focus={id} nav={navigation} />)}

@@ -1,4 +1,4 @@
-// 放帖：單張（由卡牌詳情／「放帖」）、或者由牌組、放售清單一次過放多張
+// 放帖：單張（由卡牌詳情／「放帖」）、或者由牌組、購物車一次過放多張
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';

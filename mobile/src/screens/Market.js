@@ -25,7 +25,7 @@ const GridCard = memo(function GridCard({ c, w, nav, q }) {
       </Pressable>
       <View style={{ position: 'absolute', top: 6, right: 6, gap: 6 }}>
         <Pressable onPress={() => addDeck(c)} accessibilityRole="button" accessibilityLabel="加入牌組" style={[round, { backgroundColor: C.accent }]}><Icon n="add" s={22} c="#fff" /></Pressable>
-        <Pressable onPress={() => toast(`已加入放售清單（${addSell(c.id)} 款）`)} accessibilityRole="button" accessibilityLabel="加入放售清單" style={[round, { backgroundColor: '#1f7a48' }]}><T b c="#fff">售</T></Pressable>
+        <Pressable onPress={() => toast(`已放入購物車（${addSell(c.id)} 款），去「交易 → 購物車」結算`)} accessibilityRole="button" accessibilityLabel="加入購物車" style={[round, { backgroundColor: '#1f7a48' }]}><Icon n="cart-outline" s={20} c="#fff" /></Pressable>
       </View>
       {q ? <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: C.gold, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 2 }}><T s={12} b c="#000">×{q}</T></View> : null}
     </View>

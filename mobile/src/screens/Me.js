@@ -32,7 +32,7 @@ export default function Me({ navigation }) {
       <View style={[st.panel, { padding: 0, gap: 0 }]}>
         {row('star', '我關注嘅卡', watch || '', () => navigation.navigate('Watch'))}
         {row('pricetags', '我的帖子', mine || '', () => navigation.navigate('Trade', { tab: 'mine' }))}
-        {row('list', '放售清單', S.sellList.length || '', () => navigation.navigate('Trade', { tab: 'list' }))}
+        {row('list', '購物車', S.sellList.length || '', () => navigation.navigate('Trade', { tab: 'list' }))}
         {row('swap-horizontal', '轉遊戲', GAMES[S.gameId].short, () => setGames(true))}
       </View>
       <Select label="顯示貨幣" value={S.cur} onChange={setCur} opts={Object.entries(CUR_NAME).map(([k, t]) => [k, `${t} ${CURRENCIES[k]}`])} />
