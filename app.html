@@ -221,17 +221,36 @@
     <h3>登入</h3>
     <p class="demoNote" id="authWhy" hidden></p>
     <div id="authIn">
-      <p class="hint">用電郵登入，唔使密碼：我哋會寄一條登入連結俾你。第一次登入就會自動開帳戶。</p>
-      <form id="authForm">
-        <label>電郵<input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
-        <div class="formBtns"><button class="primary" id="authSend">寄登入連結</button></div>
+      <div class="modeSwitch authModes">
+        <button type="button" data-auth-mode="in" class="active">登入</button>
+        <button type="button" data-auth-mode="up">註冊</button>
+      </div>
+      <form id="authPwForm">
+        <label>登入 ID<input id="authId" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" placeholder="例如 card_player01（登入時亦可以用電郵）"></label>
+        <p class="hint authUpOnly" hidden>3–20 個字，細楷英文、數字同 _。登入 ID 會顯示喺你放嘅帖。</p>
+        <label>密碼<input id="authPw" type="password" required autocomplete="current-password" minlength="6"></label>
+        <label class="authUpOnly" hidden>再輸入一次密碼<input id="authPw2" type="password" autocomplete="new-password"></label>
+        <label class="authUpOnly" hidden>電郵（用嚟確認註冊，唔會公開）<input id="authRegEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+        <div class="formBtns"><button class="primary" id="authPwSubmit">登入</button></div>
       </form>
-      <p class="ok" id="authSent" hidden></p>
+      <p class="ok" id="authMsg" hidden></p>
+      <details class="authAlt">
+        <summary>或者用電郵收登入連結（唔使密碼）</summary>
+        <form id="authForm">
+          <label>電郵<input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+          <div class="formBtns"><button class="primary" id="authSend">寄登入連結</button></div>
+        </form>
+        <p class="ok" id="authSent" hidden></p>
+      </details>
       <button type="button" id="authGoogle" hidden>用 Google 登入</button>
     </div>
     <div id="authOut" hidden>
       <p>已登入：<b id="authEmailShow"></b></p>
       <p class="hint">登入咗之後，你放嘅帖喺任何裝置都可以改價同落架。</p>
+      <form id="authSetPwForm">
+        <label>設定／更改密碼<input id="authNewPw" type="password" required autocomplete="new-password" minlength="8" placeholder="最少 8 個字"></label>
+        <div class="formBtns"><button type="submit">儲存密碼</button></div>
+      </form>
       <div class="formBtns"><button type="button" id="authSignOut">登出</button></div>
     </div>
   </div>

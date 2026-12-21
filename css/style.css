@@ -326,6 +326,12 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 #authDlg input { width: 100%; box-sizing: border-box; }
 #authDlg .reportForm { position: relative; }
 #authGoogle { width: 100%; margin-top: 8px; }
+#authDlg form { display: flex; flex-direction: column; gap: 8px; }
+.authModes { margin-bottom: 10px; }
+.authAlt { margin-top: 12px; color: var(--muted); font-size: 12px; }
+.authAlt summary { cursor: pointer; }
+.authAlt form { margin-top: 8px; }
+#authSetPwForm { margin: 10px 0; }
 .topbar { position: relative; }
 @media (max-width: 860px) {
   .uiLang { position: absolute; top: 6px; right: 8px; min-width: 0; margin: 0; padding: 3px 9px; font-size: 12px; }

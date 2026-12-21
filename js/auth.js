@@ -1,6 +1,10 @@
 'use strict';
 // 登入（Supabase Auth，直接用佢嘅 REST API，唔使額外載入程式庫）。
-// 電郵登入連結：輸入電郵 → 收信撳連結 → 返嚟網站就登入咗。Google 登入要喺 Supabase 開咗先會顯示。
+// 兩種登入：
+//   * 登入 ID + 密碼：註冊要填登入 ID、密碼、電郵，Supabase 寄確認信，撳咗連結先完成註冊（要開「Confirm email」）。
+//     登入時輸入 ID：先 call login_email()（資料庫核對密碼，啱先回傳電郵），再用電郵 + 密碼登入。見 supabase/login-id.sql。
+//   * 電郵登入連結：輸入電郵 → 收信撳連結 → 返嚟網站就登入咗。
+// Google 登入要喺 Supabase 開咗先會顯示。
 // 登入資料（access／refresh token）只存喺呢部機嘅瀏覽器。
 
 const Auth = (() => {
@@ -8,6 +12,15 @@ const Auth = (() => {
   const ON = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
   const BASE = `${cfg.supabaseUrl}/auth/v1`;
   const STORE = 'hr_session';
+  const ID_RE = /^[a-z0-9_]{3,20}$/;
+  const PW_MIN = 8;
+  async function rpc(fn, body) {
+    const res = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/${fn}`, { method: 'POST', headers: headers(), body: JSON.stringify(body) });
+    const j = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(j?.message === 'too many attempts' ? T('試錯太多次，請 15 分鐘後再試') : j?.message || res.statusText);
+    return j;
+  }
+  const ERR = { invalid_credentials: '登入 ID 或密碼唔啱', user_already_exists: '呢個電郵已經註冊咗', email_exists: '呢個電郵已經註冊咗', email_not_confirmed: '電郵未確認：請先撳確認信入面嘅連結', email_address_invalid: '電郵地址唔啱', weak_password: '密碼太弱，請用最少 8 個字', same_password: '新密碼同舊密碼一樣', over_request_rate_limit: '試得太多次，請等一陣再試' };
   let session = null; // { access_token, refresh_token, expires_at, user: { id, email } }
   let refreshing = null;
   let google = false;
@@ -19,7 +32,7 @@ const Auth = (() => {
     const res = await fetch(BASE + path, { ...opt, headers: headers(opt.token) });
     const text = await res.text();
     let j = null; try { j = text ? JSON.parse(text) : null; } catch {}
-    if (!res.ok) throw new Error(j?.msg || j?.error_description || j?.message || res.statusText);
+    if (!res.ok) throw new Error(T(ERR[j?.error_code] || '') || j?.msg || j?.error_description || j?.message || res.statusText);
     return j;
   }
   function save(s) {
@@ -31,8 +44,10 @@ const Auth = (() => {
   const toSession = (j, u) => ({
     access_token: j.access_token, refresh_token: j.refresh_token,
     expires_at: Number(j.expires_at) || Math.floor(Date.now() / 1000) + Number(j.expires_in || 3600),
-    user: u || (j.user ? { id: j.user.id, email: j.user.email } : null),
+    user: u || (j.user ? userOf(j.user) : null),
   });
+  // 顯示名：登入 ID；電郵帳戶就用電郵 @ 前面
+  const userOf = (u) => ({ id: u.id, email: u.email, name: u.user_metadata?.login_id || (u.email || '').split('@')[0] });
 
   // 由登入連結返嚟：網址 # 後面帶住 access_token（或者錯誤訊息）
   async function fromLink() {
@@ -42,7 +57,7 @@ const Auth = (() => {
     if (h.get('error_description')) return toast(T('登入失敗：') + h.get('error_description'));
     try {
       const u = await call('/user', { token: h.get('access_token') });
-      save(toSession(Object.fromEntries(h), { id: u.id, email: u.email }));
+      save(toSession(Object.fromEntries(h), userOf(u)));
       toast(T('已登入：{e}', { e: u.email }));
     } catch (e) { toast(T('登入失敗：') + e.message); }
   }
@@ -62,6 +77,22 @@ const Auth = (() => {
   async function sendLink(email) {
     await call(`/otp?redirect_to=${encodeURIComponent(back())}`, { method: 'POST', body: JSON.stringify({ email, create_user: true }) });
   }
+  // 註冊：寄確認信，撳信入面連結返嚟網站就登入咗（fromLink）
+  async function signUp(id, pw, email) {
+    if (!(await rpc('login_id_available', { p_id: id }))) throw new Error(T('呢個登入 ID 已經有人用'));
+    const j = await call(`/signup?redirect_to=${encodeURIComponent(back())}`, { method: 'POST', body: JSON.stringify({ email, password: pw, data: { login_id: id } }) });
+    if (j?.access_token) save(toSession(j)); // Supabase 冇開電郵確認嘅情況
+    return !j?.access_token;
+  }
+  // 登入：有 @ 就當電郵；否則用登入 ID 搵返電郵（密碼唔啱會回傳 null）
+  async function signIn(id, pw) {
+    const email = id.includes('@') ? id : await rpc('login_email', { p_id: id, p_password: pw });
+    if (!email) throw new Error(T('登入 ID 或密碼唔啱'));
+    save(toSession(await call('/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password: pw }) })));
+  }
+  async function setPassword(pw) {
+    await call('/user', { method: 'PUT', token: await token(), body: JSON.stringify({ password: pw }) });
+  }
   async function signOut() {
     const tok = session?.access_token;
     save(null);
@@ -75,8 +106,9 @@ const Auth = (() => {
     if (!b) return;
     b.hidden = !ON;
     const u = user();
-    b.textContent = u ? u.email.split('@')[0].slice(0, 12) : T('登入');
-    b.title = u ? u.email : T('登入');
+    const nm = u ? u.name || (u.email || '').split('@')[0] : '';
+    b.textContent = u ? nm.slice(0, 12) : T('登入');
+    b.title = u ? nm : T('登入');
     b.classList.toggle('on', !!u);
   }
   // why：點解要登入（例如「放帖要先登入」），會顯示喺對話框頂
@@ -86,12 +118,54 @@ const Auth = (() => {
     $('#authWhy').hidden = !why;
     $('#authOut').hidden = !u;
     $('#authIn').hidden = !!u;
-    if (u) $('#authEmailShow').textContent = u.email;
+    if (u) $('#authEmailShow').textContent = u.name || u.email;
+    setMode('in');
     $('#authGoogle').hidden = !google;
-    $('#authSent').hidden = true;
+    $('#authSent').hidden = $('#authMsg').hidden = true;
     $('#authDlg').showModal();
   }
+  let mode = 'in';
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('[data-auth-mode]').forEach((b) => b.classList.toggle('active', b.dataset.authMode === m));
+    document.querySelectorAll('.authUpOnly').forEach((x) => { x.hidden = m !== 'up'; });
+    $('#authPw2').required = $('#authRegEmail').required = m === 'up';
+    $('#authPw').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+    $('#authPwSubmit').textContent = T(m === 'up' ? '註冊' : '登入');
+  }
   function bind() {
+    document.querySelectorAll('[data-auth-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.authMode)));
+    $('#authPwForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = $('#authId').value.trim().toLowerCase(), pw = $('#authPw').value;
+      const email = $('#authRegEmail').value.trim();
+      if (mode === 'up') {
+        if (!ID_RE.test(id)) return toast(T('登入 ID 要 3–20 個字，只可以用細楷英文、數字同 _'));
+        if (pw.length < PW_MIN) return toast(T('密碼最少 {n} 個字', { n: PW_MIN }));
+        if (pw !== $('#authPw2').value) return toast(T('兩次輸入嘅密碼唔一樣'));
+      }
+      const btn = $('#authPwSubmit'); btn.disabled = true;
+      try {
+        if (mode === 'up' && (await signUp(id, pw, email))) {
+          $('#authPwForm').reset();
+          $('#authMsg').textContent = T('確認信已經寄咗去 {e}。請撳信入面嘅連結完成註冊（可能喺垃圾郵件）；完成之後就可以用登入 ID 同密碼登入。', { e: email });
+          $('#authMsg').hidden = false;
+          return;
+        }
+        if (mode === 'in') await signIn(id, pw);
+        $('#authPwForm').reset();
+        $('#authDlg').close();
+        toast(T(mode === 'up' ? '註冊成功，已登入：{e}' : '已登入：{e}', { e: user().name }));
+      } catch (err) { toast(err.message); }
+      finally { btn.disabled = false; }
+    });
+    $('#authSetPwForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pw = $('#authNewPw').value;
+      if (pw.length < PW_MIN) return toast(T('密碼最少 {n} 個字', { n: PW_MIN }));
+      try { await setPassword(pw); $('#authSetPwForm').reset(); toast(T('密碼已更新')); }
+      catch (err) { toast(T('改唔到密碼：') + err.message); }
+    });
     $('#authBtn').addEventListener('click', () => open());
     $('#authClose').addEventListener('click', () => $('#authDlg').close());
     $('#authSignOut').addEventListener('click', async () => { await signOut(); $('#authDlg').close(); });
