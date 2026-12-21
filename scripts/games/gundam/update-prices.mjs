@@ -27,7 +27,7 @@ const RAR_RE = /(?:^|[\s|【\]\(])(?:LK)?(LR|SR|R|U|C|P)(\+*)(?=[\s|】\)]|$)/g;
 const normRar = (r) => r.replace(/^LK/, '');
 const PARALLEL = /異畫|異圖|异画|パラレル|parallel/i;
 // 活動贈品、特別收錄、鑑定卡、狀態卡等：同一卡號但係另一個版本，唔配
-const SKIP = /参加|參加|記念|紀念|来場|入場者|プレゼント|プレミアム|premium|PCC|CHAMPIONSHIP|大会|大會|優勝|プロモ|PROMO|ガンダムエース|\d+月号|\d+月號|PSA|BGS|CGC|鑑定|サイン|簽名|状態[A-D：:]|狀態[A-D：:]|傷あり|有傷|小傷|\([A-D][+-]?\)|^\s*[A-D][+-]?\s|福袋|スリーブ|プレイマット|BOX|ボックス|パック|セット/i;
+const SKIP = /参加|參加|記念|紀念|来場|入場者|プレゼント|プレミアム|premium|PCC|CHAMPIONSHIP|大会|大會|優勝|プロモ|PROMO|ガンダムエース|\d+月号|\d+月號|PSA|BGS|CGC|鑑定|サイン|簽名|状態[A-D：:]|狀態[A-D：:]|傷あり|有傷|小傷|\([A-D][+-]?\)|^\s*[A-D][+-]?\s|福袋|スリーブ|プレイマット|BOX|ボックス|パック|セット|入場賞|\b(?:GD|EB)\d{2}[-\s]*SP\b|発売|發售|BEGINNER|リンクユニット/i;
 
 export function matchTitle(title) {
   const t = String(title).replace(/[－–—]/g, '-').replace(/[Ａ-Ｚ０-９＋]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));

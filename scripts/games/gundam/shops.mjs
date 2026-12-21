@@ -1,16 +1,18 @@
 // 香港賣高達卡牌遊戲（GUNDAM CARD GAME）單卡嘅卡舖。每間：fetchListings() -> [{title, price, inStock, url, imageUrl, lang}]
-// 用法：node scripts/games/gundam/shops.mjs [overtime bg]
+// 用法：node scripts/games/gundam/shops.mjs [overtime bg playersclub cardslash]
 import { pathToFileURL } from 'node:url';
-import { get, sleep, shopifyCollection } from '../../shops.mjs';
+import { get, sleep, shopifyCollection, shopage } from '../../shops.mjs';
 
 const CARD_NO = /\b(GD|ST|EB|PR|EXB?R?P?)\d{2}-\d{3}\b|\bEX[A-Z]{1,3}-\d{3}\b/i;
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 
-// 標題冇講明就當日文版
-export function guessLang(title) {
+// 標題冇講明就用 fallback（大部分舖係日文版；Players Club 用中文卡名，係繁中版）
+export function guessLang(title, fallback = 'ja') {
   if (/繁中|中文版|繁體|\bTC\b|簡中|简中/i.test(title)) return /簡中|简中/.test(title) ? null : 'tc';
   if (/英文|\bEN\b|english/i.test(title)) return 'en';
-  return 'ja';
+  // 有日文假名（唔計「・」）= 日文版
+  if (/日文|日版|[ぁ-ゖァ-ヺ]/.test(title)) return 'ja';
+  return fallback;
 }
 
 // ---------- OverTime TCG（Storeberry，伺服器出 HTML，每頁 24 件） ----------
@@ -60,6 +62,31 @@ export const shops = [
         }
       }
       return out;
+    },
+  },
+  {
+    id: 'playersclub', name: 'Players Club TCG', url: 'https://playersclubhk.com', platform: 'Shopify',
+    async fetchListings() {
+      const host = 'playersclubhk.com', out = [];
+      for (const p of await shopifyCollection(host, 'gundam-tcg')) {
+        for (const v of p.variants) {
+          const title = p.variants.length > 1 ? `${p.title} [${v.title}]` : p.title;
+          if (!CARD_NO.test(title)) continue;
+          out.push({
+            title, price: Number(v.price), inStock: !!v.available,
+            url: `https://${host}/products/${p.handle}`, imageUrl: p.images?.[0]?.src || null,
+            lang: guessLang(title, 'tc'),
+          });
+        }
+      }
+      return out;
+    },
+  },
+  {
+    id: 'cardslash', name: 'Card Slash', url: 'https://www.cardslash.com.hk', platform: 'Shopage',
+    async fetchListings() {
+      const rows = await shopage('www.cardslash.com.hk', (n) => /gundam|高達|ガンダム|GCG/i.test(n));
+      return rows.filter((r) => CARD_NO.test(r.title)).map((r) => ({ ...r, lang: guessLang(r.title) }));
     },
   },
 ];
