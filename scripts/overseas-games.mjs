@@ -10,6 +10,7 @@ const text = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#
 export function yuyutei({ game, first, sets, match }) {
   return {
     id: 'yuyutei', name: '遊遊亭', url: `https://yuyu-tei.jp/top/${game}`, platform: '遊々亭', country: '日本', currency: 'JPY', region: 'overseas', heavy: true,
+    disabled: true, // 遊遊亭對 GitHub 嘅機回 403，即係唔俾自動讀取：未得佢同意之前唔開，亦唔好兜路
     async fetchListings() {
       const page = async (v) => (await get(`https://yuyu-tei.jp/sell/${game}/s/${v}`)).replace(/\s+/g, ' ');
       const html = { [first]: await page(first) };
