@@ -1,0 +1,182 @@
+appId: hk.cardprice.native.test
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "熱門單卡"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "01-home"
+- swipe:
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "02-home-hot"
+- tapOn:
+    text: "比價, tab.*"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "03-market"
+- tapOn:
+    text: "篩選"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "04-filter"
+- tapOn:
+    point: "50%,8%"
+- tapOn:
+    text: "搜尋卡名或編號"
+- inputText: "BP01-001"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "05-search-keyboard"
+- pressKey: Enter
+- tapOn:
+    text: "加入牌組"
+    index: 0
+- tapOn:
+    text: "加入購物車"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "06-added"
+- tapOn:
+    text: "BP01-001 .*"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*關注.*"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "07-card"
+- swipe:
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "08-card-chart"
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "09-card-offers"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "交易, tab.*"
+- extendedWaitUntil:
+    visible: "私訊賣家"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "10-trade"
+- tapOn:
+    text: "加入購物車"
+    index: 0
+- tapOn:
+    text: "私訊賣家"
+    index: 0
+- extendedWaitUntil:
+    visible: "登入 ID 或電郵"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "11-login"
+- tapOn:
+    text: "登入 ID 或電郵"
+    index: 1
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "12-login-keyboard"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "購物車 .*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "13-cart"
+- tapOn:
+    text: "結算.*"
+- extendedWaitUntil:
+    visible: "賣家：.*"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "14-checkout"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "牌組, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "15-deck"
+- tapOn:
+    text: "我的, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "16-me"
+- tapOn:
+    text: ".*訊息.*"
+- extendedWaitUntil:
+    visible: "登入之後先可以睇訊息"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "17-messages-logged-out"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: ".*設定.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "18-settings"
+- tapOn:
+    text: "背景色 米色"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "19-theme"
+- tapOn:
+    text: "背景色 深綠"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "20-theme"
+- tapOn:
+    text: "背景色 深藍"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "21-theme"
+- tapOn:
+    id: "BackButton"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "22-me-navy"
+- tapOn:
+    text: ".*設定.*"
+- tapOn:
+    text: "背景色 跟手機設定"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "23-theme-auto"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: ".*轉遊戲.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "24-games"
+- tapOn:
+    text: "GUNDAM CARD GAME"
+- tapOn:
+    text: "比價, tab.*"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "25-gundam"

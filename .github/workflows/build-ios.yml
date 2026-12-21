@@ -1,0 +1,71 @@
+name: Build iOS app
+# 雲端 Mac 編譯。simulator = 喺 iPhone 模擬器逐頁撳同影相；device = 未簽名嘅 IPA（要 Apple 開發者帳戶簽名先可以正式裝入 iPhone）
+on:
+  push:
+    branches: [staging]
+    paths: ['mobile/**', '.github/workflows/build-ios.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: simulator, sdk: iphonesimulator, args: 'ARCHS=arm64 ONLY_ACTIVE_ARCH=YES' }
+          - { target: device, sdk: iphoneos, args: 'CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO' }
+    name: ${{ matrix.target }}
+    runs-on: macos-26
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: mobile
+      # 只係改測試就唔使重新編譯
+      - uses: actions/cache@v4
+        id: app
+        with:
+          path: mobile/out
+          key: ios-${{ matrix.target }}-${{ hashFiles('mobile/App.js', 'mobile/index.js', 'mobile/app.json', 'mobile/package-lock.json', 'mobile/src/**', 'mobile/assets/**') }}
+      - uses: actions/setup-node@v5
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Build
+        if: steps.app.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          npm ci --no-audit --no-fund
+          npx expo prebuild -p ios --no-install
+          (cd ios && pod install) | tail -5
+          WS=$(ls -d ios/*.xcworkspace); NAME=$(basename "$WS" .xcworkspace); echo "$WS"
+          xcodebuild -workspace "$WS" -scheme "$NAME" -configuration Release -sdk ${{ matrix.sdk }} -derivedDataPath dd ${{ matrix.args }} build > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -E "error:|\*\* BUILD" "$RUNNER_TEMP/build.log" | head -40; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          mkdir -p out/Payload
+          cp -R dd/Build/Products/Release-${{ matrix.sdk }}/*.app out/Payload/App.app
+          (cd out && zip -qry app.zip Payload && rm -r Payload && ls -la)
+      - name: Walk through the app
+        if: matrix.target == 'simulator'
+        run: bash test/ios.sh
+      - name: Name the IPA
+        if: matrix.target == 'device'
+        run: cp out/app.zip cardprice-ios-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        if: matrix.target == 'device'
+        with:
+          name: cardprice-ios-unsigned-ipa
+          path: mobile/cardprice-ios-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.target == 'simulator'
+        with:
+          name: ios-screenshots
+          path: mobile/shots/

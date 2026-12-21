@@ -1,0 +1,31 @@
+appId: hk.cardprice.native.test
+---
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "26-dark-market"
+- tapOn:
+    text: "主頁, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "27-dark-home"
+- tapOn:
+    text: "交易, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "28-dark-trade"
+- tapOn:
+    text: "我的, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "29-dark-me"
+- tapOn:
+    text: "比價, tab.*"
+- tapOn:
+    text: "GD.*"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*關注.*"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "30-dark-card"

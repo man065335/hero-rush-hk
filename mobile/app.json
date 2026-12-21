@@ -7,8 +7,14 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "hk.cardprice.native.test"
+      "supportsTablet": false,
+      "bundleIdentifier": "hk.cardprice.native.test",
+      "buildNumber": "1",
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "zh-Hant-HK",
+        "CFBundleLocalizations": ["zh-Hant-HK"],
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "hk.cardprice.nativeapp.test",
