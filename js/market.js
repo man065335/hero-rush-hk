@@ -8,7 +8,7 @@ const Market = !GAME.trade ? undefined : (() => {
   const DEMO_KEY = 'hr_market_demo';
   const MINE_KEY = 'hr_mykeys';
   const COND = { new: T('全新'), near: T('近全新'), played: T('有使用痕跡') };
-  const CONTACT = { whatsapp: 'WhatsApp', ig: 'Instagram', fb: 'Facebook', telegram: 'Telegram', other: T('其他') };
+  const CONTACT = { whatsapp: 'WhatsApp', ig: 'Instagram', fb: 'Facebook', telegram: 'Telegram', other: T('其他'), dm: T('站內私訊') };
   let all = [], loaded = false; // loaded：交易區讀取成功先可以話賣家落咗架
   let typeFilter = '';
 
@@ -132,7 +132,7 @@ const Market = !GAME.trade ? undefined : (() => {
   const fromRow = (r) => ({
     id: r.id, createdAt: r.created_at, type: r.type, card: r.card_id, lang: r.lang, price: r.price == null ? null : Number(r.price),
     qty: r.qty, condition: r.condition, area: r.area, contactType: r.contact_type, contact: r.contact, nickname: r.nickname, note: r.note,
-    items: r.items || null, photos: r.photos || null, mine: !!r.mine,
+    items: r.items || null, photos: r.photos || null, mine: !!r.mine, seller: r.seller || null,
   });
 
   const db = {
@@ -214,10 +214,21 @@ const Market = !GAME.trade ? undefined : (() => {
     }));
   }
 
+  // 聯絡賣家：站內私訊，加埋賣家自己填嘅 WhatsApp 等。card = 喺邊張卡嘅詳情撳
+  const contactHTML = (l, card = '') => {
+    const link = contactLink(l.contactType, l.contact), dm = l.seller && !isMine(l.id);
+    return (dm ? `<button type="button" class="btn primary" data-dm="${esc(l.id)}" data-dm-card="${esc(card)}">${T(l.type === 'sell' ? '私訊賣家' : '私訊買家')}</button>` : '')
+      + (link ? `<a class="btn${dm ? '' : ' primary'}" href="${esc(link)}" target="_blank" rel="noopener nofollow">${T('聯絡 {c}', { c: CONTACT[l.contactType] })}</a>` : l.contactType === 'dm' ? '' : `<span class="hint">${CONTACT[l.contactType]}：${esc(l.contact)}</span>`);
+  };
+  function dmDraft(l, card) {
+    const its = itemsOf(l), it = its.find((x) => x.c === card) || (its.length === 1 ? its[0] : null), c = it && S.byId.get(it.c);
+    const x = c ? `${c.number} ${c.rarity || ''} ${name(c)}（${LANG_LABEL[l.lang]}${it.p ? '，' + money(it.p) : ''}）` : T('你個多卡帖（{k} 款）', { k: its.length });
+    return T(l.type === 'sell' ? '你好，想問下 {x} 仲有冇？' : '你好，見到你徵求 {x}，我有。', { x });
+  }
+
   // ---------- render ----------
   function multiHTML(l) {
     const its = itemsOf(l);
-    const link = contactLink(l.contactType, l.contact);
     const own = isMine(l.id);
     const cards = its.reduce((a, it) => a + it.q, 0);
     const priced = its.every((it) => it.p);
@@ -236,7 +247,7 @@ const Market = !GAME.trade ? undefined : (() => {
         <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), ago(l.createdAt)].filter(Boolean).join(' · ')}</div>
         ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}
         <div class="mkActions">
-          ${link ? `<a class="btn primary" href="${esc(link)}" target="_blank" rel="noopener nofollow">${T('聯絡 {c}', { c: CONTACT[l.contactType] })}</a>` : `<span class="hint">${CONTACT[l.contactType]}：${esc(l.contact)}</span>`}
+          ${contactHTML(l)}
           ${pickBtn(l, its.map((it) => it.c))}
           ${own ? `<button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>` : `<button class="ghost" data-mk-report="${esc(l.id)}">${T('檢舉')}</button>`}
         </div>
@@ -247,7 +258,6 @@ const Market = !GAME.trade ? undefined : (() => {
     if (isMulti(l)) return multiHTML(l);
     const c = S.byId.get(l.card);
     if (!c) return '';
-    const link = contactLink(l.contactType, l.contact);
     const own = isMine(l.id);
     return `<div class="mkItem ${l.type}" data-lid="${esc(l.id)}">
       <img src="${esc(img(c))}" alt="" loading="lazy" data-open="${esc(c.id)}">
@@ -260,7 +270,7 @@ const Market = !GAME.trade ? undefined : (() => {
         <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), ago(l.createdAt)].filter(Boolean).join(' · ')}</div>
         ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}
         <div class="mkActions">
-          ${link ? `<a class="btn primary" href="${esc(link)}" target="_blank" rel="noopener nofollow">${T('聯絡 {c}', { c: CONTACT[l.contactType] })}</a>` : `<span class="hint">${CONTACT[l.contactType]}：${esc(l.contact)}</span>`}
+          ${contactHTML(l)}
           ${pickBtn(l, [c.id])}
           ${own ? `<button data-mk-edit="${esc(l.id)}">${T('改價')}</button><button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>`
                 : `<button class="ghost" data-mk-report="${esc(l.id)}" title="${T('檢舉')}">${T('檢舉')}</button>`}
@@ -304,7 +314,6 @@ const Market = !GAME.trade ? undefined : (() => {
   // ---------- 卡牌詳情：玩家放售 ----------
   function pmRow(l, id) {
     const it = itemsOf(l).find((x) => x.c === id);
-    const link = contactLink(l.contactType, l.contact);
     const own = isMine(l.id);
     const meta = [l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), ago(l.createdAt)].filter(Boolean).join(' · ');
     return `<div class="pmRow ${l.type}">
@@ -317,7 +326,7 @@ const Market = !GAME.trade ? undefined : (() => {
       </div>
       <div class="pmAct">
         ${pickBtn(l, [id])}
-        ${link ? `<a class="btn primary" href="${esc(link)}" target="_blank" rel="noopener nofollow">${T('聯絡 {c}', { c: CONTACT[l.contactType] })}</a>` : `<span class="hint">${CONTACT[l.contactType]}：${esc(l.contact)}</span>`}
+        ${contactHTML(l, id)}
         ${own ? `${isMulti(l) ? '' : `<button data-mk-edit="${esc(l.id)}">${T('改價')}</button>`}<button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>` : `<button class="ghost" data-mk-report="${esc(l.id)}">${T('檢舉')}</button>`}
       </div></div>`;
   }
@@ -480,7 +489,7 @@ const Market = !GAME.trade ? undefined : (() => {
   function openOut(mode) {
     outMode = mode;
     $('#outTitle').textContent = T(mode === 'sell' ? '放售' : '結算');
-    $('#outHint').textContent = T(mode === 'sell' ? '一個帖只可以放一隻遊戲嘅卡，請逐隻遊戲放。' : '逐個賣家聯絡，確認有貨同交收方式。本站唔會收錢，亦唔會通知賣家。');
+    $('#outHint').textContent = T(mode === 'sell' ? '一個帖只可以放一隻遊戲嘅卡，請逐隻遊戲放。' : '逐個賣家聯絡，確認有貨同交收方式。本站唔會代收錢，賣家要收到你嘅訊息先知。');
     renderCheckout();
     $('#outDlg').showModal();
   }
@@ -488,7 +497,7 @@ const Market = !GAME.trade ? undefined : (() => {
     const l = slLoad(), by = new Map(), rest = plain(l), sell = outMode === 'sell';
     const gone = sell ? [] : l.filter((r) => r.l && !sellerOf(r));
     if (!sell) l.filter((r) => r.l && sellerOf(r)).forEach((r) => {
-      const { post } = sellerOf(r), k = post.contactType + '|' + post.contact;
+      const { post } = sellerOf(r), k = post.seller || post.contactType + '|' + post.contact;
       if (!by.has(k)) by.set(k, { post, rows: [] });
       by.get(k).rows.push(r);
     });
@@ -506,8 +515,8 @@ const Market = !GAME.trade ? undefined : (() => {
       if (link?.startsWith('https://wa.me/')) link = link.split('?')[0] + '?text=' + encodeURIComponent(g.text);
       return `<section class="outGrp"><h4><span>${T('賣家：{s}', { s: esc(post.nickname || T('匿名')) })}${post.area ? ` <small>📍${esc(post.area)}</small>` : ''}</span><b>${money(cartSum(g.rows))}</b></h4>
         <ul>${g.rows.map(line).join('')}</ul>
-        ${link ? '' : `<p class="hint">${CONTACT[post.contactType]}：${esc(post.contact)}</p>`}
-        <div class="mkActions">${link ? `<a class="btn primary" href="${esc(link)}" target="_blank" rel="noopener nofollow">${T('聯絡 {c}', { c: CONTACT[post.contactType] })}</a>` : ''}
+        ${link || post.contactType === 'dm' ? '' : `<p class="hint">${CONTACT[post.contactType]}：${esc(post.contact)}</p>`}
+        <div class="mkActions">${post.seller ? `<button type="button" class="btn primary" data-out-dm="${i}">${T('私訊賣家')}</button>` : ''}${link ? `<a class="btn${post.seller ? '' : ' primary'}" href="${esc(link)}" target="_blank" rel="noopener nofollow">${T('聯絡 {c}', { c: CONTACT[post.contactType] })}</a>` : ''}
           <button type="button" data-out-copy="${i}">${T('複製訊息')}</button><button type="button" class="ghost" data-out-done="${i}">${T('已聯絡，移出購物車')}</button></div></section>`;
     }).join('')
       + (gone.length ? `<section class="outGrp"><h4>${T('賣家已落架')}</h4><ul>${gone.map(line).join('')}</ul></section>` : '')
@@ -554,7 +563,7 @@ const Market = !GAME.trade ? undefined : (() => {
       type: $('#pfType').value, card: id, lang: $('#pfLang').value,
       price: $('#pfPrice').value ? Number($('#pfPrice').value) : null, qty: Number($('#pfQty').value) || 1,
       condition: $('#pfCond').value || null, area: $('#pfArea').value.trim() || null,
-      contactType: $('#pfContactType').value, contact: $('#pfContact').value.trim(),
+      contactType: $('#pfContactType').value, contact: contactOf('#pf'),
       nickname: $('#pfNick').value.trim() || null, note: $('#pfNote').value.trim() || null,
     };
     if (l.contact.length < 2) return toast(T('請填寫聯絡方法'));
@@ -573,13 +582,22 @@ const Market = !GAME.trade ? undefined : (() => {
   }
 
   // ---------- 由牌組一鍵放帖 ----------
+  // 次序：上次放帖用嘅 → 會員資料
   function fillContact(prefix) {
-    const saved = JSON.parse(localStorage.getItem('hr_contact') || '{}');
-    if (saved.type) $(prefix + 'ContactType').value = saved.type;
-    if (saved.contact) $(prefix + 'Contact').value = saved.contact;
-    if (saved.nickname) $(prefix + 'Nick').value = saved.nickname;
-    if (saved.area) $(prefix + 'Area').value = saved.area;
+    const saved = JSON.parse(localStorage.getItem('hr_contact') || '{}'), me = Settings.info();
+    $(prefix + 'ContactType').value = saved.type || (CLOUD ? 'dm' : 'whatsapp');
+    $(prefix + 'Contact').value = saved.type === 'dm' ? '' : saved.contact || '';
+    $(prefix + 'Nick').value = saved.nickname || me.nickname || '';
+    $(prefix + 'Area').value = saved.area || me.area || '';
+    contactType(prefix);
   }
+  // 只用站內私訊就唔使填聯絡資料；揀 WhatsApp 而未填，就用會員資料嘅手機號碼
+  function contactType(prefix) {
+    const t = $(prefix + 'ContactType').value, c = $(prefix + 'Contact');
+    c.closest('label').hidden = t === 'dm'; c.required = t !== 'dm';
+    if (t === 'whatsapp' && !c.value) c.value = Settings.info().phone || '';
+  }
+  const contactOf = (prefix) => ($(prefix + 'ContactType').value === 'dm' ? 'dm' : $(prefix + 'Contact').value.trim());
   let bulkFrom = 'deck';
   function openBulk(type, from = 'deck') {
     if (needLogin()) return;
@@ -628,7 +646,7 @@ const Market = !GAME.trade ? undefined : (() => {
     if (!items.length) return toast(T('請至少揀一張卡'));
     if (items.length > 60) return toast(T('一個帖最多 60 款卡'));
     if (type === 'sell' && items.some((it) => !it.p)) return toast(T('出售請為每張已揀嘅卡填售價'));
-    const contact = $('#bfContact').value.trim();
+    const contact = contactOf('#bf');
     if (contact.length < 2) return toast(T('請填寫聯絡方法'));
     const split = items.length > 1 && document.querySelector('[name=bfSplit]:checked').value === 'each';
     if (split && items.length > 10) return toast(T('逐張分開放帖一次最多 10 款，請揀「合併做一個帖」或者分批放'));
@@ -663,6 +681,11 @@ const Market = !GAME.trade ? undefined : (() => {
   }
 
   function bind() {
+    for (const p of ['#pf', '#bf']) $(p + 'ContactType').addEventListener('change', () => contactType(p));
+    document.body.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-dm]'), l = b && all.find((x) => x.id === b.dataset.dm);
+      if (l) Chat.start(l.id, dmDraft(l, b.dataset.dmCard));
+    });
     for (const p of ['pf', 'bf']) $(`#${p}PhotoIn`).addEventListener('change', (e) => addPhotos(p, [...e.target.files]));
     document.body.addEventListener('click', (e) => {
       const d = e.target.closest('[data-ph-del]'); if (!d) return;
@@ -733,7 +756,8 @@ const Market = !GAME.trade ? undefined : (() => {
     }, true);
     $('#outClose').addEventListener('click', () => $('#outDlg').close());
     $('#outBody').addEventListener('click', (e) => {
-      const t = e.target.closest('[data-out-copy],[data-out-done],[data-out-post]'); if (!t) return;
+      const t = e.target.closest('[data-out-copy],[data-out-done],[data-out-post],[data-out-dm]'); if (!t) return;
+      if (t.dataset.outDm) { const g = groups[t.dataset.outDm]; return Chat.start(g.post.id, g.text.slice(0, 1000)); }
       if (t.dataset.outPost) {
         if (t.dataset.outPost !== GAME_ID) { location.href = `/${t.dataset.outPost}/#cart=${outMode}`; return; } // 去嗰隻遊戲開放帖表格
         $('#outDlg').close(); return openBulk(outMode, 'list');
@@ -783,6 +807,8 @@ const Market = !GAME.trade ? undefined : (() => {
     bind();
     Auth.onChange(refresh); // 登入／登出後重新載入，「我的帖子」會跟住變
     Cart.onChange(() => { if (!typing) renderSL(); });
+    Chat.init();
+    Settings.init();
     await refresh();
     Cart.init();
     // 由另一隻遊戲嘅結算轉過嚟：打開放帖表格

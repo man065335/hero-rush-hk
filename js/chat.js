@@ -1,0 +1,147 @@
+'use strict';
+// 站內私訊（資料庫：supabase/messages.sql）。由交易帖嘅「私訊」掣開始；未讀數每 45 秒更新，開住對話就每 5 秒。
+const Chat = (() => {
+  const cfg = window.HR_CONFIG || {};
+  const ON = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+  const ERR = { 'login required': '請先登入', 'no owner': '呢個帖已經落架，私訊唔到', 'own listing': '呢個係你自己嘅帖', 'too many messages': '傳得太密，請等一陣再試', blocked: '呢個對話已經封鎖，傳唔到訊息', 'bad message': '訊息要有內容，最多 1000 字' };
+  let cur = null; // 開住嘅對話：{ id（未傳過就 null）, listing, name }
+  let list = [], sig = '', timer = 0;
+
+  async function rpc(fn, body = {}) {
+    const tok = await Auth.token();
+    if (!tok) throw new Error(T('請先登入'));
+    const res = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(ERR[j?.message] ? T(ERR[j.message]) : j?.message || `HTTP ${res.status}`);
+    return j;
+  }
+  const when = (t) => {
+    const d = new Date(t), day = d.toDateString() === new Date().toDateString() ? {} : { month: 'numeric', day: 'numeric' };
+    return d.toLocaleString(UI === 'en' ? 'en-GB' : 'zh-HK', { ...day, hour: '2-digit', minute: '2-digit', hour12: false });
+  };
+
+  // ---------- 對話列表 ----------
+  function renderList() {
+    const n = list.reduce((a, c) => a + (c.blocked ? 0 : c.n), 0);
+    $('#msgN').textContent = n ? (n > 99 ? '99+' : n) : '';
+    $('#chatList').innerHTML = list.map((c) => `<li><button type="button" data-chat="${esc(c.id)}" data-noi18n>
+      <span class="av">${esc(c.name.slice(0, 1).toUpperCase())}</span>
+      <span class="n"><b>${esc(c.name)}</b><small>${c.blocked ? T('已封鎖') : (c.mine ? T('你：') : '') + esc(c.last)}</small></span>
+      <span class="r"><small>${when(c.at)}</small>${c.n && !c.blocked ? `<span class="badge">${c.n}</span>` : ''}</span></button></li>`).join('')
+      || `<li class="empty">${T('未有訊息。喺交易帖撳「私訊賣家」就可以開始傾。')}</li>`;
+  }
+  async function loadList() {
+    if (!ON || !Auth.user()) { list = []; renderList(); return; }
+    const uid = Auth.user().id, l = await rpc('chat_list');
+    if (Auth.user()?.id !== uid) return;
+    list = l; renderList();
+  }
+
+  // ---------- 一個對話 ----------
+  function show(view) {
+    $('#chatListView').hidden = view !== 'list';
+    $('#chatView').hidden = view !== 'chat';
+    if (!$('#chatDlg').open) $('#chatDlg').showModal();
+  }
+  function renderMsgs(msgs, blocked) {
+    const s = `${msgs.length}|${msgs.at(-1)?.id}|${blocked}`;
+    if (s === sig) return;
+    sig = s;
+    const box = $('#chatMsgs');
+    box.innerHTML = msgs.map((m) => `<div class="msg${m.me ? ' me' : ''}"><p data-noi18n>${esc(m.t)}</p><small>${when(m.at)}</small></div>`).join('')
+      || `<p class="empty">${T('傳第一個訊息，問下對方仲有冇貨、點樣交收。')}</p>`;
+    box.scrollTop = box.scrollHeight;
+    $('#chatBlock').textContent = T(blocked ? '解除封鎖' : '封鎖');
+    $('#chatBlock').dataset.on = blocked ? '' : '1';
+    $('#chatForm').hidden = !!blocked;
+  }
+  async function loadChat() {
+    const c = cur;
+    if (!c?.id) return;
+    const r = await rpc('chat_read', { p_chat: c.id });
+    if (cur !== c) return;
+    $('#chatName').textContent = c.name = r.name;
+    renderMsgs(r.msgs, r.blocked);
+  }
+  function openChat(c, draft = '') {
+    cur = c; sig = '';
+    $('#chatName').textContent = c.name;
+    $('#chatMenu').hidden = !c.id;
+    $('#chatMsgs').innerHTML = `<p class="empty">${T('載入緊…')}</p>`;
+    $('#chatForm').hidden = false;
+    $('#chatText').value = draft;
+    show('chat');
+    if (c.id) loadChat().then(loadList).catch((e) => toast(e.message)); else renderMsgs([], false);
+    if (matchMedia('(pointer: fine)').matches) $('#chatText').focus();
+    tick();
+  }
+  // 由交易帖開始：draft = 預先寫好嘅訊息（用戶可以改，撳傳送先會傳）
+  async function start(listing, draft) {
+    if (!Auth.user()) return Auth.open(T('私訊要先登入。'));
+    try { const r = await rpc('chat_with', { p_listing: listing }); openChat({ id: r.chat, listing, name: r.name }, draft); }
+    catch (e) { toast(e.message); }
+  }
+  function openList() {
+    if (!Auth.user()) return Auth.open(T('登入之後先可以睇訊息。'));
+    cur = null; show('list');
+    loadList().catch((e) => toast(e.message));
+  }
+  async function send(e) {
+    e?.preventDefault();
+    const c = cur, body = $('#chatText').value.trim();
+    if (!c || !body || $('#chatSend').disabled) return;
+    $('#chatSend').disabled = true;
+    try {
+      c.id = await rpc('chat_send', { p_chat: c.id, p_listing: c.id ? null : c.listing, p_body: body });
+      if (cur !== c) return;
+      $('#chatText').value = ''; $('#chatMenu').hidden = false;
+      await loadChat(); loadList().catch(() => {});
+    } catch (err) { toast(err.message); }
+    finally { $('#chatSend').disabled = false; }
+  }
+  async function block(on, report) {
+    const c = cur;
+    if (on && !confirm(T(report ? '檢舉並封鎖對方？我哋會睇返呢個對話。' : '封鎖對方？之後大家都傳唔到訊息，你可以隨時解除。'))) return;
+    try {
+      await rpc('chat_block', { p_chat: c.id, p_on: on, p_report: !!report });
+      toast(T(report ? '多謝檢舉' : on ? '已封鎖' : '已解除封鎖'));
+      await loadChat(); loadList().catch(() => {});
+    } catch (e) { toast(e.message); }
+  }
+
+  // 定時更新：頁面收埋咗就停
+  const chatting = () => $('#chatDlg').open && cur?.id;
+  function tick() {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      if (!document.hidden && Auth.user()) await (chatting() ? loadChat() : loadList()).catch(() => {});
+      tick();
+    }, chatting() ? 5000 : 45000);
+  }
+
+  function init() {
+    if (!ON) return;
+    $('#msgBtn').hidden = false;
+    $('#msgBtn').addEventListener('click', openList);
+    $('#chatClose').addEventListener('click', () => $('#chatDlg').close());
+    $('#chatDlg').addEventListener('close', () => { cur = null; tick(); });
+    $('#chatBack').addEventListener('click', openList);
+    $('#chatList').addEventListener('click', (e) => { const b = e.target.closest('[data-chat]'); if (b) { const c = list.find((x) => x.id === b.dataset.chat); openChat({ id: c.id, name: c.name }); } });
+    $('#chatForm').addEventListener('submit', send);
+    // Enter 傳送，Shift + Enter 換行；中文輸入法揀緊字唔好傳；手機 Enter 係換行
+    $('#chatText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && matchMedia('(pointer: fine)').matches) send(e); });
+    $('#chatBlock').addEventListener('click', (e) => block(!!e.target.dataset.on));
+    $('#chatReport').addEventListener('click', () => block(true, true));
+    let uid = Auth.user()?.id;
+    Auth.onChange((u) => {
+      if (u?.id === uid) return;
+      uid = u?.id;
+      if ($('#chatDlg').open) $('#chatDlg').close();
+      list = []; renderList(); loadList().catch(() => {});
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) (chatting() ? loadChat() : loadList()).catch(() => {}); });
+    loadList().catch(() => {});
+    tick();
+  }
+  return { init, start, rpc };
+})();

@@ -9,15 +9,15 @@
   button, a { touch-action: manipulation; }
 
   /* ---------- 底部導航 ---------- */
-  .appNav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; height: calc(var(--navH) + var(--safeB)); padding-bottom: var(--safeB); background: #12151df5; border-top: 1px solid var(--line); }
+  .appNav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; height: calc(var(--navH) + var(--safeB)); padding-bottom: var(--safeB); background: var(--bar); border-top: 1px solid var(--line); }
   .appNav a { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); text-decoration: none; font-size: 11px; }
   .appNav svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .appNav a.active { color: var(--accent2); font-weight: 700; }
+  .appNav a.active { color: var(--price); font-weight: 700; }
   .appNav .n { position: absolute; top: 5px; left: calc(50% + 7px); min-width: 17px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 10px; line-height: 17px; text-align: center; font-weight: 700; }
   .appNav .n:empty { display: none; }
 
   /* ---------- 遊戲頁：一行頂欄 ---------- */
-  .topbar { flex-wrap: nowrap; gap: 8px; padding: calc(8px + var(--safeT)) 12px 8px; border-top: 0; border-bottom: 1px solid var(--line); background: #0d0f15; backdrop-filter: none; z-index: 25; }
+  .topbar { flex-wrap: nowrap; gap: 8px; padding: calc(8px + var(--safeT)) 12px 8px; border-top: 0; border-bottom: 1px solid var(--line); background: var(--bar); backdrop-filter: none; z-index: 25; }
   .topbar .tabs, .topbar .authBtn, .topbar .uiLang, .topbar .updated, .siteSuffix { display: none; }
   .topbar .brand { width: auto; flex: 1; min-width: 0; padding: 0; }
   .topbar .gamePick { min-height: 34px; }
@@ -69,7 +69,7 @@
 
   /* ---------- 卡牌詳情：全屏 ---------- */
   #cardDlg[open] { height: 100dvh; max-height: none; margin: 0; border-radius: 0; background: var(--bg); animation: none; }
-  #cardDlg .appBar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; height: calc(50px + var(--safeT)); padding: var(--safeT) 6px 0; background: #0d0f15; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 700; }
+  #cardDlg .appBar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; height: calc(50px + var(--safeT)); padding: var(--safeT) 6px 0; background: var(--bar); border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 700; }
   .appBar button { width: 44px; height: 44px; padding: 0; background: none; border: 0; font-size: 30px; line-height: 1; }
   #dlgClose { display: none; }
   /* 細卡圖喺左，卡名、價錢喺右；其餘全寬 */
@@ -109,17 +109,17 @@
   .deckTable tbody td:nth-child(3) { grid-area: 2 / 2 / 3 / 4; font-size: 14px; }
   .deckTable tbody td:nth-child(4) { grid-area: 3 / 2; }
   .deckTable tbody td:nth-child(6) { grid-area: 3 / 3 / 4 / 5; justify-self: end; }
-  .deckTable tbody td:nth-child(7) { grid-area: 1 / 4 / 3 / 5; color: var(--accent2); font-size: 16px; font-weight: 700; }
+  .deckTable tbody td:nth-child(7) { grid-area: 1 / 4 / 3 / 5; color: var(--price); font-size: 16px; font-weight: 700; }
   .deckTable .qty button { min-width: 36px; min-height: 36px; }
   .deckTable .myPrice { min-height: 36px; }
   .deckTable tfoot tr { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .deckTable tfoot td { border: 0; padding: 10px 0; }
-  #deckTotal { color: var(--accent2); font-size: 18px; white-space: nowrap; }
+  #deckTotal { color: var(--price); font-size: 18px; white-space: nowrap; }
   /* 放帖：浮動掣 */
   #mkNew { position: fixed; right: 14px; bottom: calc(var(--navH) + var(--safeB) + 14px); z-index: 20; min-height: 48px; padding: 0 18px; border-radius: 24px; box-shadow: 0 6px 18px #000a; }
 
   /* ---------- 我的 ---------- */
-  .meCard { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; margin-bottom: 18px; border-radius: 14px; background: linear-gradient(100deg, #7d0d10, #b31217 60%, #d12a2a); border: 0; text-align: left; color: #fff; }
+  .meCard { color: #fff; display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; margin-bottom: 18px; border-radius: 14px; background: linear-gradient(100deg, #7d0d10, #b31217 60%, #d12a2a); border: 0; text-align: left; color: #fff; }
   .meCard .av { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: #0004; font-size: 22px; font-weight: 800; }
   .meCard b { display: block; font-size: 17px; }
   .meCard small { opacity: .85; font-size: 12px; }
@@ -149,3 +149,12 @@
 @media (max-width: 600px) { .grid { grid-template-columns: repeat(2, 1fr); } }
 @keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .filters.open, dialog[open] { animation: none !important; } }
+@media (max-width: 860px) {
+  #chatDlg[open] { height: 100dvh; max-height: none; margin: 0; border-radius: 0; animation: none; }
+  .chatBox { height: 100%; padding: calc(12px + var(--safeT)) 14px calc(10px + var(--safeB)); }
+  #chatListView:not([hidden]), #chatView:not([hidden]) { height: 100%; display: flex; flex-direction: column; }
+  #chatList, #chatMsgs { flex: 1; height: auto; min-height: 0; }
+  #chatBack { min-width: 40px; min-height: 40px; }
+  .chatBox > .close { min-width: 40px; min-height: 40px; }
+  #meMsgN { margin-left: auto; margin-right: 8px; }
+}

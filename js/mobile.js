@@ -20,7 +20,7 @@
   const TABS = [['home', '主頁'], ['market', '比價'], ['trade', '交易'], ['deck', '牌組'], ['me', '我的']];
   const nav = document.createElement('nav');
   nav.className = 'appNav';
-  nav.innerHTML = TABS.map(([v, label]) => `<a href="${v === 'home' ? '/' : `/${game}/#view=${v}`}" data-view="${v}"${v === (inGame ? 'market' : 'home') ? ' class="active"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[v]}</svg><span>${tr(label)}</span>${v === 'deck' ? '<span class="n"></span>' : ''}</a>`).join('');
+  nav.innerHTML = TABS.map(([v, label]) => `<a href="${v === 'home' ? '/' : `/${game}/#view=${v}`}" data-view="${v}"${v === (inGame ? 'market' : 'home') ? ' class="active"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[v]}</svg><span>${tr(label)}</span>${v === 'deck' || v === 'me' ? '<span class="n"></span>' : ''}</a>`).join('');
   document.body.append(nav);
   if (!inGame) return;
 
@@ -38,18 +38,21 @@
 
   // 牌組張數、登入名：跟住原本嗰兩個元件更新
   const follow = (el, fn) => { fn(); new MutationObserver(fn).observe(el, { childList: true, characterData: true, subtree: true, attributes: true }); };
-  follow(q('#deckCountBadge'), () => { const n = q('#deckCountBadge').textContent.trim(); nav.querySelector('.n').textContent = n === '0' ? '' : n; });
+  follow(q('#deckCountBadge'), () => { const n = q('#deckCountBadge').textContent.trim(); nav.querySelector('[data-view=deck] .n').textContent = n === '0' ? '' : n; });
+  follow(q('#msgN'), () => { nav.querySelector('[data-view=me] .n').textContent = q('#meMsgN').textContent = q('#msgN').textContent; });
   follow(q('#authBtn'), () => {
     const b = q('#authBtn'), on = b.classList.contains('on');
     q('#meAuth').hidden = b.hidden;
     q('#meAv').textContent = on ? b.textContent.trim().slice(0, 1).toUpperCase() : '?';
     q('#meName').textContent = on ? b.title : tr('登入／註冊');
-    q('#meSub').textContent = tr(on ? '帳戶設定、更改密碼、登出' : '登入之後先可以放帖');
+    q('#meSub').textContent = tr(on ? '會員資料、更改密碼、登出' : '登入之後先可以放帖');
   });
   follow(q('#updated'), () => { q('#meUpdated').textContent = q('#updated').textContent; });
 
   // ---------- 我的 ----------
   q('#meAuth').addEventListener('click', () => q('#authBtn').click());
+  q('#meMsg').addEventListener('click', () => q('#msgBtn').click());
+  q('#meSet').addEventListener('click', () => q('#setBtn').click());
   q('#meLang').addEventListener('click', () => q('#uiLang').click());
   q('#meWatch').addEventListener('click', () => { q('#fWatch').checked = true; q('#fWatch').dispatchEvent(new Event('change')); switchView('market'); });
   document.querySelectorAll('[data-me-trade]').forEach((b) => b.addEventListener('click', () => { switchView('trade'); q(`[data-mk-tab="${b.dataset.meTrade}"]`).click(); }));

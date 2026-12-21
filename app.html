@@ -27,7 +27,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="卡牌格價">
 <link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/theme.css">
 <link rel="stylesheet" href="/css/app.css">
+<script src="/js/theme.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -42,6 +44,8 @@
   </nav>
   <div class="gameMenu" id="gameMenu" hidden></div>
   <button id="authBtn" class="authBtn" type="button" hidden>登入</button>
+  <button id="msgBtn" class="uiLang" type="button" hidden>訊息<span class="badge" id="msgN" data-noi18n></span></button>
+  <button id="setBtn" class="uiLang" type="button">設定</button>
   <button id="uiLang" class="uiLang" type="button">EN</button>
   <div class="edition" role="group" aria-label="版本">
   </div>
@@ -222,6 +226,8 @@
       <button type="button" id="meWatch">我關注嘅卡</button>
       <button type="button" data-me-trade="mine">我的帖子</button>
       <button type="button" data-me-trade="list">購物車</button>
+      <button type="button" id="meMsg"><span>訊息</span><span class="badge" id="meMsgN" data-noi18n></span></button>
+      <button type="button" id="meSet">設定</button>
       <button type="button" id="meLang">English / 中文</button>
     </div>
     <h2 class="meH">切換遊戲</h2>
@@ -301,14 +307,54 @@
       </details>
       <button type="button" id="authGoogle" hidden>用 Google 登入</button>
     </div>
-    <div id="authOut" hidden>
-      <p>已登入：<b id="authEmailShow"></b></p>
-      <p class="hint">登入咗之後，你放嘅帖喺任何裝置都可以改價同落架。</p>
-      <form id="authSetPwForm">
-        <label>設定／更改密碼<input id="authNewPw" type="password" required autocomplete="new-password" minlength="8" placeholder="最少 8 個字"></label>
-        <div class="formBtns"><button type="submit">儲存密碼</button></div>
-      </form>
-      <div class="formBtns"><button type="button" id="authSignOut">登出</button></div>
+  </div>
+</dialog>
+
+<dialog id="setDlg">
+  <div class="reportForm">
+    <button class="close" id="setClose" type="button" aria-label="關閉">×</button>
+    <h3>設定</h3>
+    <h4>背景色</h4>
+    <div class="themes" id="themes"></div>
+    <div id="setMember">
+      <h4>會員</h4>
+      <div id="setIn">
+        <p class="hint">登入之後可以放帖、私訊賣家，購物車會跟住帳號。</p>
+        <div class="formBtns"><button type="button" class="primary" id="setLogin">登入／註冊</button></div>
+      </div>
+      <div id="setOut" hidden>
+        <dl class="meInfo"><dt>登入 ID</dt><dd id="authEmailShow" data-noi18n></dd><dt>電郵</dt><dd id="setEmail" data-noi18n></dd></dl>
+        <form id="infoForm">
+          <label>暱稱（私訊時對方會見到，可留空）<input id="meNick" maxlength="30" autocomplete="nickname"></label>
+          <label>手機號碼（只有你自己睇到，可留空）<input id="mePhone" type="tel" maxlength="20" autocomplete="tel" placeholder="例如 9123 4567"></label>
+          <label>交收地區（可留空）<input id="meArea" maxlength="30" placeholder="例如 旺角／觀塘／可郵寄"></label>
+          <p class="hint">放帖時會自動幫你填。手機號碼只會喺你揀 WhatsApp 聯絡時先填，放帖前你可以改或者刪走。</p>
+          <div class="formBtns"><button class="primary" id="infoSave">儲存會員資料</button></div>
+        </form>
+        <details class="authAlt">
+          <summary>更改密碼</summary>
+          <form id="authSetPwForm">
+            <label>新密碼<input id="authNewPw" type="password" required autocomplete="new-password" minlength="8" placeholder="最少 8 個字"></label>
+            <label>再輸入一次新密碼<input id="authNewPw2" type="password" required autocomplete="new-password"></label>
+            <div class="formBtns"><button type="submit">儲存密碼</button></div>
+          </form>
+        </details>
+        <div class="formBtns"><button type="button" id="authSignOut">登出</button></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="chatDlg">
+  <div class="chatBox">
+    <button class="close" id="chatClose" type="button" aria-label="關閉">×</button>
+    <div id="chatListView"><h3>訊息</h3><ul id="chatList"></ul></div>
+    <div id="chatView" hidden>
+      <div class="chatHead"><button type="button" id="chatBack" aria-label="返回">‹</button><b id="chatName" data-noi18n></b>
+        <span id="chatMenu"><button type="button" class="ghost" id="chatBlock">封鎖</button><button type="button" class="ghost" id="chatReport">檢舉</button></span></div>
+      <div id="chatMsgs"></div>
+      <form id="chatForm"><textarea id="chatText" rows="2" maxlength="1000" placeholder="輸入訊息" aria-label="輸入訊息"></textarea><button class="primary" id="chatSend">傳送</button></form>
+      <p class="hint">本站唔會代收錢。唔好喺私訊俾人密碼、驗證碼或者信用卡資料。</p>
     </div>
   </div>
 </dialog>
@@ -346,7 +392,7 @@
     <label>交收地區（可留空） <input id="pfArea" maxlength="30" placeholder="例如 旺角／觀塘／可郵寄"></label>
     <div class="row2">
       <label>聯絡方式
-        <select id="pfContactType"><option value="whatsapp">WhatsApp</option><option value="ig">Instagram</option><option value="fb">Facebook</option><option value="telegram">Telegram</option><option value="other">其他</option></select>
+        <select id="pfContactType"><option value="dm">只用站內私訊</option><option value="whatsapp">WhatsApp</option><option value="ig">Instagram</option><option value="fb">Facebook</option><option value="telegram">Telegram</option><option value="other">其他</option></select>
       </label>
       <label>聯絡資料 <input id="pfContact" required maxlength="120" placeholder="電話／帳號名／連結"></label>
     </div>
@@ -357,7 +403,7 @@
       <div class="photoPrev" id="pfPhotoPrev"></div>
       <p class="hint">會自動縮細同清走相片入面嘅位置資料。請只影卡牌，唔好影到人樣、地址等私人資料。</p>
     </div>
-    <p class="hint">聯絡資料會公開顯示，請只填你願意公開的方式。帖子 30 日後自動過期；修改及落架只可以喺放帖嘅呢部機進行。</p>
+    <p class="hint">買家可以喺站內私訊你。如果揀其他聯絡方式，資料會公開顯示，請只填你願意公開嘅。帖子 30 日後自動過期；修改及落架只可以喺放帖嘅呢部機進行。</p>
     <div class="formBtns">
       <button type="button" id="pfCancel">取消</button>
       <button type="submit" class="primary" id="pfSubmit">放帖</button>
@@ -368,7 +414,7 @@
 <dialog id="outDlg">
   <div class="reportForm">
     <h3 id="outTitle">結算</h3>
-    <p class="hint" id="outHint">逐個賣家聯絡，確認有貨同交收方式。本站唔會收錢，亦唔會通知賣家。</p>
+    <p class="hint" id="outHint">逐個賣家聯絡，確認有貨同交收方式。本站唔會代收錢，賣家要收到你嘅訊息先知。</p>
     <div id="outBody"></div>
     <p class="bfSummary" id="outTotal"></p>
     <div class="formBtns"><button type="button" id="outClose">關閉</button></div>
@@ -402,7 +448,7 @@
     <label>交收地區（可留空） <input id="bfArea" maxlength="30" placeholder="例如 旺角／觀塘／可郵寄"></label>
     <div class="row2">
       <label>聯絡方式
-        <select id="bfContactType"><option value="whatsapp">WhatsApp</option><option value="ig">Instagram</option><option value="fb">Facebook</option><option value="telegram">Telegram</option><option value="other">其他</option></select>
+        <select id="bfContactType"><option value="dm">只用站內私訊</option><option value="whatsapp">WhatsApp</option><option value="ig">Instagram</option><option value="fb">Facebook</option><option value="telegram">Telegram</option><option value="other">其他</option></select>
       </label>
       <label>聯絡資料 <input id="bfContact" required maxlength="120" placeholder="電話／帳號名／連結"></label>
     </div>
@@ -429,6 +475,8 @@
 <script src="/js/app.js"></script>
 <script src="/js/history.js"></script>
 <script src="/js/cart.js"></script>
+<script src="/js/chat.js"></script>
+<script src="/js/settings.js"></script>
 <script src="/js/market.js"></script>
 <script src="/js/mobile.js"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>

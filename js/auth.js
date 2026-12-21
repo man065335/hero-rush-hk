@@ -114,12 +114,9 @@ const Auth = (() => {
   }
   // why：點解要登入（例如「放帖要先登入」），會顯示喺對話框頂
   function open(why = '') {
-    const u = user();
+    if (user()) return Settings.open(); // 登入咗：會員資料喺設定
     $('#authWhy').textContent = why;
     $('#authWhy').hidden = !why;
-    $('#authOut').hidden = !u;
-    $('#authIn').hidden = !!u;
-    if (u) $('#authEmailShow').textContent = u.name || u.email;
     setMode('in');
     $('#authGoogle').hidden = !google;
     $('#authSent').hidden = $('#authMsg').hidden = true;
@@ -164,12 +161,13 @@ const Auth = (() => {
       e.preventDefault();
       const pw = $('#authNewPw').value;
       if (pw.length < PW_MIN) return toast(T('密碼最少 {n} 個字', { n: PW_MIN }));
+      if (pw !== $('#authNewPw2').value) return toast(T('兩次輸入嘅密碼唔一樣'));
       try { await setPassword(pw); $('#authSetPwForm').reset(); toast(T('密碼已更新')); }
       catch (err) { toast(T('改唔到密碼：') + err.message); }
     });
     $('#authBtn').addEventListener('click', () => open());
     $('#authClose').addEventListener('click', () => $('#authDlg').close());
-    $('#authSignOut').addEventListener('click', async () => { await signOut(); $('#authDlg').close(); });
+    $('#authSignOut').addEventListener('click', async () => { await signOut(); $('#setDlg').close(); });
     $('#authGoogle').addEventListener('click', () => { location.href = `${BASE}/authorize?provider=google&redirect_to=${encodeURIComponent(back())}`; });
     $('#authForm').addEventListener('submit', async (e) => {
       e.preventDefault();
