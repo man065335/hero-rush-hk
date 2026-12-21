@@ -300,7 +300,7 @@ const Market = !GAME.trade ? undefined : (() => {
     $('#mkList').innerHTML = list.map(itemHTML).join('') || `<p class="empty">${T('暫時未有帖子。做第一個放帖嘅人啦！')}</p>`;
     $('#mkCount').textContent = T('{n} 個帖子', { n: list.length });
     const mineList = all.filter((l) => isMine(l.id));
-    $('#mkMine').innerHTML = mineList.map(itemHTML).join('') || `<p class="empty">${T('你未有帖子。喺卡牌詳情撳「出售呢張卡」，或者用「購物車」一次過放多張。')}</p>`;
+    $('#mkMine').innerHTML = mineList.map(itemHTML).join('') || `<p class="empty">${T('你未有帖子。撳「放帖」，或者用「購物車」一次過放多張。')}</p>`;
     $('#mkBadge').textContent = all.length;
     $('#mkFeedN').textContent = all.length;
     $('#mkMineN').textContent = mineList.length;
@@ -309,6 +309,7 @@ const Market = !GAME.trade ? undefined : (() => {
   function setTab(t) {
     document.querySelectorAll('[data-mk-tab]').forEach((b) => b.classList.toggle('active', b.dataset.mkTab === t));
     document.querySelectorAll('.mkPane').forEach((p) => { p.hidden = p.dataset.pane !== t; });
+    history.replaceState({ ...history.state, tab: t }, '');
   }
 
   // ---------- 卡牌詳情：玩家放售 ----------
@@ -729,7 +730,7 @@ const Market = !GAME.trade ? undefined : (() => {
       render();
     }));
     ['#mkQ', '#mkDeck', '#mkLang'].forEach((s) => $(s).addEventListener('input', render));
-    $('#mkNew').addEventListener('click', () => openPost(null));
+    document.querySelectorAll('.mkNew').forEach((b) => b.addEventListener('click', () => openPost(null)));
     $('#mkRefresh').addEventListener('click', refresh);
     $('#pfType').addEventListener('change', typeChanged);
     $('#postForm').addEventListener('submit', submitPost);
@@ -853,5 +854,5 @@ const Market = !GAME.trade ? undefined : (() => {
     return { sell, want };
   }
 
-  return { init, refresh, render, renderCard, deckMatches };
+  return { init, refresh, render, renderCard, deckMatches, setTab };
 })();

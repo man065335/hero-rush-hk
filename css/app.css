@@ -116,7 +116,7 @@
   .deckTable tfoot td { border: 0; padding: 10px 0; }
   #deckTotal { color: var(--price); font-size: 18px; white-space: nowrap; }
   /* 放帖：浮動掣 */
-  #mkNew { position: fixed; right: 14px; bottom: calc(var(--navH) + var(--safeB) + 14px); z-index: 20; min-height: 48px; padding: 0 18px; border-radius: 24px; box-shadow: 0 6px 18px #000a; }
+  .mkNew { position: fixed; right: 14px; bottom: calc(var(--navH) + var(--safeB) + 14px); z-index: 20; min-height: 48px; padding: 0 18px; border-radius: 24px; box-shadow: 0 6px 18px #000a; }
 
   /* ---------- 我的 ---------- */
   .meCard { color: #fff; display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; margin-bottom: 18px; border-radius: 14px; background: linear-gradient(100deg, #7d0d10, #b31217 60%, #d12a2a); border: 0; text-align: left; color: #fff; }

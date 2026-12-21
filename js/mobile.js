@@ -30,9 +30,11 @@
     e.preventDefault();
     switchView(a.dataset.view);
   });
-  const want = (location.hash.match(/^#view=(market|trade|deck|me)$/) || [])[1];
+  // #view=…：由主頁撳入嚟；history.state：重新整理之後返去原本嗰頁
+  const link = (location.hash.match(/^#view=(market|trade|deck|me)$/) || [])[1], want = link || history.state?.view;
   if (want) {
-    history.replaceState(null, '', location.pathname + location.search);
+    if (link) history.replaceState(null, '', location.pathname + location.search);
+    else if (history.state.tab) Market.setTab(history.state.tab);
     switchView(want === 'me' && !mq.matches ? 'market' : want);
   }
 
@@ -70,7 +72,7 @@
   const stack = []; // 開住嘅視窗，最後開嗰個喺尾
   let pushed = false, ignore = false;
   const sync = () => {
-    if (stack.length && !pushed && mq.matches) { history.pushState({ dlg: 1 }, ''); pushed = true; }
+    if (stack.length && !pushed && mq.matches) { history.pushState({ ...history.state, dlg: 1 }, ''); pushed = true; }
     else if (!stack.length && pushed) { pushed = false; ignore = true; history.back(); }
   };
   const ob = new MutationObserver((ms) => {

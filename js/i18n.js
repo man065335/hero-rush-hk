@@ -206,7 +206,7 @@ const EN = {
   '清空購物車？': 'Empty the cart?',
   '減一張': 'One less',
   '加一張': 'One more',
-  '你未有帖子。喺卡牌詳情撳「出售呢張卡」，或者用「購物車」一次過放多張。': 'No listings yet. Tap "Sell this card" on a card, or use the cart to post many at once.',
+  '你未有帖子。撳「放帖」，或者用「購物車」一次過放多張。': 'You have no posts yet. Tap “New post”, or use the cart to post several cards at once.',
   '{s} 個出售 · {w} 個徵求': '{s} selling · {w} wanted',
   '多卡帖（共 {k} 款）': 'Bundle ({k} cards)',
   '暫時未有玩家放售呢張卡。有卡想賣？撳「出售呢張卡」做第一個！': 'No player listings for this card yet. Have one? Tap "Sell this card".',
@@ -537,6 +537,6 @@ document.addEventListener('DOMContentLoaded', () => {
   b.addEventListener('click', () => {
     localStorage.setItem('hr_ui', UI === 'en' ? 'zh' : 'en');
     const u = new URL(location.href); u.searchParams.delete('ui');
-    location.replace(u.toString());
+    history.replaceState(history.state, '', u); location.reload(); // 留喺原本嗰頁
   });
 });

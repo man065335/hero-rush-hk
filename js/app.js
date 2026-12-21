@@ -739,6 +739,7 @@ function openBox(id) {
 function switchView(v) {
   document.querySelectorAll('.tab, .appNav a').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
   document.querySelectorAll('.view').forEach((x) => x.classList.toggle('active', x.id === 'view-' + v));
+  history.replaceState({ ...history.state, view: v }, ''); // 重新整理之後留喺呢頁（mobile.js 讀返）
   window.scrollTo(0, 0);
 }
 function setLang(l) {
