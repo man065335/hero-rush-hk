@@ -95,6 +95,12 @@
   <!-- ========== 交易區 ========== -->
   <section id="view-trade" class="view">
     <p class="demoNote" id="mkMode">示範模式：帖子只會儲存喺你呢部機嘅瀏覽器，其他人睇唔到。管理員設定 Supabase 後就會變成公開交易區。</p>
+    <div class="modeSwitch mkTabs">
+      <button data-mk-tab="feed" class="active">最新帖子 <span class="badge" id="mkFeedN">0</span></button>
+      <button data-mk-tab="mine">我的帖子 <span class="badge" id="mkMineN">0</span></button>
+      <button data-mk-tab="list">放售清單 <span class="badge" id="slN">0</span></button>
+    </div>
+    <div class="mkPane" data-pane="feed">
     <div class="mkBar">
       <div class="modeSwitch">
         <button data-mk-type="" class="active">全部</button>
@@ -107,12 +113,26 @@
       <button id="mkRefresh" title="重新載入">⟳</button>
       <button class="primary" id="mkNew">＋ 放帖（出售／徵求）</button>
     </div>
-    <div id="mkMineWrap" hidden>
-      <h2>我的帖子</h2>
+    <p class="hint" id="mkCount"></p>
+    <div class="mkList" id="mkList"></div>
+    </div>
+    <div class="mkPane" data-pane="mine" hidden>
+      <p class="hint">你放嘅帖：可以改價、落架。登入咗就喺任何裝置都睇到。</p>
       <div class="mkList" id="mkMine"></div>
     </div>
-    <h2>最新帖子 <small id="mkCount"></small></h2>
-    <div class="mkList" id="mkList"></div>
+    <div class="mkPane" data-pane="list" hidden>
+      <p class="hint">一次過放售多張卡：喺卡牌詳情撳「＋ 放售清單」，或者喺下面搜尋加入。填好數量同價錢之後，可以逐張分開放帖，或者合併做一個帖。</p>
+      <div class="slAdd">
+        <input id="slQ" list="pfCards" autocomplete="off" placeholder="輸入卡名或編號加入清單">
+        <button type="button" id="slAddBtn">加入</button>
+        <button type="button" id="slFromDeck">由牌組加入</button>
+        <button type="button" id="slClear" class="ghost">清空</button>
+      </div>
+      <div class="bfTableWrap"><table class="bfTable"><thead><tr><th></th><th>卡牌</th><th>數量</th><th>售價</th><th></th></tr></thead><tbody id="slRows"></tbody></table></div>
+      <p class="empty" id="slEmpty">清單未有卡。</p>
+      <p class="bfSummary" id="slSummary"></p>
+      <div class="formBtns"><button type="button" class="primary" id="slPost">下一步：填聯絡資料並放售</button></div>
+    </div>
     <p class="hint">本站只提供刊登及配對，交易由買賣雙方自行聯絡進行。建議面交或使用有保障的付款方式，小心騙徒。</p>
   </section>
 
@@ -200,17 +220,23 @@
         <span class="hint" id="dlgWatchInfo"></span>
       </div>
       <div id="dlgHist" class="hist"></div>
+      <section class="pMarket" id="dlgPM" hidden>
+        <div class="pmHead">
+          <h4>玩家放售 <small id="dlgPMCount"></small></h4>
+          <div class="dlgBtns">
+            <button class="primary" id="dlgSell">出售呢張卡</button>
+            <button id="dlgAddList">＋ 放售清單</button>
+            <button id="dlgWant">徵求</button>
+          </div>
+        </div>
+        <div id="dlgMarket" class="pmList"></div>
+      </section>
       <h4>各卡店報價</h4>
       <table class="priceTable">
         <thead><tr><th>來源</th><th>價錢</th><th>狀態</th><th>類型</th><th></th></tr></thead>
         <tbody id="dlgPrices"></tbody>
       </table>
       <p class="hint">價格只供參考，交易前請向賣家確認。海外價以當日匯率換算港幣，未計運費及關稅。</p>
-      <div class="dlgBtns">
-        <button class="primary" id="dlgSell">我要放售此卡</button>
-        <button id="dlgWant">我要徵求此卡</button>
-      </div>
-      <div id="dlgMarket" class="mkList one"></div>
     </div>
   </div>
 </dialog>
@@ -320,6 +346,10 @@
       </table>
     </div>
     <p class="bfSummary" id="bfSummary"></p>
+    <div class="bfSplit" id="bfSplitWrap">
+      <label class="chk"><input type="radio" name="bfSplit" value="each" checked> 逐張分開放帖（買家可以散買，最多 10 款）</label>
+      <label class="chk"><input type="radio" name="bfSplit" value="one"> 合併做一個帖（例如成套一齊賣）</label>
+    </div>
     <div class="row2">
       <label>版本
         <select id="bfLang"><option value="en">英文版</option><option value="zh">簡中版</option></select>

@@ -200,6 +200,7 @@ function cardHTML(c) {
   return `<div class="card ${q ? 'has' : ''}" data-id="${esc(c.id)}">
     ${q ? `<span class="inDeck">×${q}</span>` : ''}
     <button class="add" title="加入牌組" data-add="${esc(c.id)}">＋</button>
+    ${typeof Market !== 'undefined' ? `<button class="slAddBtn" title="${T('加入放售清單')}" data-sl-add="${esc(c.id)}">${T('售')}</button>` : ''}
     <div class="imgWrap" data-open="${esc(c.id)}"><img loading="lazy" src="${esc(img(c))}" alt="${esc(name(c))}"></div>
     <div class="body">
       <span class="num">${esc(c.number)}${rarTag(c.rarity)}</span>
@@ -293,7 +294,7 @@ function openCard(id) {
         <td><span class="tag">${KIND[o.kind] || T('卡店售價')}</span></td>
         <td>${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener">連結</a>` : ''}</td></tr>`).join('')
     : `<tr><td colspan="5" class="no">${T('暫無{l}公開報價', { l: LANG_LABEL[S.lang] })}</td></tr>`;
-  $('#dlgMarket').innerHTML = typeof Market !== 'undefined' ? Market.cardListingsHTML(id) : '';
+  if (typeof Market !== 'undefined') Market.renderCard(id); else $('#dlgPM').hidden = true;
   History.render(id, $('#dlgHist'));
   $('#cardDlg').showModal();
 }

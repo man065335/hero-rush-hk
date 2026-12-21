@@ -377,3 +377,31 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .photoField .ph button { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 13px; line-height: 18px; }
 .mkPhotos { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0; }
 .mkPhotos img { width: 56px; height: 56px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); display: block; }
+
+/* 卡牌詳情：玩家放售 */
+.pMarket { margin: 12px 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.pmHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.pmHead h4 { margin: 0; }
+.pmHead .dlgBtns { margin-top: 0; }
+.pmList { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.pmRow { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 6px; background: var(--panel2); border-left: 4px solid var(--ok); }
+.pmRow.want { border-left-color: #4a90e2; }
+.pmPrice { flex: none; min-width: 78px; font-size: 18px; font-weight: 700; color: var(--accent2); }
+.pmPrice small { display: block; font-size: 12px; font-weight: 400; color: var(--muted, #999); }
+.pmInfo { flex: 1; min-width: 0; font-size: 13px; }
+.pmAct { flex: none; display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.pmAct .btn, .pmAct button { font-size: 12px; padding: 4px 8px; text-align: center; }
+@media (max-width: 860px) {
+  .pmRow { flex-wrap: wrap; }
+  .pmAct { flex-direction: row; flex-wrap: wrap; width: 100%; }
+}
+/* 交易區分頁 + 放售清單 */
+.mkTabs { margin-bottom: 10px; }
+.mkTabs button { flex: 1; }
+.slAdd { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.slAdd input { flex: 1 1 220px; min-width: 0; }
+#slRows img { width: 40px; border-radius: 3px; cursor: pointer; }
+#slRows input { width: 80px; }
+.bfSplit { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.card .slAddBtn { position: absolute; top: 44px; right: 6px; width: 32px; height: 32px; border-radius: 50%; padding: 0; background: #2a7a4a; border: none; color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 2px 6px #0008; z-index: 1; }
+@media (max-width: 860px) { .card .slAddBtn { width: 28px; height: 28px; font-size: 12px; top: 36px; right: 4px; } }
