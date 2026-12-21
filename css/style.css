@@ -98,6 +98,15 @@ dialog::backdrop { background: #000a; }
 .ok { color: var(--ok); }
 .no { color: var(--muted); }
 .priceTable tr.best td { background: #f5c51814; }
+.dlgBest { margin: 0 0 10px; }
+.dlgBest b { font-size: 26px; color: var(--accent2); margin-right: 6px; }
+.vers h4 { margin: 0 0 6px; }
+.verList { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+.ver { flex: 0 0 84px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); font-size: 11px; }
+.ver.on { border-color: var(--accent2); }
+.ver img { width: 100%; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 4px; }
+.ver span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ver b { color: var(--accent2); }
 
 .reportForm { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
 .reportForm h3 { margin: 0; }
@@ -111,7 +120,10 @@ footer { color: var(--muted); font-size: 11px; text-align: center; padding: 20px
   .layout, .deckGrid { grid-template-columns: 1fr; }
   .deckSide { position: static; max-height: 300px; }
   .dlgBody { grid-template-columns: 1fr; }
-  .dlgBody > img { max-width: 240px; margin: 0 auto; }
+  /* 手機：細卡圖喺左，卡名、價錢喺右（參考集換社） */
+  .dlgBody { display: block; }
+  .dlgBody > img { float: left; width: 112px; margin: 0 12px 8px 0; }
+  .dlgInfo .effect, .dlgInfo .vers, .dlgInfo .qtyRow { clear: both; }
   .deckTable th:nth-child(5), .deckTable td:nth-child(5) { display: none; }
 }
 

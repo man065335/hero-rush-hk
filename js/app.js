@@ -277,6 +277,14 @@ function openCard(id) {
     : wv && wv.p != null ? T('關注時 {p}', { p: money(wv.p) }) : '';
   const all = offers(id, false, true);
   const b = best(id);
+  $('#dlgBest').innerHTML = b ? `<b>${money(b.price)}</b> <span class="hint">${T('最平')}：${esc(shopName(b.shop))}${b.inStock ? '' : ' (' + T('缺貨') + ')'}</span>` : `<b>—</b> <span class="hint">${T('暫無{l}公開報價', { l: LANG_LABEL[S.lang] })}</span>`;
+  // 同卡號其他版本（異畫、SP、再版、唔同稀有度）
+  const vers = S.cards.filter((v) => v.number === c.number);
+  $('#dlgVers').innerHTML = vers.length > 1 ? `<h4>${T('全部 {n} 個版本', { n: vers.length })}</h4><div class="verList">${vers.map((v) => {
+    const vb = best(v.id);
+    return `<button type="button" class="ver${v.id === id ? ' on' : ''}" data-ver="${esc(v.id)}"><img loading="lazy" src="${esc(img(v))}" alt="">
+      <span>${esc(verLabel(v, vers[0]))}</span><b>${vb ? money(vb.price) : '—'}</b></button>`;
+  }).join('')}</div>` : '';
   $('#dlgPrices').innerHTML = all.length
     ? all.map((o) => `<tr class="${o === b ? 'best' : ''}">
         <td>${o.region === 'overseas' ? `<span class="tag os">${esc(T(S.shops[o.shop]?.country || '海外'))}</span> ` : ''}${esc(shopName(o.shop))}${o.seller ? `<br><span class="hint">${esc(o.seller)}</span>` : ''}</td>
@@ -288,6 +296,11 @@ function openCard(id) {
   $('#dlgMarket').innerHTML = typeof Market !== 'undefined' ? Market.cardListingsHTML(id) : '';
   History.render(id, $('#dlgHist'));
   $('#cardDlg').showModal();
+}
+
+// 版本標籤：稀有度 + 唔同彈就寫彈號 + 異畫／再版
+function verLabel(v, first) {
+  return [v.rarity, v.set !== first.set ? v.set : '', /_p\d+$/.test(v.id) ? T('異畫') : /_r\d+$/.test(v.id) ? T('再版') : ''].filter(Boolean).join(' ');
 }
 
 // 效果文字另外一個檔，第一次撳開卡先載入
@@ -784,6 +797,7 @@ function bind() {
   });
 
   $('#dlgClose').addEventListener('click', () => $('#cardDlg').close());
+  $('#dlgVers').addEventListener('click', (e) => { const v = e.target.closest('[data-ver]'); if (v) openCard(v.dataset.ver); });
   $('#cardDlg').addEventListener('click', (e) => { if (e.target === $('#cardDlg')) $('#cardDlg').close(); });
   $('#dlgPlus').addEventListener('click', () => { setQty(S.dlgCard, qtyOf(S.dlgCard) + 1); $('#dlgQty').textContent = qtyOf(S.dlgCard); });
   $('#dlgMinus').addEventListener('click', () => { setQty(S.dlgCard, qtyOf(S.dlgCard) - 1); $('#dlgQty').textContent = qtyOf(S.dlgCard); });
