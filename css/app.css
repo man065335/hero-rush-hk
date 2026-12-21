@@ -24,6 +24,9 @@
   .topbar .logo { letter-spacing: .3px; }
   .topbar .edition button { min-height: 34px; padding: 4px 8px; font-size: 13px; }
   .edX { display: none; }
+  /* 英文介面：版本名太長，用縮寫 */
+  html[lang=en] .topbar .edition button { font-size: 0; }
+  html[lang=en] .topbar .edition button::before { content: attr(data-short); font-size: 13px; }
   .gameMenu { top: calc(100% + 4px); right: 12px; }
 
   /* iOS：輸入格細過 16px 會自動放大畫面 */
@@ -62,6 +65,7 @@
   .reportForm, .boxDlgBody { padding-bottom: calc(20px + var(--safeB)); }
   .reportForm input:not([type=checkbox]):not([type=radio]), .reportForm select, .formBtns button { min-height: 42px; }
   .formBtns button.primary { flex: 1; }
+  .reportForm .close { top: 10px; right: 10px; min-width: 40px; min-height: 40px; }
 
   /* ---------- 卡牌詳情：全屏 ---------- */
   #cardDlg[open] { height: 100dvh; max-height: none; margin: 0; border-radius: 0; background: var(--bg); animation: none; }

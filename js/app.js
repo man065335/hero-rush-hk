@@ -759,7 +759,7 @@ function bind() {
     deck().prices = {}; saveDecks(); renderDeckAll();
   });
   // 版本掣、標題、版權字眼按遊戲設定
-  $('.edition').innerHTML = Object.keys(GAME.langs).map((k) => `<button data-lang="${k}">${esc(LANG_LABEL[k]).replace(/版$/, '<span class="edX">版</span>')}</button>`).join('');
+  $('.edition').innerHTML = Object.keys(GAME.langs).map((k) => `<button data-lang="${k}" data-short="${{ ja: 'JP', tc: 'TC', zh: 'SC', en: 'EN' }[k]}">${esc(LANG_LABEL[k]).replace(/版$/, '<span class="edX">版</span>')}</button>`).join('');
   $('.logo').textContent = GAME.logo;
   document.documentElement.dataset.game = GAME_ID;
   // 撳 logo 切換遊戲
