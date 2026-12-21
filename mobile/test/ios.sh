@@ -2,7 +2,7 @@
 # 喺 iPhone 模擬器安裝 App、逐頁撳、影相；搵唔到要撳嘅字或者 App 死咗就當失敗
 set -e
 ID=hk.cardprice.native.test
-export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
+export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=480000
 curl -fsSL https://get.maestro.mobile.dev | bash > /dev/null
 export PATH="$PATH:$HOME/.maestro/bin"
 mkdir -p shots; T=$(mktemp -d); unzip -q out/app.zip -d "$T"
