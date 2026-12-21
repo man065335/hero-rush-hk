@@ -1,0 +1,149 @@
+/* App 版面：只喺手機／平板直向（860px 以下）生效；電腦版唔受影響。主頁同遊戲頁共用。 */
+.appNav, .appOnly { display: none; }
+
+@media (max-width: 860px) {
+  .appOnly { display: block; }
+  :root { --navH: 58px; --safeB: env(safe-area-inset-bottom, 0px); --safeT: env(safe-area-inset-top, 0px); }
+  html { -webkit-tap-highlight-color: transparent; }
+  body { padding-bottom: calc(var(--navH) + var(--safeB)); overscroll-behavior-y: none; }
+  button, a { touch-action: manipulation; }
+
+  /* ---------- 底部導航 ---------- */
+  .appNav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; height: calc(var(--navH) + var(--safeB)); padding-bottom: var(--safeB); background: #12151df5; border-top: 1px solid var(--line); }
+  .appNav a { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); text-decoration: none; font-size: 11px; }
+  .appNav svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .appNav a.active { color: var(--accent2); font-weight: 700; }
+  .appNav .n { position: absolute; top: 5px; left: calc(50% + 7px); min-width: 17px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 10px; line-height: 17px; text-align: center; font-weight: 700; }
+  .appNav .n:empty { display: none; }
+
+  /* ---------- 遊戲頁：一行頂欄 ---------- */
+  .topbar { flex-wrap: nowrap; gap: 8px; padding: calc(8px + var(--safeT)) 12px 8px; border-top: 0; border-bottom: 1px solid var(--line); background: #0d0f15; backdrop-filter: none; z-index: 25; }
+  .topbar .tabs, .topbar .authBtn, .topbar .uiLang, .topbar .updated, .siteSuffix { display: none; }
+  .topbar .brand { width: auto; flex: 1; min-width: 0; padding: 0; }
+  .topbar .gamePick { min-height: 34px; }
+  .topbar .logo { letter-spacing: .3px; }
+  .topbar .edition button { min-height: 34px; padding: 4px 8px; font-size: 13px; }
+  .edX { display: none; }
+  .gameMenu { top: calc(100% + 4px); right: 12px; }
+
+  /* iOS：輸入格細過 16px 會自動放大畫面 */
+  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px; }
+
+  /* ---------- 比價 ---------- */
+  main { padding: 10px 12px; }
+  .searchRow { position: sticky; top: calc(51px + var(--safeT)); z-index: 15; margin: -10px -12px 8px; padding: 10px 12px; background: var(--bg); }
+  .searchRow input[type=search] { min-height: 42px; border-radius: 21px; padding: 0 16px; }
+  .searchRow button { min-height: 42px; }
+  .searchRow .modeSwitch button { width: 40px; padding: 0; font-size: 0; }
+  .searchRow .modeSwitch button::before { font-size: 17px; content: '▦'; }
+  .searchRow .modeSwitch button[data-mode=list]::before { content: '☰'; }
+  .grid { gap: 10px; }
+  .card { border-radius: 12px; }
+  .card .body { padding: 8px 10px 10px; }
+  .card .name { font-size: 13px; }
+  .card .price { font-size: 16px; }
+  .card .add { width: 36px; height: 36px; font-size: 20px; top: 6px; right: 6px; }
+  .card .slAddBtn { width: 36px; height: 36px; font-size: 13px; top: 48px; right: 6px; }
+  .more { width: 100%; min-height: 44px; border-radius: 22px; }
+  .boxStrip { margin: 0 -12px; padding: 2px 12px 10px; scrollbar-width: none; }
+  .boxStrip::-webkit-scrollbar { display: none; }
+  /* 張數喺底部導航顯示，唔再用另一條牌組列 */
+  .deckSide { display: none; }
+
+  /* 篩選：由底部彈出 */
+  .filters.open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; margin: 0; padding: 14px 16px calc(18px + var(--safeB)); gap: 12px; align-items: center; background: var(--panel); border-radius: 18px 18px 0 0; box-shadow: 0 0 0 100vmax #000a; animation: sheetUp .2s ease-out; }
+  .filters .sheetHead { flex: 1 1 100%; display: flex; justify-content: space-between; align-items: center; font-size: 17px; }
+  .filters .chk { flex: 1 1 45%; min-height: 32px; font-size: 14px; }
+  .filters .chk input { width: 20px; height: 20px; }
+  .filters select { min-height: 42px; min-width: 0; }
+
+  /* ---------- 彈出視窗：由底部彈出 ---------- */
+  dialog[open] { width: 100%; max-width: none !important; max-height: 92dvh; margin: auto 0 0; border: 0; border-radius: 18px 18px 0 0; overscroll-behavior: contain; animation: sheetUp .22s ease-out; }
+  .reportForm, .boxDlgBody { padding-bottom: calc(20px + var(--safeB)); }
+  .reportForm input:not([type=checkbox]):not([type=radio]), .reportForm select, .formBtns button { min-height: 42px; }
+  .formBtns button.primary { flex: 1; }
+
+  /* ---------- 卡牌詳情：全屏 ---------- */
+  #cardDlg[open] { height: 100dvh; max-height: none; margin: 0; border-radius: 0; background: var(--bg); animation: none; }
+  #cardDlg .appBar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; height: calc(50px + var(--safeT)); padding: var(--safeT) 6px 0; background: #0d0f15; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 700; }
+  .appBar button { width: 44px; height: 44px; padding: 0; background: none; border: 0; font-size: 30px; line-height: 1; }
+  #dlgClose { display: none; }
+  /* 細卡圖喺左，卡名、價錢喺右；其餘全寬 */
+  .dlgBody { display: grid; grid-template-columns: 124px minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; gap: 0 14px; padding: 14px 14px calc(84px + var(--safeB)); }
+  .dlgInfo { display: contents; }
+  .dlgInfo > * { grid-column: 1 / -1; min-width: 0; }
+  .dlgBody > img { float: none; width: 124px; margin: 0 0 14px; grid-column: 1; grid-row: 1 / 6; }
+  #dlgTitle, #dlgMeta, #dlgBest, .dlgInfo > .hint:has(#dlgPage) { grid-column: 2; }
+  #dlgTitle { grid-row: 1; margin: 2px 0 6px; font-size: 19px; line-height: 1.3; }
+  #dlgMeta { grid-row: 2; font-size: 12px; }
+  #dlgBest { grid-row: 3; margin: 0; }
+  #dlgBest b { display: block; font-size: 30px; line-height: 1.2; }
+  .dlgInfo > .hint:has(#dlgPage) { grid-row: 4; margin: 6px 0 0; }
+  .effect { font-size: 13px; }
+  .pmHead .dlgBtns { width: 100%; }
+  .pmHead .dlgBtns button { flex: 1; min-height: 40px; }
+  /* 固定喺底嘅操作列：加入牌組、關注 */
+  .qtyRow { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; margin: 0; padding: 10px 14px calc(10px + var(--safeB)); background: #12151d; border-top: 1px solid var(--line); }
+  .qtyRow button { min-width: 44px; min-height: 44px; border-radius: 12px; }
+  .qtyRow #dlgPlus { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 18px; }
+  .qtyRow .hint { white-space: nowrap; }
+  .qtyRow .watchBtn { margin-left: auto; }
+  .qtyRow #dlgWatchInfo { display: none; }
+
+  /* ---------- 牌組、交易 ---------- */
+  .deckBar button, .deckBar select, .deckBar input, .exportBtns button, .mkBar button, .mkBar select, .mkBar input[type=search], .mkTabs button { min-height: 40px; }
+  .deckAside { border-radius: 12px; }
+  .deckMain, .deckAside { min-width: 0; }
+  /* 卡牌清單：表格改做一張卡一行（圖｜編號、卡名、數量、單價｜小計） */
+  .deckTable, .deckTable tbody, .deckTable tfoot { display: block; }
+  .deckTable thead { display: none; }
+  .deckTable tbody tr { display: grid; grid-template-columns: 50px auto 1fr auto; gap: 2px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .deckTable tbody td { padding: 0; border: 0; }
+  .deckTable tbody td:nth-child(1) { grid-row: 1 / 4; }
+  .deckTable tbody td:nth-child(1) img { width: 50px; }
+  .deckTable tbody td:nth-child(2) { grid-area: 1 / 2 / 2 / 4; color: var(--muted); font-size: 12px; }
+  .deckTable tbody td:nth-child(3) { grid-area: 2 / 2 / 3 / 4; font-size: 14px; }
+  .deckTable tbody td:nth-child(4) { grid-area: 3 / 2; }
+  .deckTable tbody td:nth-child(6) { grid-area: 3 / 3 / 4 / 5; justify-self: end; }
+  .deckTable tbody td:nth-child(7) { grid-area: 1 / 4 / 3 / 5; color: var(--accent2); font-size: 16px; font-weight: 700; }
+  .deckTable .qty button { min-width: 36px; min-height: 36px; }
+  .deckTable .myPrice { min-height: 36px; }
+  .deckTable tfoot tr { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .deckTable tfoot td { border: 0; padding: 10px 0; }
+  #deckTotal { color: var(--accent2); font-size: 18px; white-space: nowrap; }
+  /* 放帖：浮動掣 */
+  #mkNew { position: fixed; right: 14px; bottom: calc(var(--navH) + var(--safeB) + 14px); z-index: 20; min-height: 48px; padding: 0 18px; border-radius: 24px; box-shadow: 0 6px 18px #000a; }
+
+  /* ---------- 我的 ---------- */
+  .meCard { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; margin-bottom: 18px; border-radius: 14px; background: linear-gradient(100deg, #7d0d10, #b31217 60%, #d12a2a); border: 0; text-align: left; color: #fff; }
+  .meCard .av { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: #0004; font-size: 22px; font-weight: 800; }
+  .meCard b { display: block; font-size: 17px; }
+  .meCard small { opacity: .85; font-size: 12px; }
+  .meList { margin: 0 0 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
+  .meList > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 50px; padding: 0 16px; background: none; border: 0; border-radius: 0; font-size: 15px; text-align: left; }
+  .meList > button + button { border-top: 1px solid var(--line); }
+  .meList > button::after { content: '›'; color: var(--muted); font-size: 20px; }
+  .meH { margin: 0 4px 8px; color: var(--muted); font-size: 13px; font-weight: 400; }
+  #meGames { padding: 6px; }
+
+  .toast { bottom: calc(var(--navH) + var(--safeB) + 14px); max-width: 90vw; }
+
+  /* ---------- 主頁 ---------- */
+  .home header { padding: calc(14px + var(--safeT)) 16px 12px; border-bottom-width: 2px; }
+  .home h1 { font-size: 20px; }
+  .home .sub { font-size: 12px; }
+  .home main { padding: 4px 12px 8px; }
+  .home h2 { margin: 16px 0 10px; }
+  .home .games { display: flex; gap: 10px; margin: 0 -12px; padding: 0 12px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 12px; scrollbar-width: none; }
+  .home .games::-webkit-scrollbar { display: none; }
+  .home .game { flex: 0 0 176px; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 0; padding: 12px; scroll-snap-align: start; }
+  .home .game .art { width: 100%; height: 130px; object-position: 50% 20%; }
+  .home .game .logo { font-size: 10px; letter-spacing: 0; }
+  .home .game p, .home .game .go { display: none; }
+  .home .game .stats { margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .home .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .home .seg button { min-height: 36px; white-space: nowrap; }
+}
+@media (max-width: 600px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .filters.open, dialog[open] { animation: none !important; } }

@@ -2,7 +2,7 @@
 <html lang="zh-HK">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="google-site-verification" content="9qPDLX7isK5btB9142dCueqHoS-Gb8Z5Rm5ew63vCec">
 <title>Marvel Hero Rush 單卡格價網 & 組牌工具</title>
 <meta name="description" content="Marvel Hero Rush（漫威超英擊戰）TCG 單卡比價：香港卡舖同星馬台菲海外價一次睇晒，每日更新，附價格走勢、組牌計價、匯出牌組圖同交易區。Hero Rush card price checker &amp; deck builder for Hong Kong and overseas shops.">
@@ -25,8 +25,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="HR 格價">
+<meta name="apple-mobile-web-app-title" content="卡牌格價">
 <link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
 <header class="topbar">
@@ -58,6 +59,7 @@
       <button id="filterToggle" class="filterToggle">篩選 ▾</button>
     </div>
     <div class="filters" id="filters">
+      <div class="appOnly sheetHead"><b>篩選</b><button type="button" class="primary" id="filterDone">完成</button></div>
       <select id="fSet"><option value="">全部系列</option></select>
       <select id="fRarity"><option value="">全部稀有度</option></select>
       <select id="fShop"><option value="">全部卡店</option></select>
@@ -199,9 +201,24 @@
       </div>
     </div>
   </section>
+
+  <!-- ========== 我的（只喺 App 版面出現） ========== -->
+  <section id="view-me" class="view">
+    <button type="button" class="meCard" id="meAuth" hidden><span class="av" id="meAv" data-noi18n>?</span><span><b id="meName" data-noi18n></b><small id="meSub"></small></span></button>
+    <div class="meList">
+      <button type="button" id="meWatch">我關注嘅卡</button>
+      <button type="button" data-me-trade="mine">我的帖子</button>
+      <button type="button" data-me-trade="list">放售清單</button>
+      <button type="button" id="meLang">English / 中文</button>
+    </div>
+    <h2 class="meH">切換遊戲</h2>
+    <div class="meList" id="meGames"></div>
+    <p class="hint" id="meUpdated"></p>
+  </section>
 </main>
 
 <dialog id="cardDlg">
+  <div class="appOnly appBar"><button type="button" id="dlgBack" aria-label="返回">‹</button><span>卡牌詳情</span></div>
   <div class="dlgBody">
     <img id="dlgImg" alt="">
     <div class="dlgInfo">
@@ -389,6 +406,7 @@
 <script src="/js/app.js"></script>
 <script src="/js/history.js"></script>
 <script src="/js/market.js"></script>
+<script src="/js/mobile.js"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
 </body>
 </html>

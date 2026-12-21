@@ -737,7 +737,7 @@ function openBox(id) {
   $('#boxDlg').showModal();
 }
 function switchView(v) {
-  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
+  document.querySelectorAll('.tab, .appNav a').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
   document.querySelectorAll('.view').forEach((x) => x.classList.toggle('active', x.id === 'view-' + v));
   window.scrollTo(0, 0);
 }
@@ -759,7 +759,7 @@ function bind() {
     deck().prices = {}; saveDecks(); renderDeckAll();
   });
   // 版本掣、標題、版權字眼按遊戲設定
-  $('.edition').innerHTML = Object.keys(GAME.langs).map((k) => `<button data-lang="${k}">${esc(LANG_LABEL[k])}</button>`).join('');
+  $('.edition').innerHTML = Object.keys(GAME.langs).map((k) => `<button data-lang="${k}">${esc(LANG_LABEL[k]).replace(/版$/, '<span class="edX">版</span>')}</button>`).join('');
   $('.logo').textContent = GAME.logo;
   document.documentElement.dataset.game = GAME_ID;
   // 撳 logo 切換遊戲

@@ -2,7 +2,7 @@
 <html lang="zh-HK">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>卡牌單卡格價網 & 組牌工具 · TCG Card Prices Hong Kong</title>
 <meta name="description" content="香港卡舖單卡價一次睇晒：Marvel Hero Rush、One Piece 卡牌。熱門單卡、價格走勢、玩家交易區，每日更新。Hong Kong TCG single card price checker.">
 <script>
@@ -58,8 +58,9 @@ h2 small{font-size:12px;color:var(--muted);font-weight:400}
 footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
 @media (max-width:520px){h1{font-size:20px}.games{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.game{min-height:130px}.game .art{width:72px;height:100px}.seg button{padding:6px 9px}}
 </style>
+<link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
+<body class="home">
 <header>
   <div class="wrap">
     <h1>卡牌單卡格價網</h1>
@@ -92,6 +93,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
 </main>
 <footer>價格為香港卡舖有貨最低價，只供參考；本網站與任何卡店無關。卡圖及卡名版權屬各遊戲版權持有人。</footer>
 <script src="/js/config.js"></script>
+<script src="/js/mobile.js"></script>
 <script>
 'use strict';
 const GAMES = { 'hero-rush': { name: 'Hero Rush', langs: { en: '英文版', zh: '簡中版' }, data: '/data/' }, 'one-piece': { name: 'One Piece', langs: { ja: '日文版', tc: '繁中版', en: '英文版' }, data: '/data/one-piece/' }, gundam: { name: 'Gundam', langs: { ja: '日文版', tc: '繁中版', en: '英文版' }, data: '/data/gundam/' } };
