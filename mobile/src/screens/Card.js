@@ -19,12 +19,12 @@ function Offer({ o, url, tags }) {
       <View style={{ flex: 1, gap: 3 }}>
         <T numberOfLines={1}>{shopName(o.shop)}</T>
         <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
-          {o.region === 'overseas' ? <Tag t={S.g.shops[o.shop]?.country || '海外'} c="#6fb1ff" /> : null}{tags}
+          {o.region === 'overseas' ? <Tag t={S.g.shops[o.shop]?.country || '海外'} c={C.info} /> : null}{tags}
           <T s={11} c={o.inStock ? C.ok : C.muted}>{o.inStock ? '有貨' : '缺貨'}</T>
         </View>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        <T s={16} b c={C.gold}>{o.region === 'overseas' ? '≈' : ''}{money(o.price)}</T>
+        <T s={16} b c={C.price}>{o.region === 'overseas' ? '≈' : ''}{money(o.price)}</T>
         {o.cur && o.cur !== 'HKD' ? <Hint s={11}>{o.cur} {o.orig}</Hint> : null}
       </View>
       <T c={C.muted}>{url ? '›' : ' '}</T>
@@ -60,9 +60,9 @@ export default function Card({ route, navigation }) {
             <T s={19} b accessibilityRole="header">{nameOf(c)}</T>
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} /></View>
             <Hint>{[c.setNameZh || c.setName || c.set, S.lang === 'en' ? c.nameZh : c.nameEn].filter((x) => x && x !== nameOf(c)).join(' · ')}</Hint>
-            <T s={27} b c={C.gold}>{money(b?.price)}</T>
+            <T s={27} b c={C.price}>{money(b?.price)}</T>
             <Hint>{b ? `最平：${shopName(b.shop)}${b.inStock ? '' : '（缺貨）'}` : `暫無${langLabel(S.lang)}公開報價`}</Hint>
-            {c.unofficial ? <Hint c={C.gold}>官方卡表未收錄此版本，圖片暫用普通版</Hint> : null}
+            {c.unofficial ? <Hint c={C.price}>官方卡表未收錄此版本，圖片暫用普通版</Hint> : null}
           </View>
         </View>
         {fx ? <View style={st.panel}><T style={{ lineHeight: 22 }} selectable>{fx}</T></View> : null}
@@ -73,7 +73,7 @@ export default function Card({ route, navigation }) {
               {vers.map((v) => (
                 <Pressable key={v.id} onPress={() => navigation.setParams({ id: v.id })} accessibilityRole="button" accessibilityLabel={verLabel(v, vers[0])} accessibilityState={{ selected: v.id === id }} style={{ width: 92, borderRadius: 9, borderWidth: 1, borderColor: v.id === id ? C.gold : C.line, backgroundColor: C.panel, padding: 5, alignItems: 'center', gap: 3 }}>
                   <CardImg c={v} style={{ width: 80 }} />
-                  <T s={11} c={C.muted} numberOfLines={1}>{verLabel(v, vers[0])}</T><T s={13} b c={C.gold}>{money(best(v.id)?.price)}</T>
+                  <T s={11} c={C.muted} numberOfLines={1}>{verLabel(v, vers[0])}</T><T s={13} b c={C.price}>{money(best(v.id)?.price)}</T>
                 </Pressable>
               ))}
             </ScrollView>
@@ -119,7 +119,7 @@ export function Box({ route }) {
       <View style={{ flexDirection: 'row', gap: 14 }}>
         {s.img ? <Image source={s.img} style={{ width: 120, height: 130, borderRadius: 8, backgroundColor: '#fff' }} contentFit="contain" /> : null}
         <View style={{ flex: 1, gap: 5 }}>
-          <T s={20} b>{set}</T><T c={C.muted}>{setTitle(set)}</T><T s={24} b c={C.gold}>{money(b.price)}</T>
+          <T s={20} b>{set}</T><T c={C.muted}>{setTitle(set)}</T><T s={24} b c={C.price}>{money(b.price)}</T>
           {s.packsPerBox ? <Hint style={{ lineHeight: 18 }}>每盒 {s.packsPerBox} 包，每包約 {money(b.price / s.packsPerBox)}</Hint> : null}
         </View>
       </View>

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { useIsFocused } from '@react-navigation/native';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,7 +41,7 @@ function hotList(home, sells, kind, game) {
 
 export default function Home({ navigation }) {
   useS();
-  const ins = useSafeAreaInsets();
+  const ins = useSafeAreaInsets(), focused = useIsFocused();
   const [home, setHome] = useState(null), [err, setErr] = useState(false), [sells, setSells] = useState(null), [busy, setBusy] = useState(false);
   const [kind, setKind] = useState('top'), [game, setGame] = useState('');
   const load = () => getJson('/data/home.json', setHome).then((d) => { setHome(d); setErr(false); }).catch(() => setErr(true));
@@ -50,6 +52,7 @@ export default function Home({ navigation }) {
   const upd = home && new Date(home.updatedAt);
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
+    {focused ? <StatusBar style="light" /> : null}
     <View style={{ height: ins.top, backgroundColor: '#9f1016' }} />
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }}
       refreshControl={<RefreshControl refreshing={busy} tintColor={C.gold} onRefresh={async () => { setBusy(true); setSells(null); await load(); setBusy(false); }} />}>
@@ -85,7 +88,7 @@ export default function Home({ navigation }) {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}><Hint>{x.number}</Hint><Rar r={x.rarity} /><Tag t={GAMES[x.game].langs[x.lang] || x.lang} /></View>
                 <T s={13} b numberOfLines={1}>{x.nameZh || x.nameEn}</T>
                 {x.prev ? <T s={12} c={C.up}>▲ {Math.round(pct(x) * 100)}%（之前 {money(x.prev)}）</T> : null}
-                <T s={16} b c={C.gold}>{money(x.price)}</T>
+                <T s={16} b c={C.price}>{money(x.price)}</T>
               </View>
             </Pressable>
           ))}

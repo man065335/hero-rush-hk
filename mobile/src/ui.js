@@ -3,7 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pres
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C } from './config';
+import { C, DARK, LIGHT } from './config';
 import { toast } from './toast';
 import { change, imgOf, money, range, S, shopName, watchDrop, wKey } from './store';
 
@@ -15,11 +15,11 @@ export const Hint = (p) => <T s={12} c={C.muted} {...p} />;
 
 export function Btn({ t, icon, onPress, kind, busy, disabled, style, label }) {
   const bg = kind === 'primary' ? C.accent : kind === 'ghost' ? 'transparent' : C.panel2;
-  const fg = kind === 'ghost' ? C.muted : '#fff';
+  const fg = kind === 'ghost' ? C.muted : kind === 'primary' ? '#fff' : C.text;
   return (
-    <Pressable onPress={onPress} disabled={busy || disabled} accessibilityRole="button" accessibilityLabel={label || t} android_ripple={{ color: '#ffffff22' }}
+    <Pressable onPress={onPress} disabled={busy || disabled} accessibilityRole="button" accessibilityLabel={label || t} android_ripple={{ color: '#80808044' }}
       style={[st.btn, { backgroundColor: bg, borderColor: kind === 'primary' ? C.accent : kind === 'ghost' ? 'transparent' : C.line, opacity: disabled ? 0.45 : 1 }, style]}>
-      {busy ? <ActivityIndicator color="#fff" size="small" /> : icon ? <Icon n={icon} s={18} c={fg} /> : null}
+      {busy ? <ActivityIndicator color={fg} size="small" /> : icon ? <Icon n={icon} s={18} c={fg} /> : null}
       {t ? <T b c={fg} numberOfLines={1}>{t}</T> : null}
     </Pressable>
   );
@@ -38,7 +38,7 @@ export function Seg({ opts, value, onChange, scroll, style }) {
 }
 export const Empty = ({ t, busy, retry }) => (
   <View style={{ padding: 40, alignItems: 'center', gap: 14 }}>
-    {busy ? <ActivityIndicator color={C.gold} size="large" /> : null}
+    {busy ? <ActivityIndicator color={C.price} size="large" /> : null}
     <T c={C.muted} style={{ textAlign: 'center', lineHeight: 21 }}>{t}</T>
     {retry ? <Btn t="再試" icon="refresh" onPress={retry} /> : null}
   </View>
@@ -68,7 +68,7 @@ export function Chg({ id }) {
 export function WatchTag({ id }) {
   if (!S.watch[wKey(id)]) return null;
   const d = watchDrop(id);
-  return <T s={11} b c={d ? C.ok : C.gold}>★{d ? ` ▼${Math.round((1 - d.now / d.was) * 100)}%` : ''}</T>;
+  return <T s={11} b c={d ? C.ok : C.price}>★{d ? ` ▼${Math.round((1 - d.now / d.was) * 100)}%` : ''}</T>;
 }
 export function Price({ id, s = 17 }) {
   const r = range(id);
@@ -76,7 +76,7 @@ export function Price({ id, s = 17 }) {
   return (
     <View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 5 }}>
-        <T s={s} b c={C.gold}>{money(r.min)}</T>
+        <T s={s} b c={C.price}>{money(r.min)}</T>
         {r.max > r.min ? <T s={12} c={C.muted}>~ {money(r.max)}</T> : null}
         <Chg id={id} /><WatchTag id={id} />
       </View>
@@ -117,8 +117,8 @@ export function Select({ label, value, opts, onChange, style }) {
         <View>
           {opts.map(([v, t]) => (
             <Pressable key={v} onPress={() => { setOn(false); onChange(v); }} style={st.opt} accessibilityRole="button">
-              <T c={v === value ? C.gold : C.text} b={v === value} style={{ flex: 1 }}>{t}</T>
-              {v === value ? <Icon n="checkmark" c={C.gold} /> : null}
+              <T c={v === value ? C.price : C.text} b={v === value} style={{ flex: 1 }}>{t}</T>
+              {v === value ? <Icon n="checkmark" c={C.price} /> : null}
             </Pressable>
           ))}
         </View>
@@ -130,7 +130,7 @@ export function Field({ label, style, multiline, ...p }) {
   return (
     <View style={style}>
       {label ? <Hint style={{ marginBottom: 5 }}>{label}</Hint> : null}
-      <TextInput placeholderTextColor="#7a8297" accessibilityLabel={label} multiline={multiline} style={[st.input, NO_OUTLINE, multiline && { minHeight: 76, textAlignVertical: 'top', paddingTop: 11 }]} {...p} />
+      <TextInput placeholderTextColor={C.muted} accessibilityLabel={label} multiline={multiline} style={[st.input, NO_OUTLINE, multiline && { minHeight: 76, textAlignVertical: 'top', paddingTop: 11 }]} {...p} />
     </View>
   );
 }
@@ -141,12 +141,12 @@ export const Check = ({ t, value, onChange }) => (
 );
 export function Qty({ q, onChange, min = 0 }) {
   const b = (n, d, l) => (
-    <Pressable onPress={() => onChange(Math.max(min, Math.min(99, q + d)))} accessibilityLabel={l} accessibilityRole="button" style={[st.qty, d > 0 && { backgroundColor: C.accent, borderColor: C.accent }]}><Icon n={n} s={18} /></Pressable>
+    <Pressable onPress={() => onChange(Math.max(min, Math.min(99, q + d)))} accessibilityLabel={l} accessibilityRole="button" style={[st.qty, d > 0 && { backgroundColor: C.accent, borderColor: C.accent }]}><Icon n={n} s={18} c={d > 0 ? '#fff' : C.text} /></Pressable>
   );
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{b('remove', -1, '減一張')}<T b s={16} style={{ minWidth: 26, textAlign: 'center' }}>{q}</T>{b('add', 1, '加一張')}</View>;
 }
 
-export const st = StyleSheet.create({
+const styles = () => StyleSheet.create({
   btn: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   segs: { flexDirection: 'row', backgroundColor: C.panel2, borderRadius: 10, padding: 3 },
   seg: { minHeight: 36, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
@@ -157,3 +157,8 @@ export const st = StyleSheet.create({
   opt: { flexDirection: 'row', alignItems: 'center', minHeight: 48, borderBottomWidth: 1, borderBottomColor: C.line },
   qty: { width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' },
 });
+export const st = styles();
+export function applyTheme(dark) {
+  const t = dark ? DARK : LIGHT;
+  if (C.bg !== t.bg) { Object.assign(C, t); Object.assign(st, styles()); }
+}

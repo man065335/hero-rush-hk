@@ -65,6 +65,7 @@ export function Watch({ navigation }) {
 }
 
 export function Login({ navigation }) {
+  useS();
   const ins = useSafeAreaInsets();
   const [mode, setMode] = useState('in'), [id, setId] = useState(''), [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [email, setEmail] = useState(''), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const up = mode === 'up';

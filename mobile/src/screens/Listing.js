@@ -33,7 +33,7 @@ export default function Listing({ l, focus, nav }) {
     return (
       <Pressable key={it.c} onPress={() => nav.push('Card', { id: it.c })} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5 }}>
         <CardImg c={x} lang={l.lang} style={{ width: 34, borderRadius: 3 }} />
-        <T s={13} numberOfLines={1} style={{ flex: 1 }}>{it.q}× {x.number} {nameOf(x)}</T><T s={13} b c={C.gold}>{it.p ? money(it.p) : '可議'}</T>
+        <T s={13} numberOfLines={1} style={{ flex: 1 }}>{it.q}× {x.number} {nameOf(x)}</T><T s={13} b c={C.price}>{it.p ? money(it.p) : '可議'}</T>
       </Pressable>
     );
   };
@@ -48,7 +48,7 @@ export default function Listing({ l, focus, nav }) {
             <Tag t={langLabel(l.lang)} />{multi ? <Tag t={`多卡帖（${its.length} 款）`} /> : null}
           </View>
           {!focus && !multi ? <T b numberOfLines={1}>{nameOf(c)}</T> : null}
-          {one ? <T s={18} b c={C.gold}>{one.p ? money(one.p) : '價錢可議'} <Hint>× {one.q} 張</Hint></T> : <T s={18} b c={C.gold}>{total ? `合共 ${money(total)}` : '價錢可議'}</T>}
+          {one ? <T s={18} b c={C.price}>{one.p ? money(one.p) : '價錢可議'} <Hint>× {one.q} 張</Hint></T> : <T s={18} b c={C.price}>{total ? `合共 ${money(total)}` : '價錢可議'}</T>}
           <Hint style={{ lineHeight: 18 }}>{[l.condition && COND[l.condition], l.area && `📍${l.area}`, l.nickname || '匿名', ago(l.createdAt)].filter(Boolean).join(' · ')}</Hint>
           {l.note ? <T s={13}>{l.note}</T> : null}
         </View>

@@ -6,8 +6,8 @@ import { C } from '../config';
 import { conv, langLabel, loadHistory, money, S } from '../store';
 import { Hint, Seg, T } from '../ui';
 
-// 次序同顏色跟網站（深色底、色盲分辨已驗證）
-const SERIES = [['香港最低', '#338ced'], ['香港中位數', '#e76624'], ['海外最低', '#00a888'], ['玩家放售最低', '#d28e05']];
+// 次序跟網站，顏色喺 config.js 嘅 series
+const SERIES = ['香港最低', '香港中位數', '海外最低', '玩家放售最低'];
 const H = 190, L = 44, R = 66, TOP = 12, B = 26;
 const day = (d) => d.slice(5).replace('-', '/');
 const lastOf = (a) => { let i = a.length - 1; while (i >= 0 && a[i] == null) i--; return i; };
@@ -71,7 +71,7 @@ export default function Chart({ id }) {
   const raw = h.s[`${id}|${lang}`];
   if (!raw) return <View style={{ gap: 6 }}>{head}<Hint>暫時未有{langLabel(lang)}價格記錄。</Hint></View>;
   const start = Math.max(0, h.days.length - n), days = h.days.slice(start);
-  const ser = SERIES.map(([name, color], k) => ({ name, color, data: days.map((_, i) => raw[k]?.[start + i] ?? null) })).filter((s) => s.data.some((v) => v != null));
+  const ser = SERIES.map((name, k) => ({ name, color: C.series[k], data: days.map((_, i) => raw[k]?.[start + i] ?? null) })).filter((s) => s.data.some((v) => v != null));
   const lo = raw[0], cur = lastOf(lo), prev = cur > 0 ? lastOf(lo.slice(0, cur)) : -1;
   const rows = h.days.map((d, i) => ({ d, i })).filter(({ i }) => raw.some((a) => a[i] != null)).reverse();
   return (
@@ -79,7 +79,7 @@ export default function Chart({ id }) {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>{head}<Seg scroll value={n} onChange={setN} opts={[[30, '30日'], [90, '90日'], [180, '180日']]} /></View>
       {cur >= 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'baseline' }}>
-          <T s={13}>香港最低價</T><T b c={C.gold}>{money(lo[cur])}</T><Hint>（{day(h.days[cur])}）</Hint><Diff prev={prev >= 0 ? lo[prev] : null} cur={lo[cur]} />
+          <T s={13}>香港最低價</T><T b c={C.price}>{money(lo[cur])}</T><Hint>（{day(h.days[cur])}）</Hint><Diff prev={prev >= 0 ? lo[prev] : null} cur={lo[cur]} />
         </View>
       ) : <Hint>香港暫無報價</Hint>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4 }}>
@@ -92,7 +92,7 @@ export default function Chart({ id }) {
       </View>
       {ser.length ? <Lines days={days} ser={ser} at={at} setAt={setAt} /> : null}
       {rows.length < 2 ? <Hint>已記錄 {rows.length} 日。每日更新都會記低價錢，走勢會逐日累積。</Hint> : null}
-      <Pressable onPress={() => setTable(!table)} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center' }}><T s={13} c={C.gold}>{table ? '▼' : '▶'} 每日價格表（{rows.length} 日）</T></Pressable>
+      <Pressable onPress={() => setTable(!table)} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center' }}><T s={13} c={C.price}>{table ? '▼' : '▶'} 每日價格表（{rows.length} 日）</T></Pressable>
       {table ? <View><Row a={['日期', '香港最低', '中位數', '海外', '玩家']} c={C.muted} />{rows.map(({ d, i }) => <Row key={d} a={[day(d), ...[0, 1, 2, 3].map((k) => money(raw[k]?.[i]))]} />)}</View> : null}
     </View>
   );

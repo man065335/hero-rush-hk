@@ -36,7 +36,7 @@ export default function Deck({ navigation }) {
               <Btn t="複製" style={{ flex: 1 }} onPress={() => newDeck(deck().name + ' 副本', deck().cards, deck().prices)} /><Btn t="刪除" style={{ flex: 1 }} onPress={() => confirm(`刪除牌組「${deck().name}」？`, '刪除', deleteDeck)} />
             </View>
             <View style={[st.panel, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
-              <View style={{ flexShrink: 1 }}><T b>共 {count} 張／{rows.length} 款</T>{missing ? <Hint>{missing} 款未有價錢</Hint> : null}</View><T s={22} b c={C.gold}>{money(total)}</T>
+              <View style={{ flexShrink: 1 }}><T b>共 {count} 張／{rows.length} 款</T>{missing ? <Hint>{missing} 款未有價錢</Hint> : null}</View><T s={22} b c={C.price}>{money(total)}</T>
             </View>
           </View>}
         ListEmptyComponent={<Empty t="牌組未有卡牌。喺比價撳卡圖上面嘅「＋」就會加入嚟。" />}
@@ -44,7 +44,7 @@ export default function Deck({ navigation }) {
           <View style={[st.panel, { flexDirection: 'row', alignItems: 'center' }]}>
             <Pressable onPress={() => navigation.navigate('Card', { id: r.c.id })} accessibilityRole="button" accessibilityLabel={nameOf(r.c)}><CardImg c={r.c} style={{ width: 58 }} /></Pressable>
             <View style={{ flex: 1, gap: 6 }}>
-              <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint>{r.c.number}</Hint><Rar r={r.c.rarity} /><T b c={C.gold} style={{ flex: 1, textAlign: 'right' }}>{money(r.p == null ? null : r.p * r.q)}</T></View>
+              <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint>{r.c.number}</Hint><Rar r={r.c.rarity} /><T b c={C.price} style={{ flex: 1, textAlign: 'right' }}>{money(r.p == null ? null : r.p * r.q)}</T></View>
               <T b s={13} numberOfLines={1}>{nameOf(r.c)}</T>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <Qty q={r.q} onChange={(q) => setQty(r.c.id, q)} />

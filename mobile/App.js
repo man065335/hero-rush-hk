@@ -1,16 +1,18 @@
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import * as SystemUI from 'expo-system-ui';
+import { useColorScheme, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { DarkTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { C } from './src/config';
-import { boot, deckRows, S, useS } from './src/store';
+import { boot, deckRows, emit, S, useS } from './src/store';
 import { initAuth } from './src/auth';
 import { Toast } from './src/toast';
+import { applyTheme } from './src/ui';
 import Home from './src/screens/Home';
 import Market from './src/screens/Market';
 import Trade from './src/screens/Trade';
@@ -21,7 +23,6 @@ import Post from './src/screens/Post';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
-const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, primary: C.gold, background: C.bg, card: C.bar, border: C.line, text: C.text } };
 const TABS = [['Home', '主頁', 'home', Home], ['Market', '比價', 'bar-chart', Market], ['Trade', '交易', 'swap-horizontal', Trade], ['Deck', '牌組', 'albums', Deck], ['Me', '我的', 'person', Me]];
 
 function Tabs() {
@@ -29,7 +30,7 @@ function Tabs() {
   const { bottom } = useSafeAreaInsets();
   const n = S.g ? deckRows().reduce((a, r) => a + r.q, 0) : 0;
   return (
-    <Tab.Navigator screenOptions={{ headerShown: false, tabBarActiveTintColor: C.gold, tabBarInactiveTintColor: C.muted, tabBarLabelStyle: { fontSize: 11, lineHeight: 15 }, tabBarStyle: { height: 58 + bottom, paddingTop: 3 }, tabBarHideOnKeyboard: true }}>
+    <Tab.Navigator screenOptions={{ headerShown: false, tabBarActiveTintColor: C.price, tabBarInactiveTintColor: C.muted, tabBarLabelStyle: { fontSize: 11, lineHeight: 15 }, tabBarStyle: { height: 58 + bottom, paddingTop: 3 }, tabBarHideOnKeyboard: true }}>
       {TABS.map(([name, title, icon, component]) => (
         <Tab.Screen key={name} name={name} component={component} options={{ title, tabBarBadge: name === 'Deck' && n ? n : undefined, tabBarBadgeStyle: { backgroundColor: C.accent, color: '#fff' }, tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? icon : `${icon}-outline`} size={22} color={color} /> }} />
       ))}
@@ -38,12 +39,17 @@ function Tabs() {
 }
 export default function App() {
   useS();
+  const dark = useColorScheme() === 'dark';
+  applyTheme(dark);
+  useEffect(() => { emit(); SystemUI.setBackgroundColorAsync(C.bg).catch(() => {}); }, [dark]); // 轉色之後叫所有畫面重畫
   const [fonts] = useFonts(Ionicons.font);
   useEffect(() => { initAuth().then(boot); }, []);
   if (!S.ready || !fonts) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
+  const base = dark ? DarkTheme : DefaultTheme;
+  const theme = { ...base, colors: { ...base.colors, primary: C.price, background: C.bg, card: C.bar, border: C.line, text: C.text } };
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
+      <StatusBar style={dark ? 'light' : 'dark'} />
       <NavigationContainer theme={theme} documentTitle={{ enabled: false }}>
         <Stack.Navigator screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
           <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />

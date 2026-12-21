@@ -36,7 +36,7 @@ const ListCard = memo(function ListCard({ c, nav, q }) {
     <Pressable onPress={() => nav.navigate('Card', { id: c.id })} accessibilityRole="button" accessibilityLabel={`${c.number} ${nameOf(c)}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line }}>
       <CardImg c={c} style={{ width: 52 }} />
       <View style={{ flex: 1, gap: 2 }}>
-        <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} />{q ? <T s={12} b c={C.gold}>×{q}</T> : null}</View>
+        <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} />{q ? <T s={12} b c={C.price}>×{q}</T> : null}</View>
         <T s={13} b numberOfLines={1}>{nameOf(c)}</T><Price id={c.id} s={15} />
       </View>
       <Btn icon="add" kind="primary" label="加入牌組" onPress={() => addDeck(c)} />
@@ -56,7 +56,7 @@ function Boxes({ nav }) {
             {s.img ? <Image source={s.img} style={{ width: 50, height: 54, borderRadius: 5, backgroundColor: '#fff' }} contentFit="contain" cachePolicy="disk" /> : <Icon n="cube" s={40} c={C.muted} />}
             <View style={{ flex: 1 }}>
               <T s={13} b>{id}</T><Hint s={11} numberOfLines={1}>{setTitle(id)}</Hint>
-              <T s={12} b c={C.gold} numberOfLines={1}>{s.box.length ? '一盒' : '一副'} {money(b.price)}{b.inStock ? '' : ' 缺貨'}</T>
+              <T s={12} b c={C.price} numberOfLines={1}>{s.box.length ? '一盒' : '一副'} {money(b.price)}{b.inStock ? '' : ' 缺貨'}</T>
               {s.packsPerBox ? <Hint s={11} numberOfLines={1}>每包約 {money(b.price / s.packsPerBox)}</Hint> : null}
             </View>
           </Pressable>
@@ -86,7 +86,7 @@ export default function Market({ navigation }) {
       <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 10, paddingHorizontal: 12 }}>
         <View style={[st.input, { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 23 }]}>
           <Icon n="search" s={17} c={C.muted} />
-          <TextInput value={f.q} onChangeText={(q) => set({ q })} placeholder="搜尋卡名或編號" placeholderTextColor="#7a8297" accessibilityLabel="搜尋卡名或編號" returnKeyType="search" autoCorrect={false} style={[{ flex: 1, color: C.text, fontSize: 15, padding: 0, minWidth: 0 }, NO_OUTLINE]} />
+          <TextInput value={f.q} onChangeText={(q) => set({ q })} placeholder="搜尋卡名或編號" placeholderTextColor={C.muted} accessibilityLabel="搜尋卡名或編號" returnKeyType="search" autoCorrect={false} style={[{ flex: 1, color: C.text, fontSize: 15, padding: 0, minWidth: 0 }, NO_OUTLINE]} />
           {f.q ? <Pressable onPress={() => set({ q: '' })} hitSlop={10} accessibilityRole="button" accessibilityLabel="清除搜尋"><Icon n="close-circle" s={18} c={C.muted} /></Pressable> : null}
         </View>
         <Btn icon={rows ? 'grid' : 'list'} label={rows ? '格仔顯示' : '列表顯示'} onPress={() => setListMode(rows ? 'grid' : 'list')} />
