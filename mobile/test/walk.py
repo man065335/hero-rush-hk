@@ -62,6 +62,8 @@ sh('svc wifi disable'); sh('svc data disable'); time.sleep(3)
 sh(f'am force-stop {PKG}'); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1')
 find('熱門單卡', 40); time.sleep(3); shot('offline-home'); tab('比價'); find('張卡（', 30); time.sleep(2); shot('offline-market')
 tap(r'^GD\d+-\d+ '); time.sleep(3); shot('offline-card')
+# 手機桌面嘅 App 圖示
+sh('input keyevent 3'); time.sleep(2); sh('input swipe 540 1900 540 500 300'); time.sleep(3); shot('app-drawer')
 log = sh('logcat -d'); open('shots/logcat.txt', 'w').write(log)
 bad = [l for l in log.splitlines() if 'FATAL EXCEPTION' in l or ('ReactNativeJS' in l and ' E ' in l)]
 print('\n'.join(bad[:30]) or 'no crashes, no JS errors'); print(sh(f'dumpsys meminfo {PKG} | grep -m1 "TOTAL PSS"'))
