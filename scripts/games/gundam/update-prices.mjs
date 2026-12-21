@@ -27,7 +27,7 @@ const RAR_RE = /(?:^|[\s|【\]\(])(?:LK)?(LR|SR|R|U|C|P)(\+*)(?=[\s|】\)]|$)/g;
 const normRar = (r) => r.replace(/^LK/, '');
 const PARALLEL = /異畫|異圖|异画|パラレル|parallel/i;
 // 活動贈品、特別收錄、鑑定卡、狀態卡等：同一卡號但係另一個版本，唔配
-const SKIP = /参加|參加|記念|紀念|来場|入場者|プレゼント|プレミアム|premium|PCC|CHAMPIONSHIP|大会|大會|優勝|プロモ|PROMO|ガンダムエース|\d+月号|\d+月號|PSA|BGS|CGC|鑑定|サイン|簽名|状態[A-D：:]|狀態[A-D：:]|傷あり|有傷|小傷|\([A-D][+-]?\)|^\s*[A-D][+-]?\s|福袋|スリーブ|プレイマット|BOX|ボックス|パック|セット|入場賞|\b(?:GD|EB)\d{2}[-\s]*SP\b|発売|發售|BEGINNER|リンクユニット/i;
+const SKIP = /参加|參加|記念|紀念|来場|入場者|プレゼント|プレミアム|premium|PCC|CHAMPIONSHIP|大会|大會|優勝|プロモ|PROMO|ガンダムエース|\d+月号|\d+月號|PSA|BGS|CGC|鑑定|サイン|簽名|状態[A-D：:]|狀態[A-D：:]|傷あり|有傷|小傷|\([A-D][+-]?\)|^\s*[A-D][+-]?\s|福袋|スリーブ|プレイマット|BOX|ボックス|パック|セット|入場賞|\bSP\b|一套|全套|発売|發售|BEGINNER|リンクユニット/i;
 
 export function matchTitle(title) {
   const t = String(title).replace(/[－–—]/g, '-').replace(/[Ａ-Ｚ０-９＋]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
@@ -82,7 +82,16 @@ for (const shop of shops.filter((s) => !s.disabled)) {
     report.push(`${shop.id}: ${rows.length} listings, ${matched} matched (${Date.now() - t0}ms)`);
   } catch (e) { keepOld(`FAILED (${e.message})`); }
 }
-for (const list of Object.values(prices)) list.sort((a, b) => a.price - b.price);
+// 防配錯：同一張卡有 3 個或以上報價時，貴過中位數 10 倍嗰啲多數係特別版，唔收
+let dropped = 0;
+for (const [id, list] of Object.entries(prices)) {
+  list.sort((a, b) => a.price - b.price);
+  if (list.length < 3) continue;
+  const mid = list[list.length >> 1].price;
+  prices[id] = list.filter((o) => o.price < 50 || o.price <= mid * 10);
+  dropped += list.length - prices[id].length;
+}
+report.push(`outliers dropped: ${dropped}`);
 
 // ---------- 每日價格記錄（同 Hero Rush 一樣格式；冇海外價，第三欄留空） ----------
 const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
