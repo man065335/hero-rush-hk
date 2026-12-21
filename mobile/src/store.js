@@ -1,0 +1,215 @@
+// App 狀態同計價邏輯（規則同網站 js/app.js 一致）。S 係唯一狀態，改完 call emit()，用 useS() 嘅畫面會重畫。
+import { useSyncExternalStore } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { GAMES, SITE } from './config';
+import { getJson } from './files';
+
+export const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', CNY: '¥' };
+export const S = {
+  ready: false, gameId: 'hero-rush', g: null, loading: true, error: '', cur: 'HKD',
+  lang: 'en', stock: false, overseas: false, decks: [], activeId: null, watch: {}, sellList: [], mode: 'grid',
+};
+let version = 0;
+const subs = new Set();
+export const emit = () => { version++; subs.forEach((f) => f()); };
+const subscribe = (f) => { subs.add(f); return () => subs.delete(f); };
+export function useS() { useSyncExternalStore(subscribe, () => version, () => version); return version; }
+
+// ---------- 存落手機嘅設定 ----------
+let mem = {};
+export const read = (k, d = null) => (k in mem ? mem[k] : d);
+export function save(k, v) { mem[k] = v; AsyncStorage.setItem(k, JSON.stringify(v)).catch(() => {}); }
+const K = (k) => `${S.gameId}:${k}`;
+
+export const game = () => GAMES[S.gameId];
+export const langLabel = (l) => game().langs[l] || l;
+export const abs = (u) => (u && u.startsWith('/') ? SITE + u : u);
+// 列表用細圖慳流量：Hero Rush 圖床可以指定闊度
+export const imgOf = (c, small, lang = S.lang) => {
+  const u = abs(lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl) || '';
+  return small ? u.replace('/w/640/', '/w/320/') : u;
+};
+export const nameOf = (c) => (S.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id;
+export const card = (id) => S.g?.byId.get(id);
+
+// ---------- 載入遊戲 ----------
+const cache = {};
+function setCards(g, id, cards) {
+  const { setOrder, rarOrder } = GAMES[id];
+  const setRank = (s) => { const i = setOrder.findIndex((p) => s.startsWith(p)); return i < 0 ? 99 : i; };
+  const rarRank = (r) => { const i = rarOrder.indexOf(r); return i < 0 ? 99 : i; };
+  const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  cards.sort((a, b) => setRank(a.set) - setRank(b.set) || cmp(a.set, b.set) || cmp(a.number, b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
+  g.cards = cards;
+  g.byId = new Map(cards.map((c, i) => { c._i = i; c._q = `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''}`.toLowerCase(); return [c.id, c]; }));
+  g.sets = [...new Map(cards.map((c) => [c.set, c.setNameZh || c.setName])).entries()];
+  g.rars = [...new Set(cards.map((c) => c.rarity).filter(Boolean))];
+}
+function setPrices(g, p) {
+  g.prices = p.prices || {};
+  g.shops = Object.fromEntries((p.shops || []).map((s) => [s.id, s]));
+  g.shops.market = { id: 'market', name: '本站交易區' };
+  g.chg = p.chg || {}; g.fx = p.fx || { HKD: 1 }; g.updatedAt = p.updatedAt;
+}
+async function loadGame(id) {
+  const base = GAMES[id].data;
+  const g = { market: {}, sealed: { sets: {} }, listings: [] };
+  const [cards, prices] = await Promise.all([
+    getJson(base + 'cards.json', (d) => { setCards(g, id, d); emit(); }),
+    getJson(base + 'prices.json', (d) => { setPrices(g, d); emit(); }),
+  ]);
+  setCards(g, id, cards); setPrices(g, prices);
+  getJson(base + 'sealed.json', (d) => { g.sealed = d; emit(); }).then((d) => { g.sealed = d; emit(); }).catch(() => {});
+  return g;
+}
+const onGame = [];
+export const onGameLoaded = (f) => onGame.push(f);
+export async function switchGame(id, fresh = false) {
+  S.gameId = id;
+  save('game', id);
+  S.lang = GAMES[id].langs[read(K('lang'))] ? read(K('lang')) : Object.keys(GAMES[id].langs)[0];
+  S.watch = read(K('watch'), {}); S.sellList = read(K('sellList'), []);
+  S.decks = read(K('decks'), []); S.activeId = read(K('active'));
+  if (!S.decks.length) newDeck('我的第一副牌');
+  if (!S.decks.some((d) => d.id === S.activeId)) S.activeId = S.decks[0].id;
+  if (fresh) delete cache[id];
+  S.g = cache[id] || S.g; S.loading = !cache[id]; S.error = '';
+  if (!cache[id]) S.g = null;
+  emit();
+  if (!cache[id]) {
+    try { cache[id] = await loadGame(id); } catch { if (S.gameId === id) { S.loading = false; S.error = '載入唔到資料，請檢查網絡再試'; emit(); } return; }
+  }
+  if (S.gameId !== id) return; // 載入期間用戶轉咗另一款
+  S.g = cache[id]; S.loading = false; emit();
+  onGame.forEach((f) => f());
+}
+export async function boot() {
+  const keys = (await AsyncStorage.getAllKeys()).filter((k) => k !== 'session');
+  for (const [k, v] of await AsyncStorage.multiGet(keys)) { try { mem[k] = JSON.parse(v); } catch {} }
+  S.cur = CURRENCIES[read('cur')] ? read('cur') : 'HKD';
+  S.mode = read('mode', 'grid');
+  S.ready = true;
+  await switchGame(GAMES[read('game')] ? read('game') : 'hero-rush');
+}
+export function setLang(l) { S.lang = l; save(K('lang'), l); emit(); }
+export function setCur(c) { S.cur = c; save('cur', c); emit(); }
+export function setListMode(m) { S.mode = m; save('mode', m); emit(); }
+
+// ---------- 價錢（內部全部係港幣，顯示時先換算）----------
+export const conv = (n) => (S.cur === 'HKD' || !S.g?.fx?.[S.cur] ? n : n / S.g.fx[S.cur]);
+const comma = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+export function money(n) {
+  if (n == null) return '—';
+  const v = conv(n), r = Math.round(v * 10) / 10;
+  return CURRENCIES[S.cur] + (S.cur === 'TWD' || S.cur === 'PHP' || v >= 1000 ? comma(Math.round(v)) : Number.isInteger(r) ? r : r.toFixed(1));
+}
+export const shopName = (id) => S.g.shops[id]?.name || S.g.sealed.shops?.[id]?.name || id;
+export function offers(id, stockOnly = S.stock, includeOverseas = S.overseas) {
+  return (S.g.prices[id] || []).concat(S.g.market[id] || [])
+    .filter((o) => (o.lang || 'en') === S.lang && (!stockOnly || o.inStock) && (includeOverseas || o.region !== 'overseas'))
+    .sort((a, b) => a.price - b.price);
+}
+export function range(id) {
+  const o = offers(id);
+  return o.length ? { min: o[0].price, max: o[o.length - 1].price, n: o.length, shop: o[0].shop, shops: new Set(o.map((x) => x.shop)).size } : null;
+}
+export const best = (id) => offers(id, true)[0] || offers(id, false)[0] || null;
+export function change(id) {
+  const c = S.g.chg[`${id}|${S.lang}`];
+  return !c || c[0] === c[1] ? null : ((c[1] - c[0]) / c[0]) * 100;
+}
+export function filterCards(f) {
+  const q = f.q.trim().toLowerCase();
+  let list = S.g.cards.filter((c) => (!f.set || c.set === f.set) && (!f.rar || c.rarity === f.rar) && (!q || c._q.includes(q)) && (!f.watch || S.watch[wKey(c.id)]));
+  const r = new Map(list.map((c) => [c.id, range(c.id)]));
+  if (f.shop) list = list.filter((c) => offers(c.id).some((o) => o.shop === f.shop));
+  if (f.priced) list = list.filter((c) => r.get(c.id));
+  if (f.sort === 'low') list.sort((a, b) => (r.get(a.id)?.min ?? 1e9) - (r.get(b.id)?.min ?? 1e9));
+  if (f.sort === 'high') list.sort((a, b) => (r.get(b.id)?.min ?? -1) - (r.get(a.id)?.min ?? -1));
+  if (f.sort === 'sources') list.sort((a, b) => (r.get(b.id)?.n ?? 0) - (r.get(a.id)?.n ?? 0));
+  return { list, priced: list.filter((c) => r.get(c.id)).length };
+}
+
+// ---------- 原盒 ----------
+export const cheapestBox = (s) => {
+  const list = s.box.length ? s.box : s.deck || [];
+  return list.find((o) => o.inStock && o.region !== 'overseas') || list.find((o) => o.inStock) || list[0];
+};
+export function sealedSets() {
+  const sets = S.g?.sealed?.sets || {}, order = game().setOrder;
+  const rank = (x) => { const i = order.findIndex((p) => x.startsWith(p)); return i < 0 ? 99 : i; };
+  return Object.keys(sets).filter((id) => sets[id].box.length || sets[id].deck?.length).sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1)).map((id) => [id, sets[id]]);
+}
+export const setTitle = (id) => S.g.sets.find(([s]) => s === id)?.[1] || '';
+
+// ---------- 關注 ----------
+export const wKey = (id) => `${id}|${S.lang}`;
+export function toggleWatch(id) {
+  const k = wKey(id), w = { ...S.watch };
+  if (w[k]) delete w[k]; else w[k] = { p: best(id)?.price ?? null, t: Date.now() };
+  S.watch = w; save(K('watch'), w); emit();
+  return !!w[k];
+}
+export function watchDrop(id) {
+  const w = S.watch[wKey(id)], now = best(id)?.price;
+  return w && w.p != null && now != null && now < w.p ? { was: w.p, now } : null;
+}
+
+// ---------- 牌組 ----------
+const saveDecks = () => { save(K('decks'), S.decks); save(K('active'), S.activeId); emit(); };
+export const deck = () => S.decks.find((d) => d.id === S.activeId);
+export function newDeck(name = '新牌組', cards = {}, prices = {}) {
+  const d = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, cards: { ...cards }, prices: { ...prices } };
+  S.decks = [...S.decks, d]; S.activeId = d.id;
+  saveDecks();
+}
+export function pickDeck(id) { S.activeId = id; saveDecks(); }
+export function renameDeck(name) { deck().name = name; saveDecks(); }
+export function deleteDeck() {
+  S.decks = S.decks.filter((d) => d.id !== S.activeId);
+  if (!S.decks.length) return newDeck('我的第一副牌');
+  S.activeId = S.decks[0].id; saveDecks();
+}
+export const qtyOf = (id) => deck()?.cards[id] || 0;
+export function setQty(id, q) {
+  const d = deck();
+  q = Math.max(0, Math.min(99, q));
+  if (q) d.cards[id] = q; else delete d.cards[id];
+  saveDecks();
+}
+export function setMyPrice(id, v) {
+  const d = deck(); d.prices ||= {};
+  if (v > 0) d.prices[id] = Math.round(v * 10) / 10; else delete d.prices[id];
+  saveDecks();
+}
+export function deckRows() {
+  return Object.entries(deck()?.cards || {}).filter(([id]) => card(id)).map(([id, q]) => {
+    const b = best(id), custom = deck().prices?.[id];
+    return { c: card(id), q, b, custom, p: custom ?? b?.price ?? null };
+  }).sort((a, b) => a.c._i - b.c._i);
+}
+export const deckText = () => [`# ${deck().name}（${langLabel(S.lang)}）— 共 ${deckRows().reduce((a, r) => a + r.q, 0)} 張`,
+  ...deckRows().map((r) => `${r.q} ${r.c.id} ${nameOf(r.c)}`)].join('\n');
+
+// ---------- 放售清單 ----------
+export function setSellList(l) { S.sellList = l; save(K('sellList'), l); emit(); }
+export function addSell(id, q = 1) {
+  const l = S.sellList.map((r) => ({ ...r })), r = l.find((x) => x.c === id);
+  if (r) r.q = Math.min(99, r.q + q); else l.push({ c: id, q, p: null });
+  setSellList(l);
+  return l.length;
+}
+
+// ---------- 效果、走勢 ----------
+export async function loadEffect(c) {
+  if (!game().effectsFile) return S.lang === 'en' ? c.effectEn || c.effectZh : c.effectZh || c.effectEn;
+  const g = S.g;
+  g.effects ||= getJson(game().data + 'effects.json').catch(() => { g.effects = null; return {}; });
+  const e = (await g.effects)[c.id];
+  return e && (S.lang === 'en' ? e[1] || e[0] : e[0] || e[1]);
+}
+export function loadHistory() {
+  const g = S.g;
+  g.history ||= getJson(game().data + 'history.json', (d) => { g.history = Promise.resolve(d); }).catch(() => { g.history = null; return { days: [], s: {} }; });
+  return g.history;
+}

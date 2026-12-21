@@ -1,0 +1,63 @@
+# 安裝 App、逐頁撳、影相；搵唔到要撳嘅字或者 App 死咗就當失敗
+import os, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+PKG = 'hk.cardprice.nativeapp.test'
+ADB = os.environ['ANDROID_HOME'] + '/platform-tools/adb'
+def adb(*a, **k): return subprocess.run([ADB, *a], capture_output=True, timeout=120, **k).stdout
+def sh(c): return adb('shell', c).decode('utf8', 'replace')
+n = 0
+def shot(name):
+    global n; n += 1
+    open(f'shots/{n:02d}-{name}.png', 'wb').write(adb('exec-out', 'screencap', '-p'))
+    print('shot', n, name, flush=True)
+def nodes():
+    sh('uiautomator dump /sdcard/ui.xml')
+    x = adb('exec-out', 'cat', '/sdcard/ui.xml').decode('utf8', 'replace')
+    try: root = ET.fromstring(x)
+    except ET.ParseError: return []
+    out = []
+    for e in root.iter('node'):
+        b = list(map(int, re.findall(r'-?\d+', e.get('bounds', '0 0 0 0'))))
+        out.append((e.get('text', ''), e.get('content-desc', ''), b))
+    return out
+def find(pat, secs=30, last=False):
+    end = time.time() + secs
+    while time.time() < end:
+        hit = [b for t, d, b in nodes() if (re.search(pat, t) or re.search(pat, d)) and b[3] > b[1]]
+        if hit: return hit[-1 if last else 0]
+        time.sleep(1)
+    shot('not-found'); print('NOT FOUND', pat, [x[:2] for x in nodes() if x[0] or x[1]][:60]); print(sh('logcat -d -t 80 *:E')); sys.exit(1)
+def tap(pat, wait=1.5, **k):
+    b = find(pat, **k); sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(wait)
+def swipe(): sh('input swipe 540 1700 540 700 400'); time.sleep(1.5)
+def back(): sh('input keyevent 4'); time.sleep(1.5)
+def tab(name): tap(rf'^{name}(,|$)', last=True)
+
+sh('settings put global window_animation_scale 0')
+print(adb('install', '-r', 'emulator.apk').decode())
+t = time.time(); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(1); shot('launch')
+find('熱門單卡', 60); print('home after', round(time.time() - t, 1), 's'); time.sleep(6); shot('home')
+swipe(); shot('home-hot')
+tab('比價'); find('張卡（', 60); time.sleep(5); shot('market')
+tap('^篩選$'); shot('filter'); tap('^關閉$', last=True)
+tap('^搜尋卡名或編號$'); sh('input text BP01-001'); time.sleep(3); shot('search-keyboard'); back()
+tap('^加入牌組$'); tap('^加入放售清單$'); shot('added')
+tap('^BP01-001 '); time.sleep(4); shot('card'); swipe(); shot('card-chart'); swipe(); swipe(); shot('card-offers')
+tap('^關注$'); shot('watched'); back()
+tap('盒價$'); time.sleep(3); shot('box'); back()
+tab('交易'); time.sleep(2); shot('trade'); tap('^放售清單'); shot('sell-list')
+tap('^一次過放帖$'); shot('post-needs-login'); tap('^登入／註冊$', last=True); shot('login')
+tap('^註冊$'); shot('sign-up'); back(); back()
+tab('牌組'); shot('deck')
+tab('我的'); shot('me'); tap('^我關注嘅卡'); shot('watch-list'); back()
+tap('^轉遊戲'); shot('games'); tap('^GUNDAM CARD GAME$', last=True); tab('比價'); find('張卡（', 60); time.sleep(5); shot('gundam')
+tap(r'^GD\d+-\d+ '); time.sleep(4); shot('gundam-card'); back()
+# 離線：關咗網絡再重開，應該仲睇到存低嘅資料
+sh('svc wifi disable'); sh('svc data disable'); time.sleep(3)
+sh(f'am force-stop {PKG}'); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1')
+find('熱門單卡', 40); time.sleep(3); shot('offline-home'); tab('比價'); find('張卡（', 30); time.sleep(2); shot('offline-market')
+tap(r'^GD\d+-\d+ '); time.sleep(3); shot('offline-card')
+log = sh('logcat -d'); open('shots/logcat.txt', 'w').write(log)
+bad = [l for l in log.splitlines() if 'FATAL EXCEPTION' in l or ('ReactNativeJS' in l and ' E ' in l)]
+print('\n'.join(bad[:30]) or 'no crashes, no JS errors'); print(sh(f'dumpsys meminfo {PKG} | grep -m1 "TOTAL PSS"'))
+sys.exit(1 if any('FATAL' in l for l in bad) else 0)

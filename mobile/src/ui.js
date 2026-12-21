@@ -1,0 +1,159 @@
+import { useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { C } from './config';
+import { toast } from './toast';
+import { change, imgOf, money, range, S, shopName, watchDrop, wKey } from './store';
+
+export const NO_OUTLINE = Platform.OS === 'web' ? { outlineStyle: 'none' } : null;
+export const open = (u) => u && Linking.openURL(u).catch(() => toast('開唔到連結'));
+export const T = ({ s, c = C.text, b, style, ...p }) => <Text style={[{ color: c, fontSize: s || 14, fontWeight: b ? '700' : '400' }, style]} {...p} />;
+export const Icon = ({ n, s = 20, c = C.text }) => <Ionicons name={n} size={s} color={c} />;
+export const Hint = (p) => <T s={12} c={C.muted} {...p} />;
+
+export function Btn({ t, icon, onPress, kind, busy, disabled, style, label }) {
+  const bg = kind === 'primary' ? C.accent : kind === 'ghost' ? 'transparent' : C.panel2;
+  const fg = kind === 'ghost' ? C.muted : '#fff';
+  return (
+    <Pressable onPress={onPress} disabled={busy || disabled} accessibilityRole="button" accessibilityLabel={label || t} android_ripple={{ color: '#ffffff22' }}
+      style={[st.btn, { backgroundColor: bg, borderColor: kind === 'primary' ? C.accent : kind === 'ghost' ? 'transparent' : C.line, opacity: disabled ? 0.45 : 1 }, style]}>
+      {busy ? <ActivityIndicator color="#fff" size="small" /> : icon ? <Icon n={icon} s={18} c={fg} /> : null}
+      {t ? <T b c={fg} numberOfLines={1}>{t}</T> : null}
+    </Pressable>
+  );
+}
+// 分段掣：opts = [[值, 字]]
+export function Seg({ opts, value, onChange, scroll, style }) {
+  return (
+    <View style={[st.segs, scroll && { alignSelf: 'flex-start' }, style]}>
+      {opts.map(([v, t]) => (
+        <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="button" accessibilityState={{ selected: v === value }} style={[st.seg, !scroll && { flex: 1 }, v === value && { backgroundColor: C.accent }]}>
+          <T s={13} b={v === value} c={v === value ? '#fff' : C.muted} numberOfLines={1}>{t}</T>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+export const Empty = ({ t, busy, retry }) => (
+  <View style={{ padding: 40, alignItems: 'center', gap: 14 }}>
+    {busy ? <ActivityIndicator color={C.gold} size="large" /> : null}
+    <T c={C.muted} style={{ textAlign: 'center', lineHeight: 21 }}>{t}</T>
+    {retry ? <Btn t="再試" icon="refresh" onPress={retry} /> : null}
+  </View>
+);
+
+const RAR = { C: '#5b6275', R: '#2f6fbf', SR: '#7d3ec9', UR: '#f5c518', GR: '#1f7d49', ER: '#b8501a', CR: '#c23a7c', PR: '#157f8a', TR: '#c9962e', MR: '#d42f2f', SEC: '#8a4be8', HR: '#ffd700', L: '#d42f2f', LR: '#c9962e', U: '#2f6fbf', UC: '#4a7a4a' };
+export function Rar({ r }) {
+  if (!r) return null;
+  const k = r.replace(/\++$/, '');
+  return <View style={[st.tag, { backgroundColor: RAR[k] || '#444b5e' }]}><T s={10} b c={['UR', 'HR', 'TR', 'LR'].includes(k) ? '#000' : '#fff'}>{r}</T></View>;
+}
+export const Tag = ({ t, c }) => <View style={[st.tag, { borderWidth: 1, borderColor: c || C.line }]}><T s={10} c={c || C.muted}>{t}</T></View>;
+export const CardImg = ({ c, small = true, lang, style }) => (
+  <Image source={imgOf(c, small, lang)} style={[{ aspectRatio: 5 / 7, borderRadius: 6, backgroundColor: C.panel2 }, style]} contentFit="cover" recyclingKey={c.id} transition={120} cachePolicy="disk" accessibilityLabel={c.nameZh || c.nameEn} />
+);
+export function Logo({ g, s = 13 }) {
+  return (
+    <View style={{ backgroundColor: g.color, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 4, borderRightWidth: 3, borderBottomWidth: 3, borderColor: C.gold, alignSelf: 'flex-start', flexShrink: 1 }}>
+      <T b s={s} c="#fff" style={{ fontStyle: 'italic' }} numberOfLines={1}>{g.logo}</T>
+    </View>
+  );
+}
+export function Chg({ id }) {
+  const p = change(id);
+  return p == null ? null : <T s={11} b c={p > 0 ? C.up : C.down}>{p > 0 ? '▲' : '▼'}{Math.abs(p).toFixed(0)}%</T>;
+}
+export function WatchTag({ id }) {
+  if (!S.watch[wKey(id)]) return null;
+  const d = watchDrop(id);
+  return <T s={11} b c={d ? C.ok : C.gold}>★{d ? ` ▼${Math.round((1 - d.now / d.was) * 100)}%` : ''}</T>;
+}
+export function Price({ id, s = 17 }) {
+  const r = range(id);
+  if (!r) return <T s={13} c={C.muted}>暫無報價</T>;
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 5 }}>
+        <T s={s} b c={C.gold}>{money(r.min)}</T>
+        {r.max > r.min ? <T s={12} c={C.muted}>~ {money(r.max)}</T> : null}
+        <Chg id={id} /><WatchTag id={id} />
+      </View>
+      <T s={11} c={C.ok} numberOfLines={1}>最平：{shopName(r.shop)}</T>
+    </View>
+  );
+}
+
+// 底部彈出
+export function Sheet({ visible, onClose, title, children, footer }) {
+  const ins = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <Pressable style={{ flex: 1, backgroundColor: '#000a' }} onPress={onClose} accessibilityLabel="關閉" />
+        <View style={[st.sheet, { paddingBottom: ins.bottom + 12 }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <T s={17} b>{title}</T><Btn icon="close" kind="ghost" label="關閉" onPress={onClose} />
+          </View>
+          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingBottom: 6 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          {footer}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+// 揀選欄：opts = [[值, 字]]
+export function Select({ label, value, opts, onChange, style }) {
+  const [on, setOn] = useState(false);
+  const cur = opts.find(([v]) => v === value);
+  return (
+    <View style={style}>
+      {label ? <Hint style={{ marginBottom: 5 }}>{label}</Hint> : null}
+      <Pressable onPress={() => setOn(true)} accessibilityRole="button" accessibilityLabel={`${label || ''} ${cur?.[1] || ''}`} style={[st.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
+        <T numberOfLines={1} style={{ flex: 1 }}>{cur?.[1] ?? ''}</T><Icon n="chevron-down" s={16} c={C.muted} />
+      </Pressable>
+      <Sheet visible={on} onClose={() => setOn(false)} title={label || '揀選'}>
+        <View>
+          {opts.map(([v, t]) => (
+            <Pressable key={v} onPress={() => { setOn(false); onChange(v); }} style={st.opt} accessibilityRole="button">
+              <T c={v === value ? C.gold : C.text} b={v === value} style={{ flex: 1 }}>{t}</T>
+              {v === value ? <Icon n="checkmark" c={C.gold} /> : null}
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+export function Field({ label, style, multiline, ...p }) {
+  return (
+    <View style={style}>
+      {label ? <Hint style={{ marginBottom: 5 }}>{label}</Hint> : null}
+      <TextInput placeholderTextColor="#7a8297" accessibilityLabel={label} multiline={multiline} style={[st.input, NO_OUTLINE, multiline && { minHeight: 76, textAlignVertical: 'top', paddingTop: 11 }]} {...p} />
+    </View>
+  );
+}
+export const Check = ({ t, value, onChange }) => (
+  <Pressable onPress={() => onChange(!value)} accessibilityRole="checkbox" accessibilityState={{ checked: value }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, minWidth: '47%' }}>
+    <Icon n={value ? 'checkbox' : 'square-outline'} s={22} c={value ? C.accent : C.muted} /><T>{t}</T>
+  </Pressable>
+);
+export function Qty({ q, onChange, min = 0 }) {
+  const b = (n, d, l) => (
+    <Pressable onPress={() => onChange(Math.max(min, Math.min(99, q + d)))} accessibilityLabel={l} accessibilityRole="button" style={[st.qty, d > 0 && { backgroundColor: C.accent, borderColor: C.accent }]}><Icon n={n} s={18} /></Pressable>
+  );
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{b('remove', -1, '減一張')}<T b s={16} style={{ minWidth: 26, textAlign: 'center' }}>{q}</T>{b('add', 1, '加一張')}</View>;
+}
+
+export const st = StyleSheet.create({
+  btn: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  segs: { flexDirection: 'row', backgroundColor: C.panel2, borderRadius: 10, padding: 3 },
+  seg: { minHeight: 36, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  tag: { borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  panel: { backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.line, padding: 12, gap: 10 },
+  sheet: { backgroundColor: C.panel, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 16, gap: 8, maxHeight: '82%' },
+  input: { backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, borderRadius: 10, minHeight: 46, paddingHorizontal: 12, color: C.text, fontSize: 15 },
+  opt: { flexDirection: 'row', alignItems: 'center', minHeight: 48, borderBottomWidth: 1, borderBottomColor: C.line },
+  qty: { width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' },
+});

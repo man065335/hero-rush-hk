@@ -1,0 +1,73 @@
+import { useState } from 'react';
+import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Image } from 'expo-image';
+import { C } from '../config';
+import { card, langLabel, money, nameOf } from '../store';
+import { ago, closeListing, COND, CONTACT, contactLink, isMine, itemsOf, photoUrls, refreshMarket, reportListing, updatePrice } from '../market';
+import { Btn, CardImg, Field, Hint, open, Rar, Sheet, st, T, Tag } from '../ui';
+import { toast } from '../toast';
+
+export const confirm = (msg, yes, onYes) => (Platform.OS === 'web' ? window.confirm(msg) && onYes()
+  : Alert.alert('', msg, [{ text: '取消', style: 'cancel' }, { text: yes, style: 'destructive', onPress: onYes }]));
+
+// 一個交易帖。focus：喺卡牌詳情入面，只顯示嗰張卡嘅價錢
+export default function Listing({ l, focus, nav }) {
+  const [all, setAll] = useState(false), [edit, setEdit] = useState(null), [busy, setBusy] = useState(false);
+  const its = itemsOf(l);
+  if (!its.length) return null;
+  const sell = l.type === 'sell', multi = its.length > 1, own = isMine(l), link = contactLink(l.contactType, l.contact), photos = photoUrls(l);
+  const one = focus ? its.find((x) => x.c === focus) : multi ? null : its[0];
+  const c = card(its[0].c), total = its.reduce((a, it) => a + (it.p || 0) * it.q, 0);
+  const act = async (fn, msg) => {
+    setBusy(true);
+    try { await fn(); toast(msg); setEdit(null); await refreshMarket(); } catch (e) { toast('操作失敗：' + e.message); } finally { setBusy(false); }
+  };
+  const savePrice = () => {
+    const p = edit.trim() === '' ? null : Number(edit);
+    if (p !== null && !(p >= 1 && p <= 100000)) return toast('價錢要係 1 至 100000');
+    if (p === null && sell) return toast('請填售價');
+    act(() => updatePrice(l, p), '已更新，有效期重新計 30 日');
+  };
+  const line = (it) => {
+    const x = card(it.c);
+    return (
+      <Pressable key={it.c} onPress={() => nav.push('Card', { id: it.c })} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5 }}>
+        <CardImg c={x} lang={l.lang} style={{ width: 34, borderRadius: 3 }} />
+        <T s={13} numberOfLines={1} style={{ flex: 1 }}>{it.q}× {x.number} {nameOf(x)}</T><T s={13} b c={C.gold}>{it.p ? money(it.p) : '可議'}</T>
+      </Pressable>
+    );
+  };
+  return (
+    <View style={[st.panel, { borderLeftWidth: 4, borderLeftColor: sell ? C.accent : '#338ced' }, focus && { backgroundColor: C.panel2 }]}>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {!focus && !multi ? <Pressable onPress={() => nav.push('Card', { id: c.id })} accessibilityRole="button" accessibilityLabel={nameOf(c)}><CardImg c={c} lang={l.lang} style={{ width: 72 }} /></Pressable> : null}
+        <View style={{ flex: 1, gap: 4 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
+            <View style={[st.tag, { backgroundColor: sell ? C.accent : '#2468b0' }]}><T s={11} b c="#fff">{sell ? '出售' : '徵求'}</T></View>
+            {!focus && !multi ? <><Hint>{c.number}</Hint><Rar r={c.rarity} /></> : null}
+            <Tag t={langLabel(l.lang)} />{multi ? <Tag t={`多卡帖（${its.length} 款）`} /> : null}
+          </View>
+          {!focus && !multi ? <T b numberOfLines={1}>{nameOf(c)}</T> : null}
+          {one ? <T s={18} b c={C.gold}>{one.p ? money(one.p) : '價錢可議'} <Hint>× {one.q} 張</Hint></T> : <T s={18} b c={C.gold}>{total ? `合共 ${money(total)}` : '價錢可議'}</T>}
+          <Hint style={{ lineHeight: 18 }}>{[l.condition && COND[l.condition], l.area && `📍${l.area}`, l.nickname || '匿名', ago(l.createdAt)].filter(Boolean).join(' · ')}</Hint>
+          {l.note ? <T s={13}>{l.note}</T> : null}
+        </View>
+      </View>
+      {multi && !focus ? <View>{(all ? its : its.slice(0, 3)).map(line)}{its.length > 3 ? <Btn kind="ghost" t={all ? '收起' : `睇晒 ${its.length} 款`} onPress={() => setAll(!all)} /> : null}</View> : null}
+      {photos.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {photos.map((u, i) => <Pressable key={u} onPress={() => open(u)} accessibilityRole="imagebutton" accessibilityLabel={`賣家相片 ${i + 1}`}><Image source={u} style={{ width: 84, height: 84, borderRadius: 8, backgroundColor: C.panel2 }} contentFit="cover" /></Pressable>)}
+        </ScrollView>
+      ) : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        {link ? <Btn kind="primary" icon="chatbubble-ellipses" t={`聯絡 ${CONTACT[l.contactType]}`} onPress={() => open(link)} /> : <T s={13} selectable>{CONTACT[l.contactType]}：{l.contact}</T>}
+        {own && !multi ? <Btn t="改價" onPress={() => setEdit(l.price == null ? '' : String(l.price))} /> : null}
+        {own ? <Btn t="已成交／落架" busy={busy} onPress={() => confirm('確定將呢個帖標為已成交／落架？', '落架', () => act(() => closeListing(l), '已落架'))} />
+          : <Btn kind="ghost" t="檢舉" busy={busy} onPress={() => confirm('檢舉呢個帖（例如假帖、洗版、不當內容）？', '檢舉', () => act(() => reportListing(l), '多謝檢舉'))} />}
+      </View>
+      <Sheet visible={edit != null} onClose={() => setEdit(null)} title="改價" footer={<Btn kind="primary" t="儲存" busy={busy} onPress={savePrice} />}>
+        <Field label={sell ? '新售價（HK$）' : '新預算（HK$，留空即可議）'} value={edit ?? ''} onChangeText={setEdit} keyboardType="decimal-pad" autoFocus />
+      </Sheet>
+    </View>
+  );
+}

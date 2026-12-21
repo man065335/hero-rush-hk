@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { C } from '../config';
+import { addSell, best, card, cheapestBox, langLabel, loadEffect, money, nameOf, offers, qtyOf, S, setQty, setTitle, shopName, toggleWatch, useS, watchDrop, wKey } from '../store';
+import { itemsOf } from '../market';
+import { Btn, CardImg, Empty, Hint, open, Qty, Rar, st, T, Tag } from '../ui';
+import { toast } from '../toast';
+import Chart from './Chart';
+import Listing from './Listing';
+
+const verLabel = (v, first) => [v.rarity, v.set !== first.set ? v.set : '', /_p\d+$/.test(v.id) ? '異畫' : /_r\d+$/.test(v.id) ? '再版' : ''].filter(Boolean).join(' ');
+
+// 一行報價（卡牌詳情同盒價共用）
+function Offer({ o, url, tags }) {
+  return (
+    <Pressable onPress={() => open(url)} disabled={!url} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.line }}>
+      <View style={{ flex: 1, gap: 3 }}>
+        <T numberOfLines={1}>{shopName(o.shop)}</T>
+        <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
+          {o.region === 'overseas' ? <Tag t={S.g.shops[o.shop]?.country || '海外'} c="#6fb1ff" /> : null}{tags}
+          <T s={11} c={o.inStock ? C.ok : C.muted}>{o.inStock ? '有貨' : '缺貨'}</T>
+        </View>
+      </View>
+      <View style={{ alignItems: 'flex-end' }}>
+        <T s={16} b c={C.gold}>{o.region === 'overseas' ? '≈' : ''}{money(o.price)}</T>
+        {o.cur && o.cur !== 'HKD' ? <Hint s={11}>{o.cur} {o.orig}</Hint> : null}
+      </View>
+      <T c={C.muted}>{url ? '›' : ' '}</T>
+    </Pressable>
+  );
+}
+
+export default function Card({ route, navigation }) {
+  useS();
+  const ins = useSafeAreaInsets();
+  const { id } = route.params;
+  const c = card(id);
+  const [fx, setFx] = useState('');
+  useEffect(() => {
+    let live = true;
+    setFx('');
+    if (c) loadEffect(c).then((t) => live && setFx(t || ''));
+    return () => { live = false; };
+  }, [id, S.lang, !!c]);
+  if (!c) return <View style={{ flex: 1, backgroundColor: C.bg }}><Empty busy={S.loading} t={S.loading ? '載入緊…' : S.error || '搵唔到呢張卡'} /></View>;
+  const b = best(id), all = offers(id, false, true), vers = S.g.cards.filter((v) => v.number === c.number);
+  const watched = S.watch[wKey(id)], drop = watchDrop(id);
+  const price = (l) => itemsOf(l).find((x) => x.c === id)?.p;
+  // 出售由平至貴，之後先到徵求（由高至低）
+  const has = S.g.listings.filter((l) => itemsOf(l).some((it) => it.c === id));
+  const ls = [...has.filter((l) => l.type === 'sell').sort((x, y) => (price(x) ?? 1e9) - (price(y) ?? 1e9)), ...has.filter((l) => l.type === 'want').sort((x, y) => (price(y) ?? -1) - (price(x) ?? -1))];
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScrollView contentContainerStyle={{ padding: 14, gap: 18, paddingBottom: 30 }}>
+        <View style={{ flexDirection: 'row', gap: 14 }}>
+          <CardImg c={c} small={false} style={{ width: 132, borderRadius: 8 }} />
+          <View style={{ flex: 1, gap: 6 }}>
+            <T s={19} b accessibilityRole="header">{nameOf(c)}</T>
+            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} /></View>
+            <Hint>{[c.setNameZh || c.setName || c.set, S.lang === 'en' ? c.nameZh : c.nameEn].filter((x) => x && x !== nameOf(c)).join(' · ')}</Hint>
+            <T s={27} b c={C.gold}>{money(b?.price)}</T>
+            <Hint>{b ? `最平：${shopName(b.shop)}${b.inStock ? '' : '（缺貨）'}` : `暫無${langLabel(S.lang)}公開報價`}</Hint>
+            {c.unofficial ? <Hint c={C.gold}>官方卡表未收錄此版本，圖片暫用普通版</Hint> : null}
+          </View>
+        </View>
+        {fx ? <View style={st.panel}><T style={{ lineHeight: 22 }} selectable>{fx}</T></View> : null}
+        {vers.length > 1 ? (
+          <View style={{ gap: 8 }}>
+            <T s={16} b>全部 {vers.length} 個版本</T>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>
+              {vers.map((v) => (
+                <Pressable key={v.id} onPress={() => navigation.setParams({ id: v.id })} accessibilityRole="button" accessibilityLabel={verLabel(v, vers[0])} accessibilityState={{ selected: v.id === id }} style={{ width: 92, borderRadius: 9, borderWidth: 1, borderColor: v.id === id ? C.gold : C.line, backgroundColor: C.panel, padding: 5, alignItems: 'center', gap: 3 }}>
+                  <CardImg c={v} style={{ width: 80 }} />
+                  <T s={11} c={C.muted} numberOfLines={1}>{verLabel(v, vers[0])}</T><T s={13} b c={C.gold}>{money(best(v.id)?.price)}</T>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
+        <Chart id={id} />
+        <View style={st.panel}>
+          <T s={16} b>玩家放售{ls.length ? <Hint>（{ls.length} 個帖）</Hint> : null}</T>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Btn t="出售" kind="primary" style={{ flex: 1 }} onPress={() => navigation.navigate('Post', { card: id, type: 'sell' })} />
+            <Btn t="＋放售清單" style={{ flex: 1.4 }} onPress={() => toast(`已加入放售清單（${addSell(id)} 款）`)} />
+            <Btn t="徵求" style={{ flex: 1 }} onPress={() => navigation.navigate('Post', { card: id, type: 'want' })} />
+          </View>
+          {ls.map((l) => <Listing key={l.id} l={l} focus={id} nav={navigation} />)}
+          {ls.length ? null : <Hint style={{ lineHeight: 19 }}>暫時未有玩家放售呢張卡。有卡想賣？撳「出售」做第一個！</Hint>}
+        </View>
+        <View style={{ gap: 2 }}>
+          <T s={16} b style={{ marginBottom: 4 }}>各卡店報價</T>
+          {all.map((o, i) => <Offer key={i} o={o} url={o.url} tags={o.kind === 'listing' ? <Tag t={`玩家 ${o.seller || '匿名'}`} /> : null} />)}
+          {all.length ? null : <Hint>暫無{langLabel(S.lang)}公開報價</Hint>}
+          <Hint style={{ marginTop: 8, lineHeight: 18 }}>價格只供參考，交易前請向賣家確認。海外價以當日匯率換算港幣，未計運費及關稅。</Hint>
+        </View>
+      </ScrollView>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, paddingHorizontal: 14, paddingBottom: ins.bottom + 10, backgroundColor: C.bar, borderTopWidth: 1, borderColor: C.line }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Qty q={qtyOf(id)} onChange={(q) => setQty(id, q)} /><Hint>張在牌組</Hint></View>
+        <Btn icon={watched ? 'star' : 'star-outline'} t={drop ? `平咗 ${money(drop.was - drop.now)}` : watched ? '已關注' : '關注'} onPress={() => toast(toggleWatch(id) ? '已關注，減價會喺列表標示' : '已取消關注')} />
+      </View>
+    </View>
+  );
+}
+
+// 原盒／預組／單包價
+export function Box({ route }) {
+  useS();
+  const { set } = route.params, s = S.g?.sealed.sets[set];
+  if (!s) return <View style={{ flex: 1, backgroundColor: C.bg }}><Empty t="暫時未有資料" /></View>;
+  const b = cheapestBox(s);
+  const part = (title, list) => (list?.length ? (
+    <View><T s={16} b style={{ marginBottom: 4 }}>{title}</T>{list.map((o, i) => <Offer key={i} o={o} url={(S.g.sealed.shops?.[o.shop] || S.g.shops[o.shop])?.url} tags={o.lang ? <Tag t={langLabel(o.lang)} /> : null} />)}</View>
+  ) : null);
+  return (
+    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 40 }}>
+      <View style={{ flexDirection: 'row', gap: 14 }}>
+        {s.img ? <Image source={s.img} style={{ width: 120, height: 130, borderRadius: 8, backgroundColor: '#fff' }} contentFit="contain" /> : null}
+        <View style={{ flex: 1, gap: 5 }}>
+          <T s={20} b>{set}</T><T c={C.muted}>{setTitle(set)}</T><T s={24} b c={C.gold}>{money(b.price)}</T>
+          {s.packsPerBox ? <Hint style={{ lineHeight: 18 }}>每盒 {s.packsPerBox} 包，每包約 {money(b.price / s.packsPerBox)}</Hint> : null}
+        </View>
+      </View>
+      {part('原盒', s.box)}{part('預組（一副）', s.deck)}{part('單包', s.pack)}
+      <Hint>海外價已換算，未計運費。</Hint>
+    </ScrollView>
+  );
+}

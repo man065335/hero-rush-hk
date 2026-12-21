@@ -1,0 +1,107 @@
+name: Build native app
+# mobile/ 有改動先編譯。APK 喺呢次執行嘅 Artifacts 下載。
+on:
+  push:
+    branches: [staging]
+    paths: ['mobile/**', '.github/workflows/build-mobile.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: mobile
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-native-${{ hashFiles('mobile/package-lock.json') }}
+          restore-keys: gradle-native-
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild -p android --no-install
+      - name: Build APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_TEST_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_TEST_KEYSTORE_PASSWORD }}
+          KEYSTORE_FILE: ${{ runner.temp }}/key.p12
+        run: |
+          export JAVA_HOME=$JAVA_HOME_17_X64
+          echo "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_FILE"
+          # Maven Central 會對 GitHub 共用機限流（429），所以先用 Google 官方鏡像，失敗再試
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          allprojects { buildscript { repositories { maven { url = mirror } } }; repositories { maven { url = mirror } } }
+          EOF
+          cd android
+          for i in 1 2 3; do
+            ./gradlew --no-daemon --console=plain :app:assembleRelease \
+              -Pandroid.injected.signing.store.file="$KEYSTORE_FILE" -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias=cardprice -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/build.log" 2>&1 && break
+            tail -60 "$RUNNER_TEMP/build.log"
+            [ $i = 3 ] && exit 1
+            grep -qE "429|Could not (GET|resolve|download)" "$RUNNER_TEMP/build.log" || exit 1
+            sleep 30
+          done
+          tail -5 "$RUNNER_TEMP/build.log"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/emulator.apk"
+          # 俾手機用嘅版本：拎走模擬器先用到嘅 x86_64 部分（細好多），再重新簽名
+          cd "$GITHUB_WORKSPACE"
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          cp emulator.apk tmp.apk
+          zip -qd tmp.apk 'lib/x86_64/*'
+          $BT/zipalign -f -P 16 4 tmp.apk cardprice-native-test.apk
+          $BT/apksigner sign --ks "$KEYSTORE_FILE" --ks-key-alias cardprice --ks-pass env:KEYSTORE_PASSWORD cardprice-native-test.apk
+      - name: Check APK
+        working-directory: .
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          for f in emulator.apk cardprice-native-test.apk; do
+            ls -la $f
+            $BT/apksigner verify --print-certs $f | grep SHA-256
+          done
+          $BT/zipalign -c -P 16 4 cardprice-native-test.apk
+          $BT/aapt2 dump badging cardprice-native-test.apk | grep -E "^package|sdkVersion|targetSdk|application-label:|launchable|uses-permission|native-code"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cardprice-native-test-apk
+          path: cardprice-native-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulator-apk
+          path: emulator.apk
+          retention-days: 3
+  # 喺 Android 模擬器安裝，逐頁撳同影相
+  emulator:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: mobile
+      - uses: actions/download-artifact@v5
+        with:
+          name: emulator-apk
+      - name: Start the emulator
+        run: bash mobile/test/emulator.sh
+      - name: Walk through the app
+        run: python3 mobile/test/walk.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-screenshots
+          path: shots/

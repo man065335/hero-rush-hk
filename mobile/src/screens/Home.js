@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { C, GAMES } from '../config';
+import { getJson } from '../files';
+import { abs, money, switchGame, useS } from '../store';
+import { latestSells } from '../market';
+import { Empty, Hint, Logo, Rar, Seg, T, Tag } from '../ui';
+
+const pct = (x) => (x.price - x.prev) / x.prev;
+const two = (n) => String(n).padStart(2, '0');
+
+// 玩家最新放售：要卡名同卡圖，所以要載入嗰款遊戲嘅卡表
+async function sellItems() {
+  const items = [];
+  for (const l of await latestSells()) {
+    for (const it of l.items?.length ? l.items : [{ c: l.card, q: l.qty, p: l.price }]) if (it.p) items.push({ game: l.game, id: it.c, lang: l.lang, price: Number(it.p) });
+  }
+  const maps = {};
+  for (const g of new Set(items.map((x) => x.game))) if (GAMES[g]) maps[g] = new Map((await getJson(GAMES[g].data + 'cards.json')).map((c) => [c.id, c]));
+  return items.filter((x) => maps[x.game]?.has(x.id)).map((x) => {
+    const c = maps[x.game].get(x.id);
+    return { ...x, number: c.number, rarity: c.rarity, nameZh: c.nameZh, nameEn: c.nameEn, img: (x.lang === 'zh' && c.imageUrlZh) || c.imageUrl };
+  });
+}
+
+function hotList(home, sells, kind, game) {
+  if (kind === 'mk') return (sells || []).filter((x) => !game || x.game === game).slice(0, 24);
+  if (!home) return [];
+  const sort = kind === 'up' ? (a, b) => pct(b) - pct(a) : (a, b) => b.price - a.price;
+  const per = Object.entries(home.games).filter(([g]) => GAMES[g] && (!game || g === game))
+    .map(([g, d]) => d[kind].map((x) => ({ ...x, game: g })).sort(sort).map((x, i) => ({ ...x, rank: i + 1 })));
+  // 「全部」：每款遊戲輪流揀，唔會俾價錢高嘅遊戲霸晒
+  const list = [];
+  for (let i = 0; list.length < 12 && per.some((p) => p[i]); i++) per.forEach((p) => p[i] && list.push(p[i]));
+  return list;
+}
+
+export default function Home({ navigation }) {
+  useS();
+  const ins = useSafeAreaInsets();
+  const [home, setHome] = useState(null), [err, setErr] = useState(false), [sells, setSells] = useState(null), [busy, setBusy] = useState(false);
+  const [kind, setKind] = useState('top'), [game, setGame] = useState('');
+  const load = () => getJson('/data/home.json', setHome).then((d) => { setHome(d); setErr(false); }).catch(() => setErr(true));
+  useEffect(() => { load(); }, []);
+  useEffect(() => { if (kind === 'mk' && !sells) sellItems().then(setSells).catch(() => setSells([])); }, [kind, sells]);
+  const go = (g, x) => { switchGame(g); if (x) navigation.navigate('Card', { id: x.id }); else navigation.navigate('Market'); };
+  const list = hotList(home, sells, kind, game);
+  const upd = home && new Date(home.updatedAt);
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 24 }}
+      refreshControl={<RefreshControl refreshing={busy} tintColor={C.gold} onRefresh={async () => { setBusy(true); setSells(null); await load(); setBusy(false); }} />}>
+      <View style={{ backgroundColor: '#9f1016', paddingTop: ins.top + 14, paddingBottom: 14, paddingHorizontal: 16, borderBottomWidth: 2, borderColor: C.gold }}>
+        <T s={21} b c="#fff" accessibilityRole="header">卡牌格價</T>
+        <T s={12} c="#ffdcdc">香港卡舖單卡價 · 價格走勢 · 玩家交易區</T>
+      </View>
+      <T s={17} b style={{ margin: 16, marginBottom: 10 }}>揀卡牌遊戲</T>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
+        {Object.entries(GAMES).map(([id, g]) => {
+          const d = home?.games[id];
+          return (
+            <Pressable key={id} onPress={() => go(id)} accessibilityRole="button" accessibilityLabel={g.title} style={{ width: 212, backgroundColor: C.panel, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 12, gap: 9 }}>
+              <Image source={abs(d?.top[0]?.img)} style={{ height: 130, borderRadius: 8, backgroundColor: C.panel2 }} contentFit="cover" contentPosition="top" cachePolicy="disk" />
+              <Logo g={g} s={12} /><Hint>{d ? `${d.cards} 張卡 · ${d.priced} 張有價` : g.zh}</Hint>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      <View style={{ margin: 16, marginTop: 22, gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+          <T s={17} b>熱門單卡</T>
+          {upd ? <Hint>更新於 {upd.getDate()}/{upd.getMonth() + 1} {two(upd.getHours())}:{two(upd.getMinutes())}</Hint> : null}
+        </View>
+        <Seg value={kind} onChange={setKind} opts={[['top', '最高價'], ['up', '升幅最大'], ['mk', '玩家放售']]} />
+        <Seg value={game} onChange={setGame} opts={[['', '全部'], ...Object.entries(GAMES).map(([k, g]) => [k, g.short])]} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>
+          {list.map((x, i) => (
+            <Pressable key={x.game + x.id + x.lang + i} onPress={() => go(x.game, x)} accessibilityRole="button" accessibilityLabel={`${x.number} ${x.nameZh || x.nameEn}`} style={{ width: '48.5%', backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
+              <Image source={abs(x.img)?.replace('/w/640/', '/w/320/')} style={{ aspectRatio: 5 / 7, backgroundColor: C.panel2 }} contentFit="cover" cachePolicy="disk" />
+              {x.rank ? <View style={{ position: 'absolute', top: 7, left: 7, backgroundColor: '#000c', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 }}><T s={11} b c={C.gold}>#{x.rank}</T></View> : null}
+              <View style={{ padding: 9, gap: 3 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}><Hint>{x.number}</Hint><Rar r={x.rarity} /><Tag t={GAMES[x.game].langs[x.lang] || x.lang} /></View>
+                <T s={13} b numberOfLines={1}>{x.nameZh || x.nameEn}</T>
+                {x.prev ? <T s={12} c={C.up}>▲ {Math.round(pct(x) * 100)}%（之前 {money(x.prev)}）</T> : null}
+                <T s={16} b c={C.gold}>{money(x.price)}</T>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+        {list.length ? null : err && !home ? <Empty t="載入唔到資料，請檢查網絡" retry={load} />
+          : <Empty busy={kind === 'mk' ? !sells : !home} t={(kind === 'mk' ? !sells : !home) ? '載入緊…' : kind === 'mk' ? '暫時未有玩家放售。' : '價格記錄未夠日子，過幾日就會見到升幅最大嘅卡。'} />}
+      </View>
+    </ScrollView>
+  );
+}
