@@ -18,7 +18,7 @@ import Home from './src/screens/Home';
 import Market from './src/screens/Market';
 import Trade from './src/screens/Trade';
 import Deck from './src/screens/Deck';
-import Me, { Login, Watch } from './src/screens/Me';
+import Me, { Login, Seen, Watch } from './src/screens/Me';
 import Card, { Box } from './src/screens/Card';
 import Post from './src/screens/Post';
 import Checkout from './src/screens/Checkout';
@@ -65,10 +65,11 @@ export default function App() {
           <Stack.Screen name="Post" component={Post} options={{ title: '放帖' }} />
           <Stack.Screen name="Checkout" component={Checkout} options={({ route }) => ({ title: route.params?.mode === 'sell' ? '放售' : '結算' })} />
           <Stack.Screen name="Login" component={Login} options={{ title: '登入／註冊' }} />
-          <Stack.Screen name="Chats" component={Chats} options={{ title: '訊息' }} />
+          <Stack.Screen name="Chats" component={Chats} options={{ title: '信箱' }} />
           <Stack.Screen name="Chat" component={Chat} options={{ title: '訊息' }} />
           <Stack.Screen name="Settings" component={Settings} options={{ title: '設定' }} />
-          <Stack.Screen name="Watch" component={Watch} options={{ title: '我關注嘅卡' }} />
+          <Stack.Screen name="Watch" component={Watch} options={{ title: '收藏' }} />
+          <Stack.Screen name="Seen" component={Seen} options={{ title: '瀏覽紀錄' }} />
         </Stack.Navigator>
       </NavigationContainer>
       <Toast />

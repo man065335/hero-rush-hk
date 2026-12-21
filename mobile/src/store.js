@@ -23,12 +23,16 @@ const K = (k) => `${S.gameId}:${k}`;
 
 export const game = () => GAMES[S.gameId];
 export const langLabel = (l) => game().langs[l] || l;
-export const abs = (u) => (/^\/img\/(one-piece|gundam)\//.test(u || '') ? IMG_BASE + u.slice(4) : u && u.startsWith('/') ? SITE + u : u);
-// 列表用細圖慳流量：Hero Rush 圖床可以指定闊度
-export const imgOf = (c, small, lang = S.lang) => {
-  const u = abs(lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl) || '';
-  return small ? u.replace('/w/640/', '/w/320/') : u;
+export const abs = (u) => (u && u.startsWith('/') ? SITE + u : u);
+// 圖喺 R2 嘅網址：同網站 js/config.js、scripts/build-image-list.mjs 嘅檔名一定要一樣
+export const r2 = (u) => {
+  if (!u) return u;
+  if (/^\/img\/(one-piece|gundam)\//.test(u)) return IMG_BASE + u.slice(4);
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < u.length; i++) { const c = u.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  return `${IMG_BASE}/x/${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
 };
+export const imgOf = (c, lang = S.lang) => (lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl);
 export const nameOf = (c) => (S.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id;
 export const card = (id) => S.g?.byId.get(id);
 
@@ -153,7 +157,18 @@ export function sealedSets() {
 }
 export const setTitle = (id) => S.g.sets.find(([s]) => s === id)?.[1] || '';
 
-// ---------- 關注 ----------
+// ---------- 瀏覽紀錄同收藏（三隻遊戲一齊；只存喺手機）----------
+export const seen = () => read('seen', []);
+export function markSeen(c) { save('seen', [{ g: S.gameId, c, l: S.lang, t: Date.now() }, ...seen().filter((r) => !(r.g === S.gameId && r.c === c && r.l === S.lang))].slice(0, 100)); emit(); }
+export function clearSeen() { save('seen', []); emit(); }
+const watchOf = (g) => (g === S.gameId ? S.watch : read(`${g}:watch`, {}));
+export const favs = () => Object.keys(GAMES).flatMap((g) => Object.entries(watchOf(g)).map(([k, w]) => { const [c, l] = k.split('|'); return { g, c, l, t: w.t || 0 }; })).sort((a, b) => b.t - a.t);
+export function unfav({ g, c, l }) {
+  const w = { ...watchOf(g) };
+  delete w[`${c}|${l}`];
+  if (g === S.gameId) S.watch = w;
+  save(`${g}:watch`, w); emit();
+}
 export const wKey = (id) => `${id}|${S.lang}`;
 export function toggleWatch(id) {
   const k = wKey(id), w = { ...S.watch };

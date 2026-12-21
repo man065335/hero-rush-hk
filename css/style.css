@@ -473,7 +473,7 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .meInfo { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 10px; }
 .meInfo dt { color: var(--muted); }
 .meInfo dd { margin: 0; overflow-wrap: anywhere; }
-#chatDlg { max-width: 460px; overflow: hidden; }
+#chatDlg, #mineDlg { max-width: 460px; overflow: hidden; }
 .chatBox { position: relative; padding: 14px; }
 .chatBox > .close { top: 10px; right: 10px; z-index: 1; }
 .chatBox h3 { margin: 0 0 8px; }
@@ -487,6 +487,18 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .chatHead { display: flex; align-items: center; gap: 8px; padding: 0 44px 10px 0; border-bottom: 1px solid var(--line); }
 .chatHead b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
 #chatMsgs { height: 50vh; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; padding: 10px 2px; }
+#mineTitle { flex: 1; margin: 0; }
+#mineList { list-style: none; margin: 0; padding: 0; height: 60vh; overflow: auto; overscroll-behavior: contain; }
+#mineList li:not(.empty) { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+#mineList [data-mine] { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 2px; background: none; border: 0; border-radius: 0; text-align: left; }
+#mineList [data-mine]:hover { background: var(--hover); }
+#mineList [data-unfav] { flex: none; min-width: 44px; min-height: 44px; color: var(--price); font-size: 18px; }
+#mineList img, #mineList .noImg { flex: none; width: 46px; aspect-ratio: 5 / 7; border-radius: 5px; object-fit: cover; background: var(--panel2); }
+#mineList .n { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#mineList .n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mineList small { color: var(--muted); }
+#mineList .r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+#mineList .r b { color: var(--price); }
 .msg { align-self: flex-start; max-width: 82%; }
 .msg p { margin: 0; padding: 8px 11px; border-radius: 12px 12px 12px 3px; background: var(--panel2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg small { color: var(--muted); font-size: 11px; }

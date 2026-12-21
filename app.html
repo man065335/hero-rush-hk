@@ -44,7 +44,7 @@
   </nav>
   <div class="gameMenu" id="gameMenu" hidden></div>
   <button id="authBtn" class="authBtn" type="button" hidden>登入</button>
-  <button id="msgBtn" class="uiLang" type="button" hidden>訊息<span class="badge" id="msgN" data-noi18n></span></button>
+  <button id="msgBtn" class="uiLang" type="button" hidden>信箱<span class="badge" id="msgN" data-noi18n></span></button>
   <button id="setBtn" class="uiLang" type="button">設定</button>
   <button id="uiLang" class="uiLang" type="button">EN</button>
   <div class="edition" role="group" aria-label="版本">
@@ -75,7 +75,7 @@
       </select>
       <label class="chk"><input id="fPriced" type="checkbox"> 只顯示有報價</label>
       <label class="chk"><input id="fStock" type="checkbox"> 只計有貨</label>
-      <label class="chk"><input id="fWatch" type="checkbox"> 只顯示關注</label>
+      <label class="chk"><input id="fWatch" type="checkbox"> 只顯示收藏</label>
       <label class="chk" title="海外價已換算港幣，未計運費"><input id="fOverseas" type="checkbox"> 計埋海外報價</label>
       <label class="chk">顯示貨幣 <select id="fCur"></select></label>
       <span class="hint" id="curNote" hidden>（約數；輸入價錢仍以港幣計）</span>
@@ -223,14 +223,25 @@
   <!-- ========== 我的（只喺 App 版面出現） ========== -->
   <section id="view-me" class="view">
     <button type="button" class="meCard" id="meAuth" hidden><span class="av" id="meAv" data-noi18n>?</span><span><b id="meName" data-noi18n></b><small id="meSub"></small></span></button>
-    <div class="meList">
-      <button type="button" id="meWatch">我關注嘅卡</button>
-      <button type="button" data-me-trade="mine">我的帖子</button>
-      <button type="button" data-me-trade="list">購物車</button>
-      <button type="button" id="meMsg"><span>訊息</span><span class="badge" id="meMsgN" data-noi18n></span></button>
-      <button type="button" id="meSet">設定</button>
-      <button type="button" id="meLang">English / 中文</button>
+    <div class="meQuad">
+      <button type="button" id="meSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4M3.5 4v4.4h4.4M12 7.5V12l3 2"/></svg><span>瀏覽紀錄</span></button>
+      <button type="button" id="meDeck"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="16" rx="2"/><path d="M5 7l-1.6.6a1.5 1.5 0 0 0-.8 2L7 20.5"/></svg><span>我的牌組</span></button>
+      <button type="button" id="meFav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg><span>收藏</span><i id="meFavN" data-noi18n></i></button>
+      <button type="button" id="meMsg"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><span>信箱</span><span class="badge" id="meMsgN" data-noi18n></span></button>
     </div>
+    <section class="mePanel"><h2>收卡</h2><div class="meGrid">
+      <button type="button" data-me-trade="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.500l2 11h10.500l2-8H6.3"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg><span>購物車</span></button>
+      <button type="button" data-me-trade="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg><span>搵卡買</span></button>
+      <button type="button" data-me-post="want"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.8-8-10.500A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.500M18 14v6M15 17h6"/></svg><span>徵求卡</span></button>
+    </div></section>
+    <section class="mePanel"><h2>放卡</h2><div class="meGrid">
+      <button type="button" data-me-post="sell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.500V4h8.500l8.5 8.5-8 8z"/><circle cx="8" cy="8.5" r="1.3"/></svg><span>放售</span></button>
+      <button type="button" data-me-trade="mine"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>我的帖子</span></button>
+    </div></section>
+    <section class="mePanel"><div class="meGrid">
+      <button type="button" id="meSet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.1 2.100M16.3 16.300l2.1 2.100M5.6 18.400l2.1-2.100M16.3 7.700l2.1-2.1"/></svg><span>設定</span></button>
+      <button type="button" id="meLang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>English / 中文</span></button>
+    </div></section>
     <h2 class="meH">切換遊戲</h2>
     <div class="meList" id="meGames"></div>
     <p class="hint" id="meUpdated"></p>
@@ -254,7 +265,7 @@
         <span id="dlgQty">0</span>
         <button id="dlgPlus">＋</button>
         <span class="hint">張在牌組中</span>
-        <button type="button" id="dlgWatch" class="watchBtn">☆ 關注此卡</button>
+        <button type="button" id="dlgWatch" class="watchBtn">☆ 收藏此卡</button>
         <span class="hint" id="dlgWatchInfo"></span>
       </div>
       <div id="dlgHist" class="hist"></div>
@@ -346,10 +357,18 @@
   </div>
 </dialog>
 
+<dialog id="mineDlg">
+  <div class="chatBox">
+    <button class="close" id="mineClose" type="button" aria-label="關閉">×</button>
+    <div class="chatHead"><h3 id="mineTitle"></h3><button type="button" class="ghost" id="mineClear">清除</button></div>
+    <ul id="mineList"></ul>
+  </div>
+</dialog>
+
 <dialog id="chatDlg">
   <div class="chatBox">
     <button class="close" id="chatClose" type="button" aria-label="關閉">×</button>
-    <div id="chatListView"><h3>訊息</h3><ul id="chatList"></ul></div>
+    <div id="chatListView"><h3>信箱</h3><ul id="chatList"></ul></div>
     <div id="chatView" hidden>
       <div class="chatHead"><button type="button" id="chatBack" aria-label="返回">‹</button><b id="chatName" data-noi18n></b>
         <span id="chatMenu"><button type="button" class="ghost" id="chatBlock">封鎖</button><button type="button" class="ghost" id="chatReport">檢舉</button></span></div>
@@ -484,6 +503,7 @@
 <script src="/js/chat.js"></script>
 <script src="/js/settings.js"></script>
 <script src="/js/market.js"></script>
+<script src="/js/mine.js"></script>
 <script src="/js/mobile.js"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
 </body>

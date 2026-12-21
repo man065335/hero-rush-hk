@@ -6,9 +6,9 @@ import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, GAMES } from '../config';
 import { getJson } from '../files';
-import { abs, money, switchGame, useS } from '../store';
+import { money, switchGame, useS } from '../store';
 import { latestSells } from '../market';
-import { Empty, Hint, Rar, Seg, T, Tag } from '../ui';
+import { Empty, Hint, Pic, Rar, Seg, T, Tag } from '../ui';
 
 // 官方 Logo（來自各遊戲官網），隨 App 打包
 const LOGO = { 'hero-rush': require('../../assets/games/hero-rush.webp'), 'one-piece': require('../../assets/games/one-piece.webp'), gundam: require('../../assets/games/gundam.webp') };
@@ -84,7 +84,7 @@ export default function Home({ navigation }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>
           {list.map((x, i) => (
             <Pressable key={x.game + x.id + x.lang + i} onPress={() => go(x.game, x)} accessibilityRole="button" accessibilityLabel={`${x.number} ${x.nameZh || x.nameEn}`} style={{ width: '48.5%', backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
-              <Image source={abs(x.img)?.replace('/w/640/', '/w/320/')} style={{ aspectRatio: 5 / 7, backgroundColor: C.panel2 }} contentFit="cover" cachePolicy="disk" />
+              <Pic u={x.img} style={{ aspectRatio: 5 / 7, backgroundColor: C.panel2 }} contentFit="cover" />
               {x.rank ? <View style={{ position: 'absolute', top: 7, left: 7, backgroundColor: '#000c', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 }}><T s={11} b c={C.gold}>#{x.rank}</T></View> : null}
               <View style={{ padding: 9, gap: 3 }}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}><Hint>{x.number}</Hint><Rar r={x.rarity} /><Tag t={GAMES[x.game].langs[x.lang] || x.lang} /></View>

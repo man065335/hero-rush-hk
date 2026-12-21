@@ -19,5 +19,21 @@ if (/^(?!herorushcardprice-hk\.pages\.dev$).+\.herorushcardprice-hk\.pages\.dev$
   });
 }
 
-// One Piece、高達卡圖：/img/<遊戲>/<卡>.webp → R2。其他圖（Logo、Hero Rush 官方圖床）照舊
-window.HR_IMG = (u) => (window.HR_CONFIG.imgBase && /^\/img\/(one-piece|gundam)\//.test(u || '') ? window.HR_CONFIG.imgBase + u.slice(4) : u);
+// 全部卡圖、原盒、散包圖都由 R2 攞（imgBase 留空就用原本網址）。
+// 檔名：/img/<遊戲>/<卡>.webp 照用，外面嘅圖用網址計出嚟。同 scripts/build-image-list.mjs、mobile/src/store.js 一定要一樣
+window.HR_IMG = (u) => {
+  if (!window.HR_CONFIG.imgBase || !u) return u;
+  let key;
+  if (/^\/img\/(one-piece|gundam)\//.test(u)) key = u.slice(5);
+  else {
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < u.length; i++) { const c = u.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    key = 'x/' + (a >>> 0).toString(36) + (b >>> 0).toString(36);
+  }
+  const r = `${window.HR_CONFIG.imgBase}/${key}`;
+  HR_IMG.from.set(r, u);
+  return r;
+};
+// 新卡嘅圖未上到 R2（最遲一日內會有）：先用原本網址
+HR_IMG.from = new Map();
+document.addEventListener('error', (e) => { const o = e.target.tagName === 'IMG' && HR_IMG.from.get(e.target.src); if (o) e.target.src = o; }, true);

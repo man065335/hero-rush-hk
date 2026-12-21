@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, THEMES } from './config';
 import { toast } from './toast';
-import { change, imgOf, money, range, S, shopName, watchDrop, wKey } from './store';
+import { abs, change, imgOf, money, r2, range, S, shopName, watchDrop, wKey } from './store';
 
 export const NO_OUTLINE = Platform.OS === 'web' ? { outlineStyle: 'none' } : null;
 export const open = (u) => u && Linking.openURL(u).catch(() => toast('開唔到連結'));
@@ -51,8 +51,14 @@ export function Rar({ r }) {
   return <View style={[st.tag, { backgroundColor: RAR[k] || '#444b5e' }]}><T s={10} b c={['UR', 'HR', 'TR', 'LR'].includes(k) ? '#000' : '#fff'}>{r}</T></View>;
 }
 export const Tag = ({ t, c }) => <View style={[st.tag, { borderWidth: 1, borderColor: c || C.line }]}><T s={10} c={c || C.muted}>{t}</T></View>;
-export const CardImg = ({ c, small = true, lang, style }) => (
-  <Image source={imgOf(c, small, lang)} style={[{ aspectRatio: 5 / 7, borderRadius: 6, backgroundColor: C.panel2 }, style]} contentFit="cover" recyclingKey={c.id} transition={120} cachePolicy="disk" accessibilityLabel={c.nameZh || c.nameEn} />
+// 先用 R2 嘅圖；未有（新卡，最遲一日內會補上）就用原本網址
+const bad = new Set();
+export function Pic({ u, ...p }) {
+  const [, again] = useState(0);
+  return <Image source={bad.has(u) ? abs(u) : r2(u)} onError={() => { if (u && !bad.has(u)) { bad.add(u); again((n) => n + 1); } }} cachePolicy="disk" {...p} />;
+}
+export const CardImg = ({ c, lang, style }) => (
+  <Pic u={imgOf(c, lang)} style={[{ aspectRatio: 5 / 7, borderRadius: 6, backgroundColor: C.panel2 }, style]} contentFit="cover" recyclingKey={c.id} transition={120} accessibilityLabel={c.nameZh || c.nameEn} />
 );
 export function Chg({ id }) {
   const p = change(id);

@@ -24,7 +24,7 @@ appId: hk.cardprice.native.test
     text: "GD.*"
     index: 0
 - extendedWaitUntil:
-    visible: ".*關注.*"
+    visible: "收藏"
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 4000

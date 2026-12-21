@@ -38,6 +38,8 @@
     switchView(want === 'me' && !mq.matches ? 'market' : want);
   }
 
+  // 「我的」頁只係手機版有：拉闊視窗就返去比價
+  mq.addEventListener('change', () => { if (!mq.matches && q('#view-me').classList.contains('active')) switchView('market'); });
   // 牌組張數、登入名：跟住原本嗰兩個元件更新
   const follow = (el, fn) => { fn(); new MutationObserver(fn).observe(el, { childList: true, characterData: true, subtree: true, attributes: true }); };
   follow(q('#deckCountBadge'), () => { const n = q('#deckCountBadge').textContent.trim(); nav.querySelector('[data-view=deck] .n').textContent = n === '0' ? '' : n; });
@@ -56,7 +58,8 @@
   q('#meMsg').addEventListener('click', () => q('#msgBtn').click());
   q('#meSet').addEventListener('click', () => q('#setBtn').click());
   q('#meLang').addEventListener('click', () => q('#uiLang').click());
-  q('#meWatch').addEventListener('click', () => { q('#fWatch').checked = true; q('#fWatch').dispatchEvent(new Event('change')); switchView('market'); });
+  q('#meDeck').addEventListener('click', () => switchView('deck'));
+  document.querySelectorAll('[data-me-post]').forEach((b) => b.addEventListener('click', () => Market.openPost(null, b.dataset.mePost)));
   document.querySelectorAll('[data-me-trade]').forEach((b) => b.addEventListener('click', () => { switchView('trade'); q(`[data-mk-tab="${b.dataset.meTrade}"]`).click(); }));
   addEventListener('DOMContentLoaded', () => { q('#meGames').innerHTML = [...document.querySelectorAll('#gameMenu .gmItem')].map((a) => a.outerHTML).join(''); });
 

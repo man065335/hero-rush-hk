@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../config';
-import { best, card, cheapestBox, langLabel, loadEffect, money, nameOf, offers, qtyOf, S, setQty, setTitle, shopName, toggleWatch, useS, watchDrop, wKey } from '../store';
+import { best, card, cheapestBox, langLabel, loadEffect, markSeen, money, nameOf, offers, qtyOf, S, setQty, setTitle, shopName, toggleWatch, useS, watchDrop, wKey } from '../store';
 import { itemsOf } from '../market';
 import { addCart } from '../cart';
-import { Btn, CardImg, Empty, Hint, open, Qty, Rar, st, T, Tag } from '../ui';
+import { Btn, CardImg, Empty, Hint, open, Pic, Qty, Rar, st, T, Tag } from '../ui';
 import { toast } from '../toast';
 import Chart from './Chart';
 import Listing from './Listing';
@@ -42,7 +41,7 @@ export default function Card({ route, navigation }) {
   useEffect(() => {
     let live = true;
     setFx('');
-    if (c) loadEffect(c).then((t) => live && setFx(t || ''));
+    if (c) { markSeen(id); loadEffect(c).then((t) => live && setFx(t || '')); }
     return () => { live = false; };
   }, [id, S.lang, !!c]);
   if (!c) return <View style={{ flex: 1, backgroundColor: C.bg }}><Empty busy={S.loading} t={S.loading ? '載入緊…' : S.error || '搵唔到呢張卡'} /></View>;
@@ -56,7 +55,7 @@ export default function Card({ route, navigation }) {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={{ padding: 14, gap: 18, paddingBottom: 30 }}>
         <View style={{ flexDirection: 'row', gap: 14 }}>
-          <CardImg c={c} small={false} style={{ width: 132, borderRadius: 8 }} />
+          <CardImg c={c} style={{ width: 132, borderRadius: 8 }} />
           <View style={{ flex: 1, gap: 6 }}>
             <T s={19} b accessibilityRole="header">{nameOf(c)}</T>
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} /></View>
@@ -100,7 +99,7 @@ export default function Card({ route, navigation }) {
       </ScrollView>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, paddingHorizontal: 14, paddingBottom: ins.bottom + 10, backgroundColor: C.bar, borderTopWidth: 1, borderColor: C.line }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Qty q={qtyOf(id)} onChange={(q) => setQty(id, q)} /><Hint>張在牌組</Hint></View>
-        <Btn icon={watched ? 'star' : 'star-outline'} t={drop ? `平咗 ${money(drop.was - drop.now)}` : watched ? '已關注' : '關注'} onPress={() => toast(toggleWatch(id) ? '已關注，減價會喺列表標示' : '已取消關注')} />
+        <Btn icon={watched ? 'star' : 'star-outline'} t={drop ? `平咗 ${money(drop.was - drop.now)}` : watched ? '已收藏' : '收藏'} onPress={() => toast(toggleWatch(id) ? '已收藏，減價會喺列表標示' : '已取消收藏')} />
       </View>
     </View>
   );
@@ -118,7 +117,7 @@ export function Box({ route }) {
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 40 }}>
       <View style={{ flexDirection: 'row', gap: 14 }}>
-        {s.img ? <Image source={s.img} style={{ width: 120, height: 130, borderRadius: 8, backgroundColor: '#fff' }} contentFit="contain" /> : null}
+        {s.img ? <Pic u={s.img} style={{ width: 120, height: 130, borderRadius: 8, backgroundColor: '#fff' }} contentFit="contain" /> : null}
         <View style={{ flex: 1, gap: 5 }}>
           <T s={20} b>{set}</T><T c={C.muted}>{setTitle(set)}</T><T s={24} b c={C.price}>{money(b.price)}</T>
           {s.packsPerBox ? <Hint style={{ lineHeight: 18 }}>每盒 {s.packsPerBox} 包，每包約 {money(b.price / s.packsPerBox)}</Hint> : null}

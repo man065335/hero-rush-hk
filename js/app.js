@@ -73,7 +73,7 @@ function best(id) {
   return inStock[0] || offers(id, false)[0] || null;
 }
 
-// ---------- 關注（只存喺本機瀏覽器）：記低關注時嘅最平價，之後減價會提示 ----------
+// ---------- 收藏（只存喺本機瀏覽器）：記低收藏時嘅最平價，之後減價會提示 ----------
 const wKey = (id) => `${id}|${S.lang}`;
 const loadWatch = () => { try { return JSON.parse(localStorage.getItem(K('watch'))) || {}; } catch { return {}; } };
 S.watch = loadWatch();
@@ -83,10 +83,10 @@ function toggleWatch(id) {
   const k = wKey(id);
   if (S.watch[k]) delete S.watch[k];
   else S.watch[k] = { p: best(id)?.price ?? null, t: Date.now() };
-  saveWatch();
-  toast(S.watch[k] ? T('已關注：{c}。減價會提你', { c: name(S.byId.get(id)) }) : T('已取消關注'));
+  saveWatch(); Mine.count();
+  toast(S.watch[k] ? T('已收藏：{c}。減價會提你', { c: name(S.byId.get(id)) }) : T('已取消收藏'));
 }
-// 關注之後減咗幾多（冇減就 null）
+// 收藏之後減咗幾多（冇減就 null）
 function watchDrop(id) {
   const w = S.watch[wKey(id)], now = best(id)?.price;
   return w && w.p != null && now != null && now < w.p ? { was: w.p, now } : null;
@@ -94,8 +94,8 @@ function watchDrop(id) {
 function watchTag(id) {
   if (!isWatched(id)) return '';
   const d = watchDrop(id);
-  return d ? `<span class="watchTag drop" title="${T('關注時 {p}', { p: money(d.was) })}">★ ▼${Math.round((1 - d.now / d.was) * 100)}%</span>`
-    : `<span class="watchTag" title="${T('已關注')}">★</span>`;
+  return d ? `<span class="watchTag drop" title="${T('收藏時 {p}', { p: money(d.was) })}">★ ▼${Math.round((1 - d.now / d.was) * 100)}%</span>`
+    : `<span class="watchTag" title="${T('已收藏')}">★</span>`;
 }
 
 // ---------- decks ----------
@@ -261,6 +261,7 @@ function setMode(m) {
 function openCard(id) {
   const c = S.byId.get(id);
   S.dlgCard = id;
+  Mine.seen(id);
   $('#dlgImg').src = img(c);
   $('#dlgTitle').textContent = name(c);
   $('#dlgMeta').textContent = [c.number, c.rarity, c.setName || c.set, S.lang === 'zh' ? c.nameEn : c.nameZh].filter(Boolean).join(' · ');
@@ -272,10 +273,10 @@ function openCard(id) {
   else showEffect({ zh: c.effectZh, en: c.effectEn });
   $('#dlgQty').textContent = qtyOf(id);
   const wd = watchDrop(id), wv = S.watch[wKey(id)];
-  $('#dlgWatch').textContent = isWatched(id) ? T('★ 已關注') : T('☆ 關注此卡');
+  $('#dlgWatch').textContent = isWatched(id) ? T('★ 已收藏') : T('☆ 收藏此卡');
   $('#dlgWatch').classList.toggle('on', isWatched(id));
-  $('#dlgWatchInfo').textContent = wd ? T('關注時 {p}，而家平咗 {d}', { p: money(wd.was), d: money(wd.was - wd.now) })
-    : wv && wv.p != null ? T('關注時 {p}', { p: money(wv.p) }) : '';
+  $('#dlgWatchInfo').textContent = wd ? T('收藏時 {p}，而家平咗 {d}', { p: money(wd.was), d: money(wd.was - wd.now) })
+    : wv && wv.p != null ? T('收藏時 {p}', { p: money(wv.p) }) : '';
   const all = offers(id, false, true);
   const b = best(id);
   $('#dlgBest').innerHTML = b ? `<b>${money(b.price)}</b> <span class="hint">${T('最平')}：${esc(shopName(b.shop))}${b.inStock ? '' : ' (' + T('缺貨') + ')'}</span>` : `<b>—</b> <span class="hint">${T('暫無{l}公開報價', { l: LANG_LABEL[S.lang] })}</span>`;
@@ -390,7 +391,7 @@ function loadImg(src) {
     const im = new Image();
     im.crossOrigin = 'anonymous';
     im.onload = () => res(im);
-    im.onerror = () => res(null);
+    im.onerror = () => { const o = HR_IMG.from.get(im.src); if (o && im.src !== new URL(o, location).href) im.src = o; else res(null); };
     im.src = src;
   });
 }
@@ -715,7 +716,7 @@ function renderBoxStrip() {
     const b = cheapestBox(s);
     const per = s.packsPerBox ? `<span class="bsPer">${T('每包約 {p}', { p: money(b.price / s.packsPerBox) })}</span>` : '';
     return `<button class="boxTile" data-set="${esc(id)}" title="${esc(T('撳入去睇各舖原盒／單包價'))}">
-      ${s.img ? `<img src="${esc(s.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="bsNoImg">📦</span>'}
+      ${s.img ? `<img src="${esc(HR_IMG(s.img))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="bsNoImg">📦</span>'}
       <span class="bsTxt"><b>${esc(id)}</b> <span data-noi18n>${esc(setTitle(id))}</span>
       <span class="bsBox">${s.box.length ? T('一盒') : T('一副')} ${money(b.price)}${b.inStock ? '' : ` <small>${T('缺貨')}</small>`}</span>${per}</span>
     </button>`;
@@ -731,7 +732,7 @@ function openBox(id) {
   const table = (title, list) => list.length ? `<h4>${title}</h4><table class="priceTable"><tbody>${list.map(row).join('')}</tbody></table>` : '';
   const b = cheapestBox(s);
   const per = s.packsPerBox ? `<p class="bsSum">${T('每盒 {n} 包，最平有貨原盒每包約 {p}', { n: s.packsPerBox, p: money(b.price / s.packsPerBox) })}</p>` : '';
-  $('#sealedList').innerHTML = `<div class="bsHead">${s.img ? `<img src="${esc(s.img)}" alt="" referrerpolicy="no-referrer">` : ''}
+  $('#sealedList').innerHTML = `<div class="bsHead">${s.img ? `<img src="${esc(HR_IMG(s.img))}" alt="" referrerpolicy="no-referrer">` : ''}
     <div><h3>${esc(id)} <span data-noi18n>${esc(setTitle(id))}</span></h3>${per}</div></div>
     ${table(T('原盒'), s.box)}${table(T('預組（一副）'), s.deck || [])}${table(T('單包'), s.pack)}`;
   $('#boxDlg').showModal();
@@ -854,12 +855,13 @@ function bind() {
   }
   $('#updated').textContent = S.updatedAt ? T('價格更新於 {t} · {n} 張卡', { t: fmtTime(S.updatedAt), n: S.cards.length }) : T('{n} 張卡 · 未有價格資料', { n: S.cards.length });
   initDecks();
+  Mine.init();
   readShareLink();
   fillFilters();
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === S.mode));
   setLang(S.lang);
   if (typeof Market !== 'undefined') { await Market.init(); renderGrid(false); renderDeckAll(); }
-  // 開網站時提示關注咗嘅卡有冇減價
+  // 開網站時提示收藏咗嘅卡有冇減價
   const drops = S.cards.filter((c) => isWatched(c.id) && watchDrop(c.id));
-  if (drops.length) setTimeout(() => toast(T('你關注嘅卡有 {n} 張減咗價！喺「篩選」剔「只顯示關注」睇', { n: drops.length })), 800);
+  if (drops.length) setTimeout(() => toast(T('你收藏嘅卡有 {n} 張減咗價！喺「篩選」剔「只顯示收藏」睇', { n: drops.length })), 800);
 })();

@@ -364,6 +364,7 @@ const Market = !GAME.trade ? undefined : (() => {
       renderSL();
     } catch {} finally { delete loading[g]; }
   }
+  const needGame = async (g) => { if (!info(g)) await (loading[g] ||= loadOther(g)); return info(g); };
   const info = (g) => (g === GAME_ID ? { byId: S.byId, lang: S.lang, best, posts: all, ok: loaded } : other[g]);
   const gameTitle = (g) => GAMES[g].title.replace(/^Marvel | Card Game$/gi, '');
   const verOf = (g, lang) => T(GAMES[g].langs[lang] || lang);
@@ -854,5 +855,5 @@ const Market = !GAME.trade ? undefined : (() => {
     return { sell, want };
   }
 
-  return { init, refresh, render, renderCard, deckMatches, setTab };
+  return { init, refresh, render, renderCard, deckMatches, setTab, openPost, gameInfo: (g) => info(g), needGame };
 })();

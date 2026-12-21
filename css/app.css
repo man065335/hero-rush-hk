@@ -127,6 +127,22 @@
   .meList > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 50px; padding: 0 16px; background: none; border: 0; border-radius: 0; font-size: 15px; text-align: left; }
   .meList > button + button { border-top: 1px solid var(--line); }
   .meList > button::after { content: '›'; color: var(--muted); font-size: 20px; }
+  .meQuad, .mePanel { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
+  .meQuad { display: grid; grid-template-columns: 1fr 1fr; padding: 0 12px; }
+  .meQuad button { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 58px; padding: 0 4px; background: none; border: 0; border-radius: 0; font-size: 15px; text-align: left; }
+  .meQuad button:nth-child(odd) { padding-right: 12px; }
+  .meQuad button:nth-child(even) { padding-left: 14px; }
+  .meQuad button:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .meQuad button:nth-child(even)::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--line); }
+  .meQuad button::after { content: '›'; color: var(--muted); font-size: 20px; }
+  .meQuad span:not(.badge) { flex: 1; }
+  .meQuad i { color: var(--muted); font-style: normal; font-size: 13px; }
+  .meQuad svg, .meGrid svg { flex: none; width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .mePanel { padding: 14px 8px 10px; }
+  .mePanel h2 { margin: 0 8px 8px; font-size: 15px; }
+  .meGrid { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .meGrid button { display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 68px; padding: 8px 2px; background: none; border: 0; font-size: 12px; text-align: center; }
+  .meGrid button span { color: var(--muted); }
   .meH { margin: 0 4px 8px; color: var(--muted); font-size: 13px; font-weight: 400; }
   #meGames { padding: 6px; }
 
@@ -150,11 +166,11 @@
 @keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .filters.open, dialog[open] { animation: none !important; } }
 @media (max-width: 860px) {
-  #chatDlg[open] { height: 100dvh; max-height: none; margin: 0; border-radius: 0; animation: none; }
+  #chatDlg[open], #mineDlg[open] { height: 100dvh; max-height: none; margin: 0; border-radius: 0; animation: none; }
   .chatBox { height: 100%; padding: calc(12px + var(--safeT)) 14px calc(10px + var(--safeB)); }
   #chatListView:not([hidden]), #chatView:not([hidden]) { height: 100%; display: flex; flex-direction: column; }
+  #mineList { height: calc(100dvh - 86px - var(--safeT) - var(--safeB)); }
   #chatList, #chatMsgs { flex: 1; height: auto; min-height: 0; }
   #chatBack { min-width: 40px; min-height: 40px; }
   .chatBox > .close { min-width: 40px; min-height: 40px; }
-  #meMsgN { margin-left: auto; margin-right: 8px; }
 }

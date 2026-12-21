@@ -1,17 +1,16 @@
 import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
-import { Image } from 'expo-image';
 import { C } from '../config';
 import { cheapestBox, emit, filterCards, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setQty, setTitle, switchGame, useS } from '../store';
 import { addCart } from '../cart';
-import { Btn, CardImg, Check, Empty, Hint, Icon, NO_OUTLINE, Price, Rar, Select, Sheet, st, T } from '../ui';
+import { Btn, CardImg, Check, Empty, Hint, Icon, NO_OUTLINE, Pic, Price, Rar, Select, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
 import Header from './Header';
 
 const F0 = { q: '', set: '', rar: '', shop: '', sort: 'num', priced: false, watch: false };
 const addDeck = (c) => { setQty(c.id, qtyOf(c.id) + 1); toast(`已加入牌組：${nameOf(c)}`); };
 
-// v（狀態版本）只係用嚟令價錢、關注改咗之後重畫
+// v（狀態版本）只係用嚟令價錢、收藏改咗之後重畫
 const GridCard = memo(function GridCard({ c, w, nav, q }) {
   const round = { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' };
   return (
@@ -54,7 +53,7 @@ function Boxes({ nav }) {
         const b = cheapestBox(s);
         return (
           <Pressable key={id} onPress={() => nav.navigate('Box', { set: id })} accessibilityRole="button" accessibilityLabel={`${id} 盒價`} style={{ width: 188, flexDirection: 'row', gap: 9, backgroundColor: C.panel, borderRadius: 11, borderWidth: 1, borderColor: C.line, padding: 8 }}>
-            {s.img ? <Image source={s.img} style={{ width: 50, height: 54, borderRadius: 5, backgroundColor: '#fff' }} contentFit="contain" cachePolicy="disk" /> : <Icon n="cube" s={40} c={C.muted} />}
+            {s.img ? <Pic u={s.img} style={{ width: 50, height: 54, borderRadius: 5, backgroundColor: '#fff' }} contentFit="contain" /> : <Icon n="cube" s={40} c={C.muted} />}
             <View style={{ flex: 1 }}>
               <T s={13} b>{id}</T><Hint s={11} numberOfLines={1}>{setTitle(id)}</Hint>
               <T s={12} b c={C.price} numberOfLines={1}>{s.box.length ? '一盒' : '一副'} {money(b.price)}{b.inStock ? '' : ' 缺貨'}</T>
@@ -112,7 +111,7 @@ export default function Market({ navigation }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
           <Check t="只顯示有報價" value={f.priced} onChange={(x) => set({ priced: x })} />
           <Check t="只計有貨" value={S.stock} onChange={(x) => { S.stock = x; emit(); }} />
-          <Check t="只顯示關注" value={f.watch} onChange={(x) => set({ watch: x })} />
+          <Check t="只顯示收藏" value={f.watch} onChange={(x) => set({ watch: x })} />
           <Check t="計埋海外報價" value={S.overseas} onChange={(x) => { S.overseas = x; emit(); }} />
         </View>
       </Sheet>

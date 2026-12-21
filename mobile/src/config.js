@@ -1,6 +1,6 @@
 // App 連去邊個網站同資料庫。而家係測試場；轉正式時改呢度（同 app.json 嘅名同 package）。
 export const SITE = 'https://staging.herorushcardprice-hk.pages.dev';
-// One Piece、高達卡圖放喺 Cloudflare R2（測試網址，有限速；正式用之前要換做自己網域）
+// 全部卡圖、原盒、散包圖放喺 Cloudflare R2（測試網址，有限速；正式用之前要換做自己網域）
 export const IMG_BASE = 'https://pub-cd9695d8eb5249baa81db5e475566a43.r2.dev';
 export const SUPABASE_URL = 'https://isrlzvoplebmtryzaedl.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_CQXPxUFmclNefp2RhJDjKA_GHSJeBu5'; // publishable key，可以公開
