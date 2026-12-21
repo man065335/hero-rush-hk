@@ -8,10 +8,12 @@ import { card, emit, gameData, onGameLoaded, qtyOf, read, S, save } from './stor
 import { onAuth, token, user } from './auth';
 
 export const COND = { new: '全新', near: '近全新', played: '有使用痕跡' };
-export const CONTACT = { whatsapp: 'WhatsApp', ig: 'Instagram', fb: 'Facebook', telegram: 'Telegram', other: '其他' };
-const MSG = { 'captcha failed': '真人驗證失敗，請重新再試', 'bad photos': '相片上載唔完整，請再試', 'login required': '請先登入', 'too many posts, try later': '放帖太密，請 10 分鐘後再試' };
+export const CONTACT = { whatsapp: 'WhatsApp', ig: 'Instagram', fb: 'Facebook', telegram: 'Telegram', other: '其他', dm: '只用站內私訊' };
+const MSG = {
+  'no owner': '呢個帖已經落架，私訊唔到', 'own listing': '呢個係你自己嘅帖', 'too many messages': '傳得太密，請等一陣再試', blocked: '呢個對話已經封鎖，傳唔到訊息', 'bad message': '訊息要有內容，最多 1000 字',
+  'captcha failed': '真人驗證失敗，請重新再試', 'bad photos': '相片上載唔完整，請再試', 'login required': '請先登入', 'too many posts, try later': '放帖太密，請 10 分鐘後再試' };
 const auth = async () => { const t = await token(); return { apikey: SUPABASE_KEY, ...(t ? { Authorization: `Bearer ${t}` } : {}) }; };
-async function api(path, body) {
+export async function api(path, body) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { method: body ? 'POST' : 'GET', headers: { ...(await auth()), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const text = await res.text();
   if (!res.ok) { let m = `HTTP ${res.status}`; try { m = JSON.parse(text).message || m; } catch {} throw new Error(MSG[m] || m); }
@@ -20,7 +22,7 @@ async function api(path, body) {
 const hex = (n) => [...Crypto.getRandomBytes(n)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const fromRow = (r) => ({
   id: r.id, game: r.game, createdAt: r.created_at, type: r.type, card: r.card_id, lang: r.lang, price: r.price == null ? null : Number(r.price), qty: r.qty,
-  condition: r.condition, area: r.area, contactType: r.contact_type, contact: r.contact, nickname: r.nickname, note: r.note, items: r.items, photos: r.photos, mine: !!r.mine,
+  condition: r.condition, area: r.area, contactType: r.contact_type, contact: r.contact, nickname: r.nickname, note: r.note, items: r.items, photos: r.photos, mine: !!r.mine, seller: r.seller || null,
 });
 export const rawItems = (l) => (l.items?.length ? l.items : [{ c: l.card, q: l.qty, p: l.price }]);
 export const itemsOf = (l) => rawItems(l).filter((it) => card(it.c));

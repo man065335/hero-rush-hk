@@ -2,16 +2,14 @@ import { useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, GAMES, SITE } from '../config';
-import { card, CURRENCIES, game, langLabel, nameOf, S, setCur, setLang, useS } from '../store';
-import { signIn, signOut, signUp, user } from '../auth';
+import { card, game, langLabel, nameOf, S, setLang, useS } from '../store';
+import { signIn, signUp, user } from '../auth';
 import { cartRows } from '../cart';
+import { CH } from '../chat';
 import { isMine, itemsOf } from '../market';
-import { Btn, CardImg, Empty, Field, Hint, Icon, open, Price, Rar, Seg, Select, st, T } from '../ui';
+import { Btn, CardImg, Empty, Field, Hint, Icon, open, Price, Rar, Seg, st, T } from '../ui';
 import { toast } from '../toast';
 import { GameSheet } from './Header';
-import { confirm } from './Listing';
-
-const CUR_NAME = { HKD: '港幣', SGD: '新加坡元', MYR: '馬來西亞令吉', TWD: '新台幣', PHP: '菲律賓披索', USD: '美元', CNY: '人民幣' };
 
 export default function Me({ navigation }) {
   useS();
@@ -25,19 +23,19 @@ export default function Me({ navigation }) {
   );
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 14, paddingTop: ins.top + 14, gap: 16 }}>
-      <Pressable onPress={() => (u ? null : navigation.navigate('Login'))} accessibilityRole={u ? undefined : 'button'} style={{ backgroundColor: '#b31217', borderRadius: 16, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Pressable onPress={() => navigation.navigate(u ? 'Settings' : 'Login')} accessibilityRole="button" style={{ backgroundColor: '#b31217', borderRadius: 16, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#0004', alignItems: 'center', justifyContent: 'center' }}>{u ? <T s={22} b c="#fff">{u.name[0].toUpperCase()}</T> : <Icon n="person" s={26} c="#fff" />}</View>
-        <View style={{ flex: 1 }}><T s={18} b c="#fff" numberOfLines={1}>{u ? u.name : '登入／註冊'}</T><T s={13} c="#ffdcdc">{u ? '已登入' : '登入之後先可以放帖'}</T></View>
-        {u ? null : <Icon n="chevron-forward" c="#fff" />}
+        <View style={{ flex: 1 }}><T s={18} b c="#fff" numberOfLines={1}>{u ? u.name : '登入／註冊'}</T><T s={13} c="#ffdcdc">{u ? '會員資料、更改密碼、登出' : '登入之後先可以放帖同私訊'}</T></View>
+        <Icon n="chevron-forward" c="#fff" />
       </Pressable>
       <View style={[st.panel, { padding: 0, gap: 0 }]}>
+        {row('chatbubble-ellipses', '訊息', CH.n ? `${CH.n} 個未讀` : '', () => navigation.navigate('Chats'))}
         {row('star', '我關注嘅卡', watch || '', () => navigation.navigate('Watch'))}
         {row('pricetags', '我的帖子', mine || '', () => navigation.navigate('Trade', { tab: 'mine' }))}
         {row('list', '購物車', cartRows().length || '', () => navigation.navigate('Trade', { tab: 'list' }))}
         {row('swap-horizontal', '轉遊戲', GAMES[S.gameId].short, () => setGames(true))}
+        {row('settings', '設定', '', () => navigation.navigate('Settings'))}
       </View>
-      <Select label="顯示貨幣" value={S.cur} onChange={setCur} opts={Object.entries(CUR_NAME).map(([k, t]) => [k, `${t} ${CURRENCIES[k]}`])} />
-      {u ? <Btn t="登出" onPress={() => confirm('登出呢部手機？', '登出', () => signOut().then(() => toast('已登出')))} /> : null}
       <Hint style={{ lineHeight: 19 }}>測試版，連去測試場資料庫。{'\n'}價格只供參考，海外價以每日匯率換算，未計運費。{'\n'}卡圖及卡名版權屬 {game().copyright}。本 App 與任何卡店或遊戲公司無關。</Hint>
       <Btn kind="ghost" t="開網站版" onPress={() => open(SITE)} />
       <GameSheet visible={games} onClose={() => setGames(false)} />

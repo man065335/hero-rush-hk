@@ -9,7 +9,7 @@ import { toast } from './toast';
 const box = Platform.OS === 'web'
   ? { get: () => AsyncStorage.getItem('session'), set: (v) => AsyncStorage.setItem('session', v), del: () => AsyncStorage.removeItem('session') }
   : { get: () => SecureStore.getItemAsync('session'), set: (v) => SecureStore.setItemAsync('session', v), del: () => SecureStore.deleteItemAsync('session') };
-const ERR = { invalid_credentials: '登入 ID 或密碼唔啱', user_already_exists: '呢個電郵已經註冊咗', email_exists: '呢個電郵已經註冊咗', email_not_confirmed: '電郵未確認：請先撳確認信入面嘅連結', email_address_invalid: '電郵地址唔啱', weak_password: '密碼太弱，請用最少 8 個字', over_request_rate_limit: '試得太多次，請等一陣再試', over_email_send_rate_limit: '寄信太多次，請等一陣再試' };
+const ERR = { invalid_credentials: '登入 ID 或密碼唔啱', user_already_exists: '呢個電郵已經註冊咗', email_exists: '呢個電郵已經註冊咗', email_not_confirmed: '電郵未確認：請先撳確認信入面嘅連結', email_address_invalid: '電郵地址唔啱', weak_password: '密碼太弱，請用最少 8 個字', same_password: '新密碼同舊密碼一樣', reauthentication_needed: '登入咗太耐，請登出再登入先改密碼', over_request_rate_limit: '試得太多次，請等一陣再試', over_email_send_rate_limit: '寄信太多次，請等一陣再試' };
 let session = null, refreshing = null;
 const listeners = [];
 export const onAuth = (f) => listeners.push(f);
@@ -18,8 +18,8 @@ export const onSignOut = (f) => { beforeOut = f; }; // 登出之前要做完嘅�
 export const user = () => session?.user || null;
 
 const headers = (tok) => ({ apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) });
-async function call(url, body, tok) {
-  const res = await fetch(SUPABASE_URL + url, { method: 'POST', headers: headers(tok), body: JSON.stringify(body || {}) });
+async function call(url, body, tok, method = 'POST') {
+  const res = await fetch(SUPABASE_URL + url, { method, headers: headers(tok), body: JSON.stringify(body || {}) });
   const text = await res.text();
   let j = null; try { j = text ? JSON.parse(text) : null; } catch {}
   if (!res.ok) {
@@ -70,6 +70,7 @@ export async function signUp(id, pw, email) {
   if (j?.access_token) await save(toSession(j));
   return !j?.access_token;
 }
+export const setPassword = async (password) => call('/auth/v1/user', { password }, await token(), 'PUT');
 export async function signOut() {
   await beforeOut?.();
   const tok = session?.access_token;

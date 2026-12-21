@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import * as SystemUI from 'expo-system-ui';
-import { useColorScheme, View } from 'react-native';
+import { Appearance, useColorScheme, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
@@ -11,6 +11,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { C } from './src/config';
 import { boot, deckRows, emit, S, useS } from './src/store';
 import { initAuth } from './src/auth';
+import { CH } from './src/chat';
 import { Toast } from './src/toast';
 import { applyTheme } from './src/ui';
 import Home from './src/screens/Home';
@@ -21,6 +22,8 @@ import Me, { Login, Watch } from './src/screens/Me';
 import Card, { Box } from './src/screens/Card';
 import Post from './src/screens/Post';
 import Checkout from './src/screens/Checkout';
+import Chats, { Chat } from './src/screens/Chat';
+import Settings from './src/screens/Settings';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -33,16 +36,19 @@ function Tabs() {
   return (
     <Tab.Navigator screenOptions={{ headerShown: false, tabBarActiveTintColor: C.price, tabBarInactiveTintColor: C.muted, tabBarLabelStyle: { fontSize: 11, lineHeight: 15 }, tabBarStyle: { height: 58 + bottom, paddingTop: 3 }, tabBarHideOnKeyboard: true }}>
       {TABS.map(([name, title, icon, component]) => (
-        <Tab.Screen key={name} name={name} component={component} options={{ title, tabBarBadge: name === 'Deck' && n ? n : undefined, tabBarBadgeStyle: { backgroundColor: C.accent, color: '#fff' }, tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? icon : `${icon}-outline`} size={22} color={color} /> }} />
+        <Tab.Screen key={name} name={name} component={component} options={{ title, tabBarBadge: (name === 'Deck' ? n : name === 'Me' ? CH.n : 0) || undefined, tabBarBadgeStyle: { backgroundColor: C.accent, color: '#fff' }, tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? icon : `${icon}-outline`} size={22} color={color} /> }} />
       ))}
     </Tab.Navigator>
   );
 }
 export default function App() {
   useS();
-  const dark = useColorScheme() === 'dark';
-  applyTheme(dark);
-  useEffect(() => { emit(); SystemUI.setBackgroundColorAsync(C.bg).catch(() => {}); }, [dark]); // 轉色之後叫所有畫面重畫
+  const phone = useColorScheme() === 'dark' ? 'dark' : 'light', name = S.theme === 'auto' ? phone : S.theme;
+  applyTheme(name);
+  const { dark } = C;
+  useEffect(() => { emit(); SystemUI.setBackgroundColorAsync(C.bg).catch(() => {}); }, [name]); // 轉色之後叫所有畫面重畫
+  // 系統視窗、鍵盤同導覽列都跟住明暗
+  useEffect(() => { if (S.ready) Appearance.setColorScheme?.(S.theme === 'auto' ? 'unspecified' : dark ? 'dark' : 'light'); }, [S.ready, S.theme]);
   const [fonts] = useFonts(Ionicons.font);
   useEffect(() => { initAuth().then(boot); }, []);
   if (!S.ready || !fonts) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
@@ -59,6 +65,9 @@ export default function App() {
           <Stack.Screen name="Post" component={Post} options={{ title: '放帖' }} />
           <Stack.Screen name="Checkout" component={Checkout} options={({ route }) => ({ title: route.params?.mode === 'sell' ? '放售' : '結算' })} />
           <Stack.Screen name="Login" component={Login} options={{ title: '登入／註冊' }} />
+          <Stack.Screen name="Chats" component={Chats} options={{ title: '訊息' }} />
+          <Stack.Screen name="Chat" component={Chat} options={{ title: '訊息' }} />
+          <Stack.Screen name="Settings" component={Settings} options={{ title: '設定' }} />
           <Stack.Screen name="Watch" component={Watch} options={{ title: '我關注嘅卡' }} />
         </Stack.Navigator>
       </NavigationContainer>

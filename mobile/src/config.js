@@ -3,18 +3,27 @@ export const SITE = 'https://staging.herorushcardprice-hk.pages.dev';
 export const SUPABASE_URL = 'https://isrlzvoplebmtryzaedl.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_CQXPxUFmclNefp2RhJDjKA_GHSJeBu5'; // publishable key，可以公開
 
-// 兩套顏色，跟手機明亮／暗黑模式轉。C 永遠係而家用緊嗰套（轉色喺 ui.js 嘅 applyTheme）。
-// gold 用嚟做底色同框；price 係價錢同重點字（白底要深色先睇得清）；series 係走勢圖線色（兩種底色分別驗證過色盲分辨）
-export const DARK = {
-  bg: '#0f1117', bar: '#0d0f15', panel: '#181b24', panel2: '#20242f', line: '#2c3140',
+// 背景色：同網站 css/theme.css 一致；auto = 跟手機明亮／暗黑模式。C 永遠係而家用緊嗰套（轉色喺 ui.js 嘅 applyTheme）。
+// gold 用嚟做底色同框；price 係價錢同重點字（淺底要深色先睇得清）；series 係走勢圖線色（每種底色都驗證過色盲分辨）
+const DARK = {
+  dark: true, bg: '#0f1117', bar: '#0d0f15', panel: '#181b24', panel2: '#20242f', line: '#2c3140',
   text: '#e8eaf0', muted: '#8b93a7', accent: '#e23636', gold: '#f5c518', price: '#f5c518', info: '#6fb1ff', ok: '#3ccf7a', down: '#3ccf7a', up: '#ff7b7b',
   series: ['#338ced', '#e76624', '#00a888', '#d28e05'],
 };
-export const LIGHT = {
-  bg: '#f3f4f8', bar: '#ffffff', panel: '#ffffff', panel2: '#e9ebf1', line: '#d6dae4',
-  text: '#171a22', muted: '#5a6275', accent: '#d42b2b', gold: '#f5c518', price: '#8f5200', info: '#1a5fb4', ok: '#14703a', down: '#14703a', up: '#c02626',
+const LIGHT = {
+  dark: false, bg: '#f3f4f8', bar: '#ffffff', panel: '#ffffff', panel2: '#e9ebf1', line: '#d6dae4',
+  text: '#171a22', muted: '#555d70', accent: '#d42b2b', gold: '#f5c518', price: '#8a4d00', info: '#1a5fb4', ok: '#14703a', down: '#14703a', up: '#c02626',
   series: ['#1f7fd6', '#d9571a', '#008f70', '#b87700'],
 };
+export const THEMES = {
+  dark: DARK,
+  black: { ...DARK, bg: '#000000', bar: '#000000', panel: '#101114', panel2: '#1b1d22', line: '#2c2f38', muted: '#9299ab' },
+  navy: { ...DARK, bg: '#0b1730', bar: '#091327', panel: '#13223f', panel2: '#1b2d50', line: '#2f4570', text: '#e8eefb', muted: '#9db0d3' },
+  green: { ...DARK, bg: '#0d1f18', bar: '#0a1913', panel: '#142b22', panel2: '#1c382d', line: '#2f5444', text: '#e6f2ec', muted: '#9abbab' },
+  light: LIGHT,
+  cream: { ...LIGHT, bg: '#f5eddd', bar: '#fffaf0', panel: '#fffaf0', panel2: '#eee4d0', line: '#d8cab0', text: '#2a2318', muted: '#655943', accent: '#c92a2a', price: '#7d4400', info: '#1a589f', ok: '#17663a', down: '#17663a', up: '#b32323' },
+};
+export const THEME_NAME = { auto: '跟手機設定', dark: '深灰', black: '純黑', navy: '深藍', green: '深綠', light: '明亮', cream: '米色' };
 export const C = { ...DARK };
 
 // 每款遊戲設定（同網站 js/games.js 一致）

@@ -5,6 +5,7 @@ import { C } from '../config';
 import { card, langLabel, money, nameOf } from '../store';
 import { ago, closeListing, COND, CONTACT, contactLink, isMine, itemsOf, photoUrls, refreshMarket, reportListing, updatePrice } from '../market';
 import { picked, pickSeller } from '../cart';
+import { dmDraft, startChat } from '../chat';
 import { Btn, CardImg, Field, Hint, open, Rar, Sheet, st, T, Tag } from '../ui';
 import { toast } from '../toast';
 
@@ -16,7 +17,7 @@ export default function Listing({ l, focus, nav }) {
   const [all, setAll] = useState(false), [edit, setEdit] = useState(null), [busy, setBusy] = useState(false);
   const its = itemsOf(l);
   if (!its.length) return null;
-  const sell = l.type === 'sell', multi = its.length > 1, own = isMine(l), link = contactLink(l.contactType, l.contact), photos = photoUrls(l);
+  const sell = l.type === 'sell', multi = its.length > 1, own = isMine(l), dm = l.seller && !own, link = contactLink(l.contactType, l.contact), photos = photoUrls(l);
   const one = focus ? its.find((x) => x.c === focus) : multi ? null : its[0];
   const c = card(its[0].c), total = its.reduce((a, it) => a + (it.p || 0) * it.q, 0);
   const act = async (fn, msg) => {
@@ -69,7 +70,8 @@ export default function Listing({ l, focus, nav }) {
         </ScrollView>
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-        {link ? <Btn kind="primary" icon="chatbubble-ellipses" t={`聯絡 ${CONTACT[l.contactType]}`} onPress={() => open(link)} /> : <T s={13} selectable>{CONTACT[l.contactType]}：{l.contact}</T>}
+        {dm ? <Btn kind="primary" icon="chatbubble-ellipses" t={sell ? '私訊賣家' : '私訊買家'} onPress={() => startChat(nav, l, dmDraft(l, focus))} /> : null}
+        {link ? <Btn kind={dm ? undefined : 'primary'} t={`聯絡 ${CONTACT[l.contactType]}`} onPress={() => open(link)} /> : l.contactType === 'dm' ? null : <T s={13} selectable>{CONTACT[l.contactType]}：{l.contact}</T>}
         {pick(focus ? [focus] : its.map((it) => it.c))}
         {own && !multi ? <Btn t="改價" onPress={() => setEdit(l.price == null ? '' : String(l.price))} /> : null}
         {own ? <Btn t="已成交／落架" busy={busy} onPress={() => confirm('確定將呢個帖標為已成交／落架？', '落架', () => act(() => closeListing(l), '已落架'))} />

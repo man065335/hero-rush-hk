@@ -3,7 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pres
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, DARK, LIGHT } from './config';
+import { C, THEMES } from './config';
 import { toast } from './toast';
 import { change, imgOf, money, range, S, shopName, watchDrop, wKey } from './store';
 
@@ -151,7 +151,7 @@ const styles = () => StyleSheet.create({
   qty: { width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' },
 });
 export const st = styles();
-export function applyTheme(dark) {
-  const t = dark ? DARK : LIGHT;
+export function applyTheme(name) {
+  const t = THEMES[name];
   if (C.bg !== t.bg) { Object.assign(C, t); Object.assign(st, styles()); }
 }

@@ -1,0 +1,84 @@
+// 設定：背景色、貨幣、會員資料、改密碼、登入登出
+import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Pressable, ScrollView, useColorScheme, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { C, THEME_NAME, THEMES } from '../config';
+import { CURRENCIES, S, setCur, setTheme, useS } from '../store';
+import { setPassword, signOut, user } from '../auth';
+import { CH, loadInfo, saveInfo } from '../chat';
+import { Btn, Field, Hint, Select, st, T } from '../ui';
+import { toast } from '../toast';
+import { confirm } from './Listing';
+
+const CUR_NAME = { HKD: '港幣', SGD: '新加坡元', MYR: '馬來西亞令吉', TWD: '新台幣', PHP: '菲律賓披索', USD: '美元', CNY: '人民幣' };
+
+function Info() {
+  const [v, setV] = useState({ nickname: '', phone: '', area: '', ...CH.info }), [busy, setBusy] = useState(false);
+  const set = (k) => (t) => setV((x) => ({ ...x, [k]: t }));
+  const go = async () => {
+    const x = { nickname: (v.nickname || '').trim(), phone: (v.phone || '').trim(), area: (v.area || '').trim() };
+    if (x.phone && !(/^[0-9+ ()-]{8,20}$/.test(x.phone) && x.phone.replace(/\D/g, '').length >= 8)) return toast('手機號碼最少要 8 個數字');
+    setBusy(true);
+    try { await saveInfo(x); toast('已儲存會員資料'); } catch (e) { toast('儲存唔到：' + e.message); } finally { setBusy(false); }
+  };
+  return (
+    <>
+      <Field label="暱稱（私訊時對方會見到，可留空）" value={v.nickname || ''} onChangeText={set('nickname')} maxLength={30} />
+      <Field label="手機號碼（只有你自己睇到，可留空）" value={v.phone || ''} onChangeText={set('phone')} maxLength={20} keyboardType="phone-pad" autoComplete="tel" placeholder="例如 9123 4567" />
+      <Field label="交收地區（可留空）" value={v.area || ''} onChangeText={set('area')} maxLength={30} placeholder="例如 旺角" />
+      <Hint style={{ lineHeight: 18 }}>放帖時會自動幫你填。手機號碼只會喺你揀 WhatsApp 聯絡時先填，放帖前你可以改或者刪走。</Hint>
+      <Btn kind="primary" t="儲存會員資料" busy={busy} onPress={go} />
+    </>
+  );
+}
+function Password() {
+  const [on, setOn] = useState(false), [a, setA] = useState(''), [b, setB] = useState(''), [busy, setBusy] = useState(false);
+  if (!on) return <Btn icon="key-outline" t="更改密碼" onPress={() => setOn(true)} />;
+  const go = async () => {
+    if (a.length < 8) return toast('密碼最少 8 個字');
+    if (a !== b) return toast('兩次輸入嘅密碼唔一樣');
+    setBusy(true);
+    try { await setPassword(a); setA(''); setB(''); setOn(false); toast('密碼已更新'); } catch (e) { toast('改唔到密碼：' + e.message); } finally { setBusy(false); }
+  };
+  return (
+    <View style={{ gap: 10 }}>
+      <Field label="新密碼（最少 8 個字）" value={a} onChangeText={setA} secureTextEntry autoCapitalize="none" autoComplete="new-password" />
+      <Field label="再輸入一次新密碼" value={b} onChangeText={setB} secureTextEntry autoCapitalize="none" autoComplete="new-password" />
+      <View style={{ flexDirection: 'row', gap: 10 }}><Btn t="取消" style={{ flex: 1 }} onPress={() => setOn(false)} /><Btn kind="primary" t="儲存密碼" style={{ flex: 1 }} busy={busy} onPress={go} /></View>
+    </View>
+  );
+}
+
+export default function Settings({ navigation }) {
+  useS();
+  const ins = useSafeAreaInsets(), phone = useColorScheme() === 'dark' ? 'dark' : 'light', u = user();
+  useEffect(() => { loadInfo().catch(() => {}); }, [u?.id]);
+  const line = (k, v) => <View style={{ flexDirection: 'row', gap: 12 }}><T c={C.muted} style={{ width: 64 }}>{k}</T><T style={{ flex: 1 }} selectable>{v}</T></View>;
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding" keyboardVerticalOffset={ins.top + 56}>
+      <ScrollView contentContainerStyle={{ padding: 14, gap: 16, paddingBottom: ins.bottom + 24 }} keyboardShouldPersistTaps="handled">
+        <View style={st.panel}>
+          <T s={16} b>背景色</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {Object.entries(THEME_NAME).map(([k, t]) => {
+              const p = THEMES[k === 'auto' ? (S.theme === 'auto' ? phone : 'light') : k], on = S.theme === k;
+              return (
+                <Pressable key={k} onPress={() => setTheme(k)} accessibilityRole="button" accessibilityLabel={`背景色 ${t}`} accessibilityState={{ selected: on }} style={{ width: '31.5%', borderRadius: 10, borderWidth: 2, borderColor: on ? C.price : C.line, padding: 5, gap: 5, alignItems: 'center' }}>
+                  <View style={{ alignSelf: 'stretch', height: 40, borderRadius: 6, borderWidth: 1, borderColor: p.line, backgroundColor: p.bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 9 }}><T b c={p.text}>Aa</T><T b c={p.price}>$</T></View>
+                  <T s={13} b={on} numberOfLines={1}>{t}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        <View style={st.panel}><Select label="顯示貨幣" value={S.cur} onChange={setCur} opts={Object.entries(CUR_NAME).map(([k, t]) => [k, `${t} ${CURRENCIES[k]}`])} /></View>
+        <View style={st.panel}>
+          <T s={16} b>會員</T>
+          {u ? <>{line('登入 ID', u.name)}{line('電郵', u.email)}<Info key={u.id + JSON.stringify(CH.info)} /><Password /></>
+            : <><Hint style={{ lineHeight: 18 }}>登入之後可以放帖、私訊賣家，購物車會跟住帳號。</Hint><Btn kind="primary" t="登入／註冊" onPress={() => navigation.navigate('Login')} /></>}
+        </View>
+        {u ? <Btn icon="log-out-outline" t="登出" onPress={() => confirm('登出呢部手機？', '登出', () => signOut().then(() => toast('已登出')))} /> : null}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

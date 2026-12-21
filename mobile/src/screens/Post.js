@@ -9,6 +9,7 @@ import { best, card, deckRows, game, money, nameOf, read, S, save, useS } from '
 import { setCart } from '../cart';
 import { COND, CONTACT, createListing, refreshMarket, uploadPhotos } from '../market';
 import { user } from '../auth';
+import { CH } from '../chat';
 import { Btn, CardImg, Check, Empty, Field, Hint, Qty, Rar, Seg, Select, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
 
@@ -36,12 +37,14 @@ function PickCard({ visible, onClose, onPick }) {
 export default function Post({ route, navigation }) {
   useS();
   const ins = useSafeAreaInsets();
-  const saved = read('contact', {});
+  const saved = read('contact', {}), me = CH.info;
   const [items, setItems] = useState(() => (S.g ? start(route.params) : []));
-  const [f, setF] = useState({ type: route.params.type || 'sell', lang: S.lang, cond: '', area: saved.area || '', ct: saved.type || 'whatsapp', contact: saved.contact || '', nick: saved.nickname || '', note: '' });
+  const [f, setF] = useState({ type: route.params.type || 'sell', lang: S.lang, cond: '', area: saved.area || me.area || '', ct: saved.type || 'dm', contact: saved.type === 'dm' ? '' : saved.contact || '', nick: saved.nickname || me.nickname || '', note: '' });
   const [split, setSplit] = useState(route.params.type !== 'want'), [photos, setPhotos] = useState([]), [pick, setPick] = useState(false), [busy, setBusy] = useState(false);
   const [gameId] = useState(S.gameId);
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
+  // 揀 WhatsApp 而未填，就用會員資料嘅手機號碼
+  const setCt = (ct) => setF((x) => ({ ...x, ct, contact: x.contact || (ct === 'whatsapp' && me.phone) || '' }));
   const upd = (id, p) => setItems((l) => l.map((r) => (r.c === id ? { ...r, ...p } : r)));
   if (!user()) {
     return <View style={{ flex: 1, backgroundColor: C.bg, padding: 24, gap: 14, justifyContent: 'center' }}><T s={18} b style={{ textAlign: 'center' }}>放帖要先登入</T><T c={C.muted} style={{ textAlign: 'center' }}>登入之後，喺任何裝置都可以改價同落架。</T><Btn kind="primary" t="登入／註冊" onPress={() => navigation.navigate('Login')} /></View>;
@@ -58,7 +61,7 @@ export default function Post({ route, navigation }) {
   };
   const submit = async () => {
     const its = items.map((r) => ({ c: r.c, q: r.q, p: r.p === '' ? null : Number(r.p) }));
-    const contact = f.contact.trim(), many = its.length > 1, each = many && split;
+    const contact = f.ct === 'dm' ? 'dm' : f.contact.trim(), many = its.length > 1, each = many && split;
     if (!its.length) return toast('請至少揀一張卡');
     if (its.some((r) => r.p !== null && !(r.p >= 1 && r.p <= 100000))) return toast('價錢要係 1 至 100000');
     if (sell && its.some((r) => !r.p)) return toast('出售請為每張卡填售價');
@@ -119,15 +122,15 @@ export default function Post({ route, navigation }) {
           <Hint style={{ lineHeight: 18 }}>會自動縮細同清走位置資料。請只影卡牌，唔好影到人樣、地址等私人資料。</Hint>
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Select style={{ flex: 1 }} label="聯絡方式" value={f.ct} onChange={set('ct')} opts={Object.entries(CONTACT)} />
-          <Field style={{ flex: 1.3 }} label="聯絡資料" value={f.contact} onChangeText={set('contact')} maxLength={120} placeholder="電話／帳號名" autoCapitalize="none" />
+          <Select style={{ flex: 1 }} label="聯絡方式" value={f.ct} onChange={setCt} opts={[['dm', CONTACT.dm], ...Object.entries(CONTACT).filter(([k]) => k !== 'dm')]} />
+          {f.ct === 'dm' ? null : <Field style={{ flex: 1.3 }} label="聯絡資料" value={f.contact} onChangeText={set('contact')} maxLength={120} placeholder="電話／帳號名" autoCapitalize="none" />}
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Field style={{ flex: 1 }} label="交收地區（可留空）" value={f.area} onChangeText={set('area')} maxLength={30} placeholder="例如 旺角" />
           <Field style={{ flex: 1 }} label="暱稱（可留空）" value={f.nick} onChangeText={set('nick')} maxLength={30} />
         </View>
         <Field label="備註（可留空）" value={f.note} onChangeText={set('note')} maxLength={200} multiline placeholder="例如 可換卡、多買有優惠" />
-        <Hint style={{ lineHeight: 18 }}>聯絡資料會公開顯示，請只填你願意公開的方式。帖子 30 日後自動過期。</Hint>
+        <Hint style={{ lineHeight: 18 }}>買家可以喺站內私訊你。如果揀其他聯絡方式，資料會公開顯示，請只填你願意公開嘅。帖子 30 日後自動過期。</Hint>
       </ScrollView>
       <View style={{ padding: 12, paddingBottom: ins.bottom + 12, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bar }}><Btn kind="primary" t="放帖" busy={busy} onPress={submit} /></View>
       <PickCard visible={pick} onClose={() => setPick(false)} onPick={(id) => (items.some((r) => r.c === id) ? toast('呢張卡已經揀咗') : setItems((l) => [...l, { c: id, q: 1, p: '' }]))} />

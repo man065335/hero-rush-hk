@@ -1,12 +1,12 @@
 // App 狀態同計價邏輯（規則同網站 js/app.js 一致）。S 係唯一狀態，改完 call emit()，用 useS() 嘅畫面會重畫。
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { GAMES, SITE } from './config';
+import { GAMES, SITE, THEME_NAME } from './config';
 import { getJson } from './files';
 
 export const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', CNY: '¥' };
 export const S = {
-  ready: false, gameId: 'hero-rush', g: null, loading: true, error: '', cur: 'HKD',
+  ready: false, gameId: 'hero-rush', g: null, loading: true, error: '', cur: 'HKD', theme: 'auto',
   lang: 'en', stock: false, overseas: false, decks: [], activeId: null, watch: {}, cart: [], mode: 'grid',
 };
 let version = 0;
@@ -94,12 +94,14 @@ export async function boot() {
   for (const [k, v] of await AsyncStorage.multiGet(keys)) { try { mem[k] = JSON.parse(v); } catch {} }
   S.cur = CURRENCIES[read('cur')] ? read('cur') : 'HKD';
   S.mode = read('mode', 'grid');
+  S.theme = THEME_NAME[read('theme')] ? read('theme') : 'auto';
   S.ready = true;
   ready.forEach((f) => f());
   await switchGame(GAMES[read('game')] ? read('game') : 'hero-rush');
 }
 export function setLang(l) { S.lang = l; save(K('lang'), l); emit(); }
 export function setCur(c) { S.cur = c; save('cur', c); emit(); }
+export function setTheme(t) { S.theme = t; save('theme', t); emit(); }
 export function setListMode(m) { S.mode = m; save('mode', m); emit(); }
 
 // ---------- 價錢（內部全部係港幣，顯示時先換算）----------
