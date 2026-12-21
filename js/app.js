@@ -724,8 +724,8 @@ function renderBoxStrip() {
 function openBox(id) {
   const s = S.sealed.sets[id];
   const row = (o) => `<tr${o.inStock ? '' : ' class="oos"'}>
-    <td>${o.region === 'overseas' ? `<span class="tag os">${esc(T(S.shops[o.shop]?.country || '海外'))}</span> ` : ''}<a href="${esc(S.shops[o.shop]?.url || '#')}" target="_blank" rel="noopener">${esc(shopName(o.shop))}</a>
-      <span class="tag">${o.lang === 'zh' ? T('簡中版') : T('英文版')}</span></td>
+    <td>${o.region === 'overseas' ? `<span class="tag os">${esc(T(S.shops[o.shop]?.country || '海外'))}</span> ` : ''}<a href="${esc((S.sealed.shops?.[o.shop] || S.shops[o.shop])?.url || '#')}" target="_blank" rel="noopener">${esc(T(S.sealed.shops?.[o.shop]?.name || shopName(o.shop)))}</a>
+      ${o.lang ? `<span class="tag">${LANG_LABEL[o.lang] || T('英文版')}</span>` : ''}</td>
     <td class="p">${money(o.price)}${o.region === 'overseas' ? `<br><span class="hint">${o.cur} ${o.orig}</span>` : ''}</td>
     <td>${o.inStock ? T('有貨') : T('缺貨')}</td></tr>`;
   const table = (title, list) => list.length ? `<h4>${title}</h4><table class="priceTable"><tbody>${list.map(row).join('')}</tbody></table>` : '';
