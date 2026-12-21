@@ -102,6 +102,7 @@
           <button type="button" class="primary" data-cart-out>結算</button>
           <button type="button" data-cart-sell>放售</button>
         </div>
+        <p class="hint cartSync"></p>
         <ul class="cartList" id="cartList"></ul>
       </aside>
       </div>
@@ -138,6 +139,7 @@
     </div>
     <div class="mkPane" data-pane="list" hidden>
       <p class="hint">喺玩家放售帖撳「加入購物車」就會揀咗嗰個賣家，結算時按賣家分開聯絡。未揀賣家嘅卡，結算可以一次過放帖徵求；自己有卡想賣就撳「放售」。</p>
+      <p class="hint cartSync"></p>
       <div class="slAdd">
         <input id="slQ" list="pfCards" autocomplete="off" placeholder="輸入卡名或編號加入清單">
         <button type="button" id="slAddBtn">加入</button>
@@ -367,8 +369,8 @@
 
 <dialog id="outDlg">
   <div class="reportForm">
-    <h3>結算</h3>
-    <p class="hint">逐個賣家聯絡，確認有貨同交收方式。本站唔會收錢，亦唔會通知賣家。</p>
+    <h3 id="outTitle">結算</h3>
+    <p class="hint" id="outHint">逐個賣家聯絡，確認有貨同交收方式。本站唔會收錢，亦唔會通知賣家。</p>
     <div id="outBody"></div>
     <p class="bfSummary" id="outTotal"></p>
     <div class="formBtns"><button type="button" id="outClose">關閉</button></div>
@@ -428,6 +430,7 @@
 <script src="/js/auth.js"></script>
 <script src="/js/app.js"></script>
 <script src="/js/history.js"></script>
+<script src="/js/cart.js"></script>
 <script src="/js/market.js"></script>
 <script src="/js/mobile.js"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>

@@ -334,42 +334,68 @@ const Market = !GAME.trade ? undefined : (() => {
     markPicked();
   }
 
-  // ---------- 購物車（一次過徵求或者放售多張卡，存喺呢部機）----------
-  const SL_KEY = 'hr_selllist_' + GAME_ID;
-  // 一行 = { c: 卡, q: 數量, p: 自訂單價, l: 賣家帖子 id（冇就係未揀賣家）}
-  const slLoad = () => { try { return (JSON.parse(localStorage.getItem(SL_KEY)) || []).filter((r) => S.byId.has(r.c)); } catch { return []; } };
-  const slSave = (l) => { localStorage.setItem(SL_KEY, JSON.stringify(l)); renderSL(); };
-  const slKey = (r) => r.c + '|' + (r.l || '');
+  // ---------- 購物車（三隻遊戲共用，儲存同同步喺 cart.js）----------
+  // 其他遊戲嘅卡、價錢同放售帖：購物車有嗰隻遊戲嘅卡先載入
+  const other = {}, loading = {};
+  async function loadOther(g) {
+    const conf = GAMES[g], json = (f) => fetch(conf.data + f).then((x) => x.json());
+    try {
+      const [cards, prices, posts] = await Promise.all([json('cards.json'), json('prices.json').catch(() => ({})),
+        CLOUD ? api(`public_listings?select=*&game=eq.${g}&type=eq.sell&order=created_at.desc&limit=2000`).then((x) => x.map(fromRow)).catch(() => null) : null]);
+      const saved = localStorage.getItem(conf.store + 'lang'), lang = conf.langs[saved] ? saved : Object.keys(conf.langs)[0];
+      const byId = new Map(cards.map((c) => [c.id, c]));
+      const best = (id) => {
+        const o = (prices.prices?.[id] || []).filter((x) => (x.lang || 'en') === lang && x.region !== 'overseas').sort((a, b) => a.price - b.price);
+        return o.find((x) => x.inStock) || o[0] || null;
+      };
+      other[g] = { byId, lang, best, posts: posts || [], ok: !!posts };
+      renderSL();
+    } catch {} finally { delete loading[g]; }
+  }
+  const info = (g) => (g === GAME_ID ? { byId: S.byId, lang: S.lang, best, posts: all, ok: loaded } : other[g]);
+  const gameTitle = (g) => GAMES[g].title.replace(/^Marvel | Card Game$/gi, '');
+  const verOf = (g, lang) => T(GAMES[g].langs[lang] || lang);
+  const cardOf = (r) => info(r.g)?.byId.get(r.c);
+  const nameOf = (r) => { const c = cardOf(r); return c ? (info(r.g).lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id : T('載入緊…'); };
+  const imgOf = (r) => { const c = cardOf(r); return c ? (info(r.g).lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl) : ''; };
+  // 撳卡圖：呢隻遊戲就開卡牌詳情，其他遊戲就轉過去
+  const openAttr = (r) => (r.g === GAME_ID ? `data-open="${esc(r.c)}"` : `data-go="/${esc(r.g)}/#card=${esc(encodeURIComponent(r.c))}"`);
+  const gameTag = (r) => (r.g === GAME_ID ? '' : `<span class="tag">${esc(gameTitle(r.g))}</span> `);
+  // 認唔到嘅遊戲或者卡（例如舊版頁面未有嘅新遊戲）唔顯示，但照留低
+  const known = (r) => GAMES[r.g] && (!info(r.g) || cardOf(r));
+  const slLoad = () => Cart.load().filter(known);
+  const slSave = (l) => Cart.save([...Cart.load().filter((r) => !known(r)), ...l]);
+  const slKey = Cart.key;
   const plain = (l) => l.filter((r) => !r.l);
   function slAdd(id, q = 1) {
     const l = slLoad();
-    const r = l.find((x) => x.c === id && !x.l);
-    if (r) r.q = Math.min(99, r.q + q); else l.push({ c: id, q, p: null });
+    const r = l.find((x) => x.g === GAME_ID && x.c === id && !x.l);
+    if (r) r.q = Math.min(99, r.q + q); else l.push({ g: GAME_ID, c: id, q, p: null });
     slSave(l);
     return l.length;
   }
   // 賣家帖子入面嗰張卡（價錢、數量以帖子為準）；帖子落咗架就係 null
   function sellerOf(r) {
-    const post = all.find((l) => l.id === r.l && l.type === 'sell');
-    const it = post && itemsOf(post).find((x) => x.c === r.c);
+    const post = info(r.g)?.posts.find((l) => l.id === r.l && l.type === 'sell');
+    const it = post && (post.items?.length ? post.items : [{ c: post.card, q: post.qty, p: post.price }]).find((x) => x.c === r.c);
     return it ? { post, p: it.p, max: it.q } : null;
   }
   // 揀某個賣家嘅卡：如果購物車已經有同一張「未揀賣家」嘅卡，就將嗰啲張數轉過去
   function pickSeller(lid, ids) {
     const l = slLoad();
     for (const c of ids) {
-      const s = sellerOf({ c, l: lid });
+      const s = sellerOf({ g: GAME_ID, c, l: lid });
       if (!s || l.some((r) => r.c === c && r.l === lid)) continue;
-      const g = l.find((r) => r.c === c && !r.l), q = Math.min(s.max, g ? g.q : 1);
+      const g = l.find((r) => r.g === GAME_ID && r.c === c && !r.l), q = Math.min(s.max, g ? g.q : 1);
       if (g) g.q -= q;
-      l.push({ c, q, p: null, l: lid });
+      l.push({ g: GAME_ID, c, q, p: null, l: lid });
     }
     slSave(l.filter((r) => r.q > 0));
   }
   function markPicked() {
     const has = new Set(slLoad().map(slKey));
     document.querySelectorAll('[data-pick]').forEach((b) => {
-      const on = b.dataset.pick.split(',').every((c) => has.has(c + '|' + b.dataset.lid));
+      const on = b.dataset.pick.split(',').every((c) => has.has(slKey({ g: GAME_ID, c, l: b.dataset.lid })));
       b.disabled = on; b.textContent = on ? T('✓ 已喺購物車') : T(b.dataset.pick.includes(',') ? '全部加入購物車' : '加入購物車');
     });
   }
@@ -381,13 +407,13 @@ const Market = !GAME.trade ? undefined : (() => {
   function sellerLine(r) {
     if (r.l) {
       const s = sellerOf(r);
-      if (!s && !loaded) return '';
+      if (!s && !info(r.g)?.ok) return '';
       return s ? `<span class="who">${T('賣家：{s}', { s: esc(s.post.nickname || T('匿名')) })}</span>` : `<span class="who gone">${T('賣家已落架')}</span>`;
     }
-    const n = all.filter((l) => l.type === 'sell' && !isMine(l.id) && itemsOf(l).some((it) => it.c === r.c)).length;
-    return n ? `<a href="#" class="who" data-seller-of="${esc(r.c)}">${T('揀賣家（{n} 個放售）', { n })}</a>` : '';
+    const n = (info(r.g)?.posts || []).filter((l) => l.type === 'sell' && !l.mine && !isMine(l.id) && (l.items?.length ? l.items.some((it) => it.c === r.c) : l.card === r.c)).length;
+    return n ? `<a class="who" href="/${esc(r.g)}/#card=${esc(encodeURIComponent(r.c))}"${r.g === GAME_ID ? ` data-seller-of="${esc(r.c)}"` : ''}>${T('揀賣家（{n} 個放售）', { n })}</a>` : '';
   }
-  const priceOf = (r) => (r.l ? sellerOf(r)?.p : r.p ?? best(r.c)?.price);
+  const priceOf = (r) => (r.l ? sellerOf(r)?.p : r.p ?? info(r.g)?.best(r.c)?.price);
   const cartSum = (l) => l.reduce((a, r) => a + (priceOf(r) || 0) * r.q, 0);
   const cartCount = (l) => l.reduce((a, r) => a + r.q, 0);
   function slSummary(l) {
@@ -395,13 +421,15 @@ const Market = !GAME.trade ? undefined : (() => {
   }
   function renderSL() {
     const l = slLoad();
+    new Set(l.map((r) => r.g)).forEach((g) => { if (!info(g)) loading[g] ||= loadOther(g); });
+    document.querySelectorAll('.cartSync').forEach((x) => { x.hidden = !CLOUD; x.textContent = Auth.user() ? T('已跟帳號同步，網站同 App 都係同一架購物車') : T('登入咗，購物車就會跟住你個帳號'); });
     $('#slN').textContent = l.length;
     $('#slEmpty').hidden = !!l.length;
     $('#slRows').innerHTML = l.map((r) => {
-      const c = S.byId.get(r.c), b = best(r.c), s = r.l && sellerOf(r);
+      const c = cardOf(r), b = info(r.g)?.best(r.c), s = r.l && sellerOf(r);
       return `<tr data-k="${esc(slKey(r))}">
-        <td><img src="${esc(img(c))}" alt="" data-open="${esc(r.c)}"></td>
-        <td>${esc(c.number)} ${rarTag(c.rarity)}<br><span class="hint">${esc(name(c))}</span><br>${sellerLine(r)}</td>
+        <td><img src="${esc(imgOf(r))}" alt="" ${openAttr(r)}></td>
+        <td>${gameTag(r)}${esc(c?.number || r.c)} ${c ? rarTag(c.rarity) : ''}<br><span class="hint">${esc(nameOf(r))}</span><br>${sellerLine(r)}</td>
         <td><input type="number" class="slQ" min="1" max="${s ? s.max : 99}" value="${r.q}"></td>
         <td>${r.l ? `<b>${s?.p ? money(s.p) : '—'}</b>` : `<input type="number" class="slP" min="1" max="100000" step="0.5" value="${r.p ?? ''}" placeholder="${b ? T('參考 {p}', { p: money(b.price) }) : ''}">`}</td>
         <td><button type="button" class="ghost" data-sl-del="${esc(slKey(r))}" title="${T('移除')}">✕</button></td></tr>`;
@@ -414,15 +442,16 @@ const Market = !GAME.trade ? undefined : (() => {
   function renderCart(l) {
     $('#cartTotal').textContent = T('{n} 張 · {m}', { n: cartCount(l), m: money(cartSum(l)) });
     $('#cartList').innerHTML = l.map((r) => {
-      const c = S.byId.get(r.c), p = priceOf(r), k = esc(slKey(r));
-      return `<li><img src="${esc(img(c))}" alt="" data-open="${esc(r.c)}">
-        <div class="n"><span>${esc(c.number)} ${rarTag(c.rarity)}</span><span class="nm" title="${esc(name(c))}">${esc(name(c))}</span>${sellerLine(r)}<b>${p ? money(p * r.q) : T('暫無報價')}</b></div>
+      const c = cardOf(r), p = priceOf(r), k = esc(slKey(r));
+      return `<li><img src="${esc(imgOf(r))}" alt="" ${openAttr(r)}>
+        <div class="n"><span>${gameTag(r)}${esc(c?.number || r.c)} ${c ? rarTag(c.rarity) : ''}</span><span class="nm" title="${esc(nameOf(r))}">${esc(nameOf(r))}</span>${sellerLine(r)}<b>${p ? money(p * r.q) : T('暫無報價')}</b></div>
         <div class="q"><button type="button" data-cart-q="-1" data-k="${k}" aria-label="${T('減一張')}">−</button><span>${r.q}</span><button type="button" data-cart-q="1" data-k="${k}" aria-label="${T('加一張')}">＋</button></div>
         <button type="button" class="ghost" data-sl-del="${k}" title="${T('移除')}" aria-label="${T('移除')}">✕</button></li>`;
     }).join('') || `<li class="hint">${T('撳卡圖上面嘅購物車掣，將卡放入嚟')}</li>`;
     document.querySelectorAll('[data-cart-out]').forEach((b) => { b.disabled = !l.length; });
     document.querySelectorAll('[data-cart-sell]').forEach((b) => { b.disabled = !plain(l).length; });
   }
+  let typing = false;
   function slFromInputs() {
     const l = slLoad();
     document.querySelectorAll('#slRows tr').forEach((tr) => {
@@ -431,34 +460,43 @@ const Market = !GAME.trade ? undefined : (() => {
       r.q = Math.min(Number(tr.querySelector('.slQ').max), Math.max(1, Math.round(Number(tr.querySelector('.slQ').value)) || 1));
       if (p) r.p = p.value ? Number(p.value) : null;
     });
-    localStorage.setItem(SL_KEY, JSON.stringify(l));
+    typing = true; slSave(l); typing = false;
     renderCart(l);
     slSummary(l);
   }
 
-  // ---------- 結算：按賣家分開，逐個聯絡；未揀賣家嘅卡可以一次過放帖徵求 ----------
-  let groups = [];
+  // ---------- 結算：按賣家分開，逐個聯絡；未揀賣家嘅卡按遊戲放帖（一個帖只可以屬於一隻遊戲）----------
+  let groups = [], outMode = 'want';
+  const ownGame = (l) => plain(l).every((r) => r.g === GAME_ID);
   function checkout() {
     const l = slLoad();
     if (!l.length) return toast(T('購物車未有卡'));
-    if (!loaded && plain(l).length < l.length) return toast(T('交易區未載入到，請重新整理再試'));
-    if (plain(l).length === l.length) return openBulk('want', 'list');
+    if (l.some((r) => r.l && !info(r.g)?.ok)) return toast(T('交易區未載入到，請重新整理再試'));
+    if (plain(l).length === l.length && ownGame(l)) return openBulk('want', 'list');
+    openOut('want');
+  }
+  function sellCart() { return ownGame(slLoad()) ? openBulk('sell', 'list') : openOut('sell'); }
+  function openOut(mode) {
+    outMode = mode;
+    $('#outTitle').textContent = T(mode === 'sell' ? '放售' : '結算');
+    $('#outHint').textContent = T(mode === 'sell' ? '一個帖只可以放一隻遊戲嘅卡，請逐隻遊戲放。' : '逐個賣家聯絡，確認有貨同交收方式。本站唔會收錢，亦唔會通知賣家。');
     renderCheckout();
     $('#outDlg').showModal();
   }
   function renderCheckout() {
-    const l = slLoad(), by = new Map();
-    const gone = l.filter((r) => r.l && !sellerOf(r)), rest = plain(l);
-    l.filter((r) => r.l && sellerOf(r)).forEach((r) => {
+    const l = slLoad(), by = new Map(), rest = plain(l), sell = outMode === 'sell';
+    const gone = sell ? [] : l.filter((r) => r.l && !sellerOf(r));
+    if (!sell) l.filter((r) => r.l && sellerOf(r)).forEach((r) => {
       const { post } = sellerOf(r), k = post.contactType + '|' + post.contact;
       if (!by.has(k)) by.set(k, { post, rows: [] });
       by.get(k).rows.push(r);
     });
     groups = [...by.values()];
-    const line = (r) => { const c = S.byId.get(r.c), p = priceOf(r); return `<li><span>${r.q}× ${esc(c.number)} ${rarTag(c.rarity)} ${esc(name(c))}${r.l ? ` <span class="tag">${LANG_LABEL[sellerOf(r).post.lang]}</span>` : ''}</span><b>${p ? money(p * r.q) : T('暫無報價')}</b></li>`; };
+    const ver = (r) => verOf(r.g, sellerOf(r).post.lang), num = (r) => cardOf(r)?.number || r.c, rar = (r) => cardOf(r)?.rarity || '';
+    const line = (r) => { const p = priceOf(r); return `<li><span>${r.q}× ${esc(num(r))} ${rarTag(rar(r))} ${esc(nameOf(r))} <span class="tag">${esc(gameTitle(r.g))}</span>${r.l && sellerOf(r) ? ` <span class="tag">${ver(r)}</span>` : ''}</span><b>${p ? money(p * r.q) : T('暫無報價')}</b></li>`; };
     groups.forEach((g) => {
       g.text = [T('你好，我喺「卡牌單卡格價網」見到你放售，想買：'),
-        ...g.rows.map((r) => { const c = S.byId.get(r.c), p = priceOf(r); return `${r.q}× ${c.number} ${c.rarity} ${name(c)}（${LANG_LABEL[sellerOf(r).post.lang]}）${p ? ' ' + money(p * r.q) : ''}`; }),
+        ...g.rows.map((r) => { const p = priceOf(r); return `${r.q}× ${gameTitle(r.g)} ${num(r)} ${rar(r)} ${nameOf(r)}（${ver(r)}）${p ? ' ' + money(p * r.q) : ''}`; }),
         T('合共 {m}', { m: money(cartSum(g.rows)) }), T('請問仲有冇貨？點樣交收？')].join('\n');
     });
     $('#outBody').innerHTML = groups.map((g, i) => {
@@ -472,7 +510,10 @@ const Market = !GAME.trade ? undefined : (() => {
           <button type="button" data-out-copy="${i}">${T('複製訊息')}</button><button type="button" class="ghost" data-out-done="${i}">${T('已聯絡，移出購物車')}</button></div></section>`;
     }).join('')
       + (gone.length ? `<section class="outGrp"><h4>${T('賣家已落架')}</h4><ul>${gone.map(line).join('')}</ul></section>` : '')
-      + (rest.length ? `<section class="outGrp"><h4><span>${T('未揀賣家')}</span><b>${money(cartSum(rest))}</b></h4><ul>${rest.map(line).join('')}</ul><div class="mkActions"><button type="button" class="primary" data-out-want>${T('放帖徵求')}</button></div></section>` : '');
+      + [...new Set(rest.map((r) => r.g))].map((g) => {
+        const rows = rest.filter((r) => r.g === g);
+        return `<section class="outGrp"><h4><span>${sell ? esc(gameTitle(g)) : T('未揀賣家')}</span><b>${money(cartSum(rows))}</b></h4><ul>${rows.map(line).join('')}</ul><div class="mkActions"><button type="button" class="primary" data-out-post="${esc(g)}">${T(sell ? '放售' : '放帖徵求')}</button></div></section>`;
+      }).join('');
     $('#outTotal').textContent = T('合共 {m}', { m: money(cartSum([...groups.flatMap((g) => g.rows), ...rest])) });
   }
 
@@ -542,7 +583,7 @@ const Market = !GAME.trade ? undefined : (() => {
   function openBulk(type, from = 'deck') {
     if (needLogin()) return;
     const rows = from === 'list'
-      ? plain(slLoad()).map((r) => ({ c: S.byId.get(r.c), q: r.q, b: best(r.c), custom: r.p != null, p: r.p }))
+      ? plain(slLoad()).filter((r) => r.g === GAME_ID).map((r) => ({ c: S.byId.get(r.c), q: r.q, b: best(r.c), custom: r.p != null, p: r.p }))
       : deckRows();
     if (!rows.length) return toast(T(from === 'list' ? '購物車未有卡' : '牌組未有卡牌'));
     bulkFrom = from;
@@ -610,7 +651,7 @@ const Market = !GAME.trade ? undefined : (() => {
       } else await db.create(l);
       clearPicked('bf');
       $('#bulkDlg').close();
-      if (bulkFrom === 'list') { const done = new Set(items.map((it) => it.c)); slSave(slLoad().filter((r) => r.l || !done.has(r.c))); }
+      if (bulkFrom === 'list') { const done = new Set(items.map((it) => it.c)); slSave(slLoad().filter((r) => r.l || r.g !== GAME_ID || !done.has(r.c))); }
       await refresh();
       renderGrid(false); renderDeckAll();
       toast(split ? T('已放 {n} 個帖', { n: items.length }) : T('已放帖：{t} {n} 款卡', { t: T(type === 'sell' ? '出售' : '徵求'), n: items.length }));
@@ -663,10 +704,11 @@ const Market = !GAME.trade ? undefined : (() => {
     $('#slClear').addEventListener('click', () => { if (confirm(T('清空購物車？'))) slSave([]); });
     $('#slRows').addEventListener('input', slFromInputs);
     $('#slRows').addEventListener('change', renderSL); // 超過賣家張數會改返啱嘅數
+    document.body.addEventListener('click', (e) => { const a = e.target.closest('[data-go]'); if (a) location.href = a.dataset.go; });
     document.body.addEventListener('click', (e) => {
       const t = e.target.closest('[data-sl-del],[data-cart-q],[data-cart-out],[data-cart-sell],[data-seller-of]'); if (!t) return;
       if ('cartOut' in t.dataset) return checkout();
-      if ('cartSell' in t.dataset) return openBulk('sell', 'list');
+      if ('cartSell' in t.dataset) return sellCart();
       if (t.dataset.sellerOf) { e.preventDefault(); openCard(t.dataset.sellerOf); return $('#dlgPM').scrollIntoView(); }
       if (t.dataset.slDel) return slSave(slLoad().filter((r) => slKey(r) !== t.dataset.slDel));
       const l = slLoad(), r = l.find((x) => slKey(x) === t.dataset.k);
@@ -690,8 +732,11 @@ const Market = !GAME.trade ? undefined : (() => {
     }, true);
     $('#outClose').addEventListener('click', () => $('#outDlg').close());
     $('#outBody').addEventListener('click', (e) => {
-      const t = e.target.closest('[data-out-copy],[data-out-done],[data-out-want]'); if (!t) return;
-      if ('outWant' in t.dataset) { $('#outDlg').close(); return openBulk('want', 'list'); }
+      const t = e.target.closest('[data-out-copy],[data-out-done],[data-out-post]'); if (!t) return;
+      if (t.dataset.outPost) {
+        if (t.dataset.outPost !== GAME_ID) { location.href = `/${t.dataset.outPost}/#cart=${outMode}`; return; } // 去嗰隻遊戲開放帖表格
+        $('#outDlg').close(); return openBulk(outMode, 'list');
+      }
       if (t.dataset.outCopy) return copy(groups[t.dataset.outCopy].text, T('已複製')).then(() => { t.textContent = T('✓ 已複製'); });
       const del = new Set(groups[t.dataset.outDone].rows.map(slKey));
       slSave(slLoad().filter((r) => !del.has(slKey(r))));
@@ -736,7 +781,12 @@ const Market = !GAME.trade ? undefined : (() => {
     $('#pfCards').innerHTML = S.cards.map((c) => `<option value="${esc(c.id)} ${esc(c.nameEn)}${c.nameZh ? ' ' + esc(c.nameZh) : ''}">`).join('');
     bind();
     Auth.onChange(refresh); // 登入／登出後重新載入，「我的帖子」會跟住變
+    Cart.onChange(() => { if (!typing) renderSL(); });
     await refresh();
+    Cart.init();
+    // 由另一隻遊戲嘅結算轉過嚟：打開放帖表格
+    const cm = location.hash.match(/^#cart=(want|sell)$/);
+    if (cm) { history.replaceState(null, '', location.pathname + location.search); openBulk(cm[1], 'list'); }
   }
 
   // 牌組頁：交易區有幾多帖同牌組入面嘅卡有關

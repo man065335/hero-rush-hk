@@ -94,6 +94,7 @@ const Auth = (() => {
     await call('/user', { method: 'PUT', token: await token(), body: JSON.stringify({ password: pw }) });
   }
   async function signOut() {
+    if (typeof Cart !== 'undefined') await Cart.leave();
     const tok = session?.access_token;
     save(null);
     if (tok) call('/logout', { method: 'POST', token: tok }).catch(() => {});
