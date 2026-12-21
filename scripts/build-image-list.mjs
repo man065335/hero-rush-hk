@@ -1,5 +1,5 @@
 // R2 圖片清單：全部卡圖、原盒、散包、預組圖 → data/img-sync/0.json … 143.json（[[R2 名, 來源網址], …]）
-// workers/card-images.js 每 10 分鐘讀一份（一日讀晒），將 R2 未有嘅圖補返上去，所以新卡、新盒最遲一日內會自動有圖。
+// workers/card-images.js 每 5 分鐘讀一份（一日讀兩轉），將 R2 未有嘅圖補返上去，所以新卡、新盒最遲一日內會自動有圖。
 // 卡表或者盒價更新之後執行：node scripts/build-image-list.mjs
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -19,8 +19,9 @@ for (const dir of ['data/', 'data/one-piece/', 'data/gundam/']) {
   for (const c of await readJson(dir + 'cards.json')) { add(c.imageUrl); add(c.imageUrlZh); }
   for (const s of Object.values((await readJson(dir + 'sealed.json'))?.sets || {})) add(s.img);
 }
-const shards = Array.from({ length: 144 }, () => []);
-[...list].sort(([a], [b]) => (a < b ? -1 : 1)).forEach((x, i) => shards[i % 144].push(x));
+// 每份係一段連續嘅檔名，worker 列一次 R2 就知邊張未有
+const sorted = [...list].sort(([a], [b]) => (a < b ? -1 : 1)), size = Math.ceil(sorted.length / 144);
+const shards = Array.from({ length: 144 }, (_, i) => sorted.slice(i * size, (i + 1) * size));
 await mkdir(new URL('data/img-sync/', root), { recursive: true });
 await Promise.all(shards.map((s, i) => writeFile(new URL(`data/img-sync/${i}.json`, root), JSON.stringify(s))));
 console.log(`images: ${list.size}`);
