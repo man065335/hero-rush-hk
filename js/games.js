@@ -15,7 +15,7 @@ const GAMES = {
     langs: { ja: '日文版', tc: '繁中版', en: '英文版' },
     setOrder: ['OP', 'ST', 'EB', 'PRB', 'FAMILY', 'P', 'LTD'],
     rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SEC', 'SP卡', 'TR', 'P'],
-    cardPages: false, trade: false, effectsFile: true, // 交易區等登入功能做好先開
+    cardPages: false, trade: true, effectsFile: true,
     copyright: '尾田栄一郎／集英社・フジテレビ・東映アニメーション / BANDAI',
   },
 };

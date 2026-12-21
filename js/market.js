@@ -594,6 +594,10 @@ const Market = !GAME.trade ? undefined : (() => {
     $('#mkMode').hidden = CLOUD;
     // 相片要雲端（Supabase Storage）；示範模式唔顯示
     document.querySelectorAll('.photoField').forEach((x) => { x.hidden = !CLOUD; });
+    // 版本選項跟遊戲（Hero Rush：英文／簡中；One Piece：日文／繁中／英文）
+    const langOpts = Object.keys(GAME.langs).map((k) => `<option value="${k}">${esc(LANG_LABEL[k])}</option>`).join('');
+    $('#pfLang').innerHTML = $('#bfLang').innerHTML = langOpts;
+    $('#mkLang').innerHTML = `<option value="">${T('全部版本')}</option>` + langOpts;
     $('#pfCards').innerHTML = S.cards.map((c) => `<option value="${esc(c.id)} ${esc(c.nameEn)}${c.nameZh ? ' ' + esc(c.nameZh) : ''}">`).join('');
     bind();
     Auth.onChange(refresh); // 登入／登出後重新載入，「我的帖子」會跟住變

@@ -5,6 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { shops } from './shops.mjs';
 import { overseas, fetchFx } from './overseas.mjs';
 import { buildSealed } from './sealed.mjs';
+import { marketPrices } from './market-prices.mjs';
 
 // 露天標題多數冇講係咩語言版本：只收有註明 英文版／簡中 嘅
 const SOURCES = [
@@ -118,25 +119,11 @@ const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
 const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 const hist = await readJson('data/history.json', { days: [], s: {} });
 // 本站交易區嘅放售帖（public_listings，用公開 publishable key 讀）：每張卡每個版本最低放售價
-const market = {};
+let market = {};
 try {
-  const cfg = await readFile(new URL('js/config.js', root), 'utf8');
-  const url = cfg.match(/supabaseUrl:\s*'([^']+)'/)?.[1], key = cfg.match(/supabaseAnonKey:\s*'([^']+)'/)?.[1];
-  if (url && key) {
-    const res = await fetch(`${url}/rest/v1/public_listings?select=type,card_id,lang,price,items&type=eq.sell&limit=5000`, { headers: { apikey: key } });
-    if (!res.ok) throw new Error(res.status);
-    const rows = await res.json();
-    for (const l of rows) {
-      const items = l.items && l.items.length ? l.items : [{ c: l.card_id, p: l.price }];
-      for (const it of items) {
-        const p = Number(it.p);
-        if (!it.c || !(p > 0)) continue;
-        const k = `${it.c}|${l.lang}`;
-        market[k] = Math.min(market[k] ?? Infinity, p);
-      }
-    }
-    report.push(`market: ${rows.length} sell listings, ${Object.keys(market).length} card prices`);
-  }
+  const r = await marketPrices(root, 'hero-rush');
+  market = r.market;
+  report.push(`market: ${r.n} sell listings, ${Object.keys(market).length} card prices`);
 } catch (e) { report.push(`market: FAILED (${e.message})`); }
 const chg = {};
 {

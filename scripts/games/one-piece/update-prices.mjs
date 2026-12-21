@@ -4,6 +4,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { shops } from './shops.mjs';
 import { fetchFx } from '../../overseas.mjs';
+import { marketPrices } from '../../market-prices.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const DIR = 'data/one-piece/';
@@ -96,21 +97,28 @@ for (const list of Object.values(prices)) list.sort((a, b) => a.price - b.price)
 const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
 const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), k = b.length >> 1; return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; };
 const hist = await readJson(DIR + 'history.json', { days: [], s: {} });
+// 第四欄：本站玩家放售最低價
+let market = {};
+try { const r = await marketPrices(root, 'one-piece'); market = r.market; console.log(`market: ${r.n} sell listings`); } catch (e) { console.log(`market: FAILED (${e.message})`); }
 const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 let idx = hist.days.indexOf(today);
 if (idx < 0) { hist.days.push(today); for (const ser of Object.values(hist.s)) ser.forEach((a) => a.push(null)); idx = hist.days.length - 1; }
-for (const [id, list] of Object.entries(prices)) {
+for (const id of new Set([...Object.keys(prices), ...Object.keys(market).map((k) => k.split('|')[0])])) {
+  const list = prices[id] || [];
   for (const lang of LANGS) {
     // 有貨就用有貨價；全部缺貨就用卡舖標價，等走勢唔會斷
     const all = list.filter((o) => o.lang === lang);
     const hk = (all.some((o) => o.inStock) ? all.filter((o) => o.inStock) : all).map((o) => o.price);
     const key = `${id}|${lang}`;
-    if (!hk.length && !hist.s[key]) continue;
-    const ser = (hist.s[key] ||= [[], [], []]);
+    const mk = market[key] ?? null;
+    if (!hk.length && mk == null && !hist.s[key]) continue;
+    const ser = (hist.s[key] ||= [[], [], [], []]);
+    while (ser.length < 4) ser.push([]);
     ser.forEach((a) => { while (a.length < hist.days.length) a.push(null); });
     ser[0][idx] = hk.length ? r1(Math.min(...hk)) : null;
     ser[1][idx] = r1(median(hk));
     ser[2][idx] = null;
+    ser[3][idx] = r1(mk);
   }
 }
 while (hist.days.length > 180) { hist.days.shift(); for (const ser of Object.values(hist.s)) ser.forEach((a) => a.shift()); }
