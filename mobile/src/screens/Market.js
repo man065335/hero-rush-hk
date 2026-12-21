@@ -108,7 +108,7 @@ export default function Market({ navigation }) {
           <Select style={{ flex: 1 }} label="稀有度" value={f.rar} onChange={(x) => set({ rar: x })} opts={[['', '全部稀有度'], ...(S.g?.rars || []).map((r) => [r, r])]} />
           <Select style={{ flex: 1 }} label="排序" value={f.sort} onChange={(x) => set({ sort: x })} opts={[['num', '按編號'], ['low', '價錢：平至貴'], ['high', '價錢：貴至平'], ['sources', '最多報價']]} />
         </View>
-        <Select label="卡店" value={f.shop} onChange={(x) => set({ shop: x })} opts={[['', '全部卡店'], ...shops.map((s) => [s.id, s.region === 'overseas' ? `${s.name}（${s.country || '海外'}）` : s.name])]} />
+        <Select label="卡店" value={f.shop} onChange={(x) => { if (S.g.shops[x]?.region === 'overseas') S.overseas = true; set({ shop: x }); emit(); }} opts={[['', '全部卡店'], ...shops.map((s) => [s.id, s.region === 'overseas' ? `${s.name}（${s.country || '海外'}）` : s.name])]} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
           <Check t="只顯示有報價" value={f.priced} onChange={(x) => set({ priced: x })} />
           <Check t="只計有貨" value={S.stock} onChange={(x) => { S.stock = x; emit(); }} />

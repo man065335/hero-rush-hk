@@ -107,7 +107,7 @@ function tile(x, i) {
   const g = GAMES[x.game];
   const name = x.nameZh || x.nameEn;
   return `<a class="hc" href="/${x.game}/#card=${encodeURIComponent(x.id)}">
-    <div class="im"><img loading="lazy" src="${esc(x.img)}" alt="${esc(name)}">${kind === 'mk' ? '' : `<span class="rank">#${rank(x)}</span>`}<span class="gm">${esc(g.name)}</span></div>
+    <div class="im"><img loading="lazy" src="${esc(HR_IMG(x.img))}" alt="${esc(name)}">${kind === 'mk' ? '' : `<span class="rank">#${rank(x)}</span>`}<span class="gm">${esc(g.name)}</span></div>
     <div class="bd"><span class="num">${esc(x.number)}<span class="tag">${esc(x.rarity)}</span><span class="tag">${esc(g.langs[x.lang] || x.lang)}</span></span>
       <span class="nm">${esc(name)}</span>
       ${x.prev ? `<span class="up">▲ ${Math.round((x.price - x.prev) / x.prev * 100)}%（${money(x.prev)} → ${money(x.price)}）</span>` : ''}

@@ -73,6 +73,8 @@ const EN = {
   '卡牌': 'Card',
   '{n} 張卡（{w} 張有{l}報價）': '{n} cards ({w} with {l} prices)',
   '新加坡': 'Singapore',
+  '日本': 'Japan',
+  '遊遊亭': 'Yuyu-tei',
   '馬來西亞': 'Malaysia',
   '台灣': 'Taiwan',
   '菲律賓': 'Philippines',

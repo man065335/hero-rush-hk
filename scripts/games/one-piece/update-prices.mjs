@@ -2,7 +2,8 @@
 // 用法：node scripts/games/one-piece/update-prices.mjs [--skip-heavy]
 // 同一卡號有普通、異畫、SP、再版等版本；配唔到把握嘅（再版、特別異畫、漫畫、狀態卡等）寧願唔配。
 import { readFile, writeFile } from 'node:fs/promises';
-import { shops } from './shops.mjs';
+import { shops as hkShops } from './shops.mjs';
+import { yuyutei, kyo } from '../../overseas-games.mjs';
 import { fetchFx } from '../../overseas.mjs';
 import { marketPrices } from '../../market-prices.mjs';
 
@@ -13,6 +14,8 @@ const readJson = async (p, fb) => { try { return JSON.parse(await readFile(new U
 const cards = await readJson(DIR + 'cards.json', []);
 const old = await readJson(DIR + 'prices.json', { prices: {} });
 const skipHeavy = process.argv.includes('--skip-heavy');
+// 測試用：--only=yuyutei,kyo 只抓呢幾間，其餘沿用上次價錢
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 
 // ---------- 標題 → 卡 ----------
 const byId = new Map(cards.map((c) => [c.id, c]));
@@ -60,6 +63,35 @@ export function matchTitle(title) {
   return base.id;
 }
 
+// ---------- 海外：罕貴度同系列都分開列明 ----------
+// set = 'OP05'；kind = '' 普通、'P' 異畫、'SP'／'TR'
+function pick(number, set, rarity, kind) {
+  const c = (byNumber.get(number) || []).filter((x) => x.set === set && (kind === 'SP' ? x.rarity === 'SP卡' : kind === 'TR' ? x.rarity === 'TR' : x.rarity === rarity && /_p\d+$/.test(x.id) === (kind === 'P')));
+  // 補充包同彈第二張異畫通常係特別異畫，所以揀最細號碼；PRB 每張卡有幾款閃卡，分唔到就唔配
+  if (kind === 'P' && !/^PRB/.test(set)) c.sort((a, b) => a.variant - b.variant).splice(1);
+  return c.length === 1 ? c[0].id : null;
+}
+const YY_SKIP = /スーパーパラレル|サイン|箔押し|描き下ろし|左側|中央|右側|エラッタ|ホロ|記念|付録|大会|優勝/;
+const KYO_RAR = { Common: 'C', Uncommon: 'UC', Rare: 'R', 'Super Rare': 'SR', 'Secret Rare': 'SEC', Leader: 'L' };
+const KYO_SKIP = /foil|full art|gold|silver|reprint|topper|heroine leader|wanted|manga|gem|diamond|navy|metal|alternate|yabuki|special|signed/i;
+const shops = [
+  ...hkShops,
+  yuyutei({
+    game: 'opc', first: 'op01', sets: /^(op|eb|prb|st)\d{2}$/,
+    match: (r) => (YY_SKIP.test(r.name) ? null : pick(r.number, r.set, r.rarity.replace(/^P-/, ''), /^(SP|TR)$/.test(r.rarity) ? r.rarity : /^P-/.test(r.rarity) ? 'P' : '')),
+  }),
+  kyo({
+    productLine: 'OPJP',
+    match: (r) => {
+      const set = (r.set.match(/^(OP|EB|PRB|ST)\d{2}(?=:)/) || [])[0], rar = r.rarity.replace(/\s*\(OP\)$/, '');
+      const ver = (r.name.match(/\([^)]*\)/g) || []).join('');
+      if (!set || KYO_SKIP.test(ver)) return null;
+      if (rar === 'Special Parallel' || /\(SP\)/.test(ver)) return pick(r.number, set, null, 'SP');
+      return KYO_RAR[rar] ? pick(r.number, set, KYO_RAR[rar], /par[ae]llel/i.test(ver) ? 'P' : '') : null;
+    },
+  }),
+];
+
 // ---------- 抓價 ----------
 const prices = {}, report = [], unmatched = [];
 const add = (id, o) => (prices[id] ||= []).push(o);
@@ -75,25 +107,28 @@ for (const shop of shops.filter((s) => !s.disabled)) {
     for (const [id, list] of Object.entries(old.prices || {})) for (const o of list) if (o.shop === shop.id) { add(id, { ...o, stale: true }); n++; }
     report.push(`${shop.id}: ${why} — kept ${n} old prices`);
   };
+  if (only && !only.includes(shop.id)) { keepOld('not selected'); continue; }
   if (skipHeavy && shop.heavy) { keepOld('skipped (heavy)'); continue; }
   const t0 = Date.now();
   try {
     const rows = await shop.fetchListings();
     let matched = 0;
     for (const r of rows) {
-      const price = Number(r.price);
-      if (!(price >= 1 && price < 99999) || !LANGS.includes(r.lang)) continue;
-      const id = matchTitle(r.title);
+      const os = shop.region === 'overseas', rate = os ? fx[shop.currency] : 1;
+      if (!rate) throw new Error(`no ${shop.currency} rate`);
+      const price = os ? Math.round(r.price * rate * 10) / 10 : Number(r.price);
+      if (!(price >= (os ? 0.1 : 1) && price < 99999) || !LANGS.includes(r.lang)) continue;
+      const id = os ? r.id : matchTitle(r.title);
       if (!id) { unmatched.push(`${shop.id}: ${r.title} $${price}`); continue; }
       matched++;
-      add(id, { shop: shop.id, price, inStock: !!r.inStock, lang: r.lang, kind: 'shop' });
+      add(id, { shop: shop.id, price, inStock: !!r.inStock, lang: r.lang, kind: 'shop', ...(os && { region: 'overseas', cur: shop.currency, orig: r.price }) });
     }
     report.push(`${shop.id}: ${rows.length} listings, ${matched} matched (${Date.now() - t0}ms)`);
   } catch (e) { keepOld(`FAILED (${e.message})`); }
 }
 for (const list of Object.values(prices)) list.sort((a, b) => a.price - b.price);
 
-// ---------- 每日價格記錄（同 Hero Rush 一樣格式；冇海外價，第三欄留空） ----------
+// ---------- 每日價格記錄（同 Hero Rush 一樣格式） ----------
 const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
 const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), k = b.length >> 1; return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; };
 const hist = await readJson(DIR + 'history.json', { days: [], s: {} });
@@ -107,17 +142,19 @@ for (const id of new Set([...Object.keys(prices), ...Object.keys(market).map((k)
   const list = prices[id] || [];
   for (const lang of LANGS) {
     // 有貨就用有貨價；全部缺貨就用卡舖標價，等走勢唔會斷
-    const all = list.filter((o) => o.lang === lang);
+    const all = list.filter((o) => o.lang === lang && o.region !== 'overseas');
+    const os = list.filter((o) => o.lang === lang && o.region === 'overseas');
+    const osP = (os.some((o) => o.inStock) ? os.filter((o) => o.inStock) : os).map((o) => o.price);
     const hk = (all.some((o) => o.inStock) ? all.filter((o) => o.inStock) : all).map((o) => o.price);
     const key = `${id}|${lang}`;
     const mk = market[key] ?? null;
-    if (!hk.length && mk == null && !hist.s[key]) continue;
+    if (!hk.length && !osP.length && mk == null && !hist.s[key]) continue;
     const ser = (hist.s[key] ||= [[], [], [], []]);
     while (ser.length < 4) ser.push([]);
     ser.forEach((a) => { while (a.length < hist.days.length) a.push(null); });
     ser[0][idx] = hk.length ? r1(Math.min(...hk)) : null;
     ser[1][idx] = r1(median(hk));
-    ser[2][idx] = null;
+    ser[2][idx] = osP.length ? r1(Math.min(...osP)) : null;
     ser[3][idx] = r1(mk);
   }
 }
@@ -133,7 +170,7 @@ for (const [k, ser] of Object.entries(hist.s)) {
 
 await writeFile(new URL(DIR + 'prices.json', root), JSON.stringify({
   updatedAt: new Date().toISOString(), fx, chg,
-  shops: shops.filter((s) => !s.disabled).map((s) => ({ id: s.id, name: s.name, url: s.url, platform: s.platform, region: 'hk', country: '香港', currency: 'HKD' })),
+  shops: shops.filter((s) => !s.disabled).map((s) => ({ id: s.id, name: s.name, url: s.url, platform: s.platform, region: s.region || 'hk', country: s.country || '香港', currency: s.currency || 'HKD' })),
   prices,
 }));
 console.log(report.join('\n'));

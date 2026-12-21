@@ -369,7 +369,7 @@ const Market = !GAME.trade ? undefined : (() => {
   const verOf = (g, lang) => T(GAMES[g].langs[lang] || lang);
   const cardOf = (r) => info(r.g)?.byId.get(r.c);
   const nameOf = (r) => { const c = cardOf(r); return c ? (info(r.g).lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id : T('載入緊…'); };
-  const imgOf = (r) => { const c = cardOf(r); return c ? (info(r.g).lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl) : ''; };
+  const imgOf = (r) => { const c = cardOf(r); return c ? HR_IMG(info(r.g).lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl) : ''; };
   // 撳卡圖：呢隻遊戲就開卡牌詳情，其他遊戲就轉過去
   const openAttr = (r) => (r.g === GAME_ID ? `data-open="${esc(r.c)}"` : `data-go="/${esc(r.g)}/#card=${esc(encodeURIComponent(r.c))}"`);
   const gameTag = (r) => (r.g === GAME_ID ? '' : `<span class="tag">${esc(gameTitle(r.g))}</span> `);

@@ -2,7 +2,8 @@
 // 用法：node scripts/games/gundam/update-prices.mjs [--skip-heavy]
 // 同一卡號有原版同異畫（稀有度後面加「+」）；活動贈品、特別收錄、狀態卡等配唔到把握嘅寧願唔配。
 import { readFile, writeFile } from 'node:fs/promises';
-import { shops } from './shops.mjs';
+import { shops as hkShops } from './shops.mjs';
+import { yuyutei, kyo } from '../../overseas-games.mjs';
 import { fetchFx } from '../../overseas.mjs';
 import { marketPrices } from '../../market-prices.mjs';
 import { buildSealed } from './sealed.mjs';
@@ -14,6 +15,8 @@ const readJson = async (p, fb) => { try { return JSON.parse(await readFile(new U
 const cards = await readJson(DIR + 'cards.json', []);
 const old = await readJson(DIR + 'prices.json', { prices: {} });
 const skipHeavy = process.argv.includes('--skip-heavy');
+// 測試用：--only=yuyutei,kyo 只抓呢幾間，其餘沿用上次價錢
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 
 // ---------- 標題 → 卡 ----------
 const byId = new Map(cards.map((c) => [c.id, c]));
@@ -51,6 +54,31 @@ export function matchTitle(title) {
   return cands.find((c) => !c.variant)?.id || null;
 }
 
+// ---------- 海外：罕貴度同系列都分開列明 ----------
+function pick(number, set, rarity) {
+  // 遊遊亭嘅「LK」= 官方 LKR+／LKU+／LKC+；「SP」= 舊卡號喺新一彈再出嘅特別版
+  const same = { LK: (x) => /^LK/.test(x.rarity), SP: () => !number.startsWith(set) }[rarity] || ((x) => normRar(x.rarity) === normRar(rarity));
+  const c = (byNumber.get(number) || []).filter((x) => x.set === set && same(x));
+  return c.length === 1 ? c[0].id : null;
+}
+const YY_SKIP = /スーパーパラレル|サイン|箔押し|記念|付録|大会|優勝|参加|プレミアム(?:グッズ|カード)|キャンペーン/;
+const KYO_RAR = { Common: 'C', Uncommon: 'U', Rare: 'R', 'Legend Rare': 'LR' };
+const shops = [
+  ...hkShops,
+  yuyutei({
+    game: 'gcg', first: 'gd01', sets: /^(gd|st|eb|sc)\d{2}$/,
+    match: (r) => (YY_SKIP.test(r.name) ? null : pick(r.number, r.set, r.rarity)),
+  }),
+  kyo({
+    productLine: 'GDM',
+    match: (r) => {
+      const [, rar, plus] = r.rarity.replace(/\s*\(GD\)$/, '').match(/^(.*?)\s*(\+*)$/);
+      if (!KYO_RAR[rar] || /limited|promo|beta/i.test(r.set)) return null;
+      return pick(r.number, r.number.split('-')[0], KYO_RAR[rar] + plus);
+    },
+  }),
+];
+
 // ---------- 抓價 ----------
 const prices = {}, report = [], unmatched = [];
 const add = (id, o) => (prices[id] ||= []).push(o);
@@ -66,18 +94,21 @@ for (const shop of shops.filter((s) => !s.disabled)) {
     for (const [id, list] of Object.entries(old.prices || {})) for (const o of list) if (o.shop === shop.id) { add(id, { ...o, stale: true }); n++; }
     report.push(`${shop.id}: ${why} — kept ${n} old prices`);
   };
+  if (only && !only.includes(shop.id)) { keepOld('not selected'); continue; }
   if (skipHeavy && shop.heavy) { keepOld('skipped (heavy)'); continue; }
   const t0 = Date.now();
   try {
     const rows = await shop.fetchListings();
     let matched = 0;
     for (const r of rows) {
-      const price = Number(r.price);
-      if (!(price >= 1 && price < 99999) || !LANGS.includes(r.lang)) continue;
-      const id = matchTitle(r.title);
+      const os = shop.region === 'overseas', rate = os ? fx[shop.currency] : 1;
+      if (!rate) throw new Error(`no ${shop.currency} rate`);
+      const price = os ? Math.round(r.price * rate * 10) / 10 : Number(r.price);
+      if (!(price >= (os ? 0.1 : 1) && price < 99999) || !LANGS.includes(r.lang)) continue;
+      const id = os ? r.id : matchTitle(r.title);
       if (!id) { unmatched.push(`${shop.id}: ${r.title} $${price}`); continue; }
       matched++;
-      add(id, { shop: shop.id, price, inStock: !!r.inStock, lang: r.lang, kind: 'shop' });
+      add(id, { shop: shop.id, price, inStock: !!r.inStock, lang: r.lang, kind: 'shop', ...(os && { region: 'overseas', cur: shop.currency, orig: r.price }) });
     }
     report.push(`${shop.id}: ${rows.length} listings, ${matched} matched (${Date.now() - t0}ms)`);
   } catch (e) { keepOld(`FAILED (${e.message})`); }
@@ -93,7 +124,7 @@ for (const [id, list] of Object.entries(prices)) {
 }
 report.push(`outliers dropped: ${dropped}`);
 
-// ---------- 每日價格記錄（同 Hero Rush 一樣格式；冇海外價，第三欄留空） ----------
+// ---------- 每日價格記錄（同 Hero Rush 一樣格式） ----------
 const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
 const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), k = b.length >> 1; return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; };
 const hist = await readJson(DIR + 'history.json', { days: [], s: {} });
@@ -107,17 +138,19 @@ for (const id of new Set([...Object.keys(prices), ...Object.keys(market).map((k)
   const list = prices[id] || [];
   for (const lang of LANGS) {
     // 有貨就用有貨價；全部缺貨就用卡舖標價，等走勢唔會斷
-    const all = list.filter((o) => o.lang === lang);
+    const all = list.filter((o) => o.lang === lang && o.region !== 'overseas');
+    const os = list.filter((o) => o.lang === lang && o.region === 'overseas');
+    const osP = (os.some((o) => o.inStock) ? os.filter((o) => o.inStock) : os).map((o) => o.price);
     const hk = (all.some((o) => o.inStock) ? all.filter((o) => o.inStock) : all).map((o) => o.price);
     const key = `${id}|${lang}`;
     const mk = market[key] ?? null;
-    if (!hk.length && mk == null && !hist.s[key]) continue;
+    if (!hk.length && !osP.length && mk == null && !hist.s[key]) continue;
     const ser = (hist.s[key] ||= [[], [], [], []]);
     while (ser.length < 4) ser.push([]);
     ser.forEach((a) => { while (a.length < hist.days.length) a.push(null); });
     ser[0][idx] = hk.length ? r1(Math.min(...hk)) : null;
     ser[1][idx] = r1(median(hk));
-    ser[2][idx] = null;
+    ser[2][idx] = osP.length ? r1(Math.min(...osP)) : null;
     ser[3][idx] = r1(mk);
   }
 }
@@ -133,7 +166,7 @@ for (const [k, ser] of Object.entries(hist.s)) {
 
 await writeFile(new URL(DIR + 'prices.json', root), JSON.stringify({
   updatedAt: new Date().toISOString(), fx, chg,
-  shops: shops.filter((s) => !s.disabled).map((s) => ({ id: s.id, name: s.name, url: s.url, platform: s.platform, region: 'hk', country: '香港', currency: 'HKD' })),
+  shops: shops.filter((s) => !s.disabled).map((s) => ({ id: s.id, name: s.name, url: s.url, platform: s.platform, region: s.region || 'hk', country: s.country || '香港', currency: s.currency || 'HKD' })),
   prices,
 }));
 // 每一彈原盒／單包／預組價錢；出錯都唔影響單卡價錢

@@ -12,9 +12,14 @@ xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b > /dev/null
 xcrun simctl ui "$DEV" appearance light
 xcrun simctl install "$DEV" "$T/Payload/App.app"
 crash() { ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -v -i "maestro\|xctest" || true; cp ~/Library/Logs/DiagnosticReports/*.ips shots/ 2>/dev/null || true; }
+walk() { (cd shots && maestro --device "$DEV" test "../test/ios-$1.yaml"); }
+# 新模擬器會彈一次 Siri 通知遮住返回掣，撳中就會去咗「設定」：只係呢個情況先重跑一次
+siri() { maestro --device "$DEV" hierarchy 2>/dev/null | grep -q "Apple Intelligence" && echo "Siri notification opened Settings, retrying"; }
+# 新版 Maestro 將影相放喺 ~/.maestro/tests
+keep() { find ~/.maestro/tests -name '[0-9][0-9]-*.png' -exec cp {} shots/ \; ; }
+trap keep EXIT
 run() {
-  # 影相會存喺執行嘅資料夾
-  (cd shots && maestro --device "$DEV" test "../test/ios-$1.yaml") || { xcrun simctl io "$DEV" screenshot shots/failed.png; maestro --device "$DEV" hierarchy > shots/hierarchy.json 2>/dev/null; python3 test/labels.py shots/hierarchy.json; crash; exit 1; }
+  walk "$1" || { siri && walk "$1"; } || { xcrun simctl io "$DEV" screenshot shots/failed.png; maestro --device "$DEV" hierarchy > shots/hierarchy.json 2>/dev/null; python3 test/labels.py shots/hierarchy.json; crash; exit 1; }
 }
 run light
 xcrun simctl ui "$DEV" appearance dark; sleep 2

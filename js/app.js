@@ -35,7 +35,7 @@ async function load() {
 
 const SET_ORDER = GAME.setOrder;
 const RAR_ORDER = GAME.rarOrder;
-const img = (c) => (S.lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl);
+const img = (c) => HR_IMG(S.lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl);
 // 英文版顯示英文名，其他版本（簡中／繁中／日文）顯示中文名
 const name = (c) => (S.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id;
 const shopName = (id) => T(S.shops[id]?.name || id);
@@ -793,6 +793,8 @@ function bind() {
   });
   $('#curNote').hidden = S.cur === 'HKD';
   $('#dlgWatch').addEventListener('click', () => { toggleWatch(S.dlgCard); openCard(S.dlgCard); renderGrid(false); });
+  // 揀咗海外舖：自動計埋海外報價，唔係就一張卡都冇
+  $('#fShop').addEventListener('change', (e) => { if (S.shops[e.target.value]?.region === 'overseas') $('#fOverseas').checked = true; });
   ['#fSet', '#fRarity', '#fShop', '#sort', '#fPriced', '#fStock', '#fOverseas', '#fWatch'].forEach((s) => $(s).addEventListener('change', () => { renderGrid(); renderDeckAll(); }));
   $('#more').addEventListener('click', () => { S.shown += PAGE; renderGrid(false); });
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));

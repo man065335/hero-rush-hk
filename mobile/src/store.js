@@ -1,7 +1,7 @@
 // App 狀態同計價邏輯（規則同網站 js/app.js 一致）。S 係唯一狀態，改完 call emit()，用 useS() 嘅畫面會重畫。
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { GAMES, SITE, THEME_NAME } from './config';
+import { GAMES, IMG_BASE, SITE, THEME_NAME } from './config';
 import { getJson } from './files';
 
 export const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', CNY: '¥' };
@@ -23,7 +23,7 @@ const K = (k) => `${S.gameId}:${k}`;
 
 export const game = () => GAMES[S.gameId];
 export const langLabel = (l) => game().langs[l] || l;
-export const abs = (u) => (u && u.startsWith('/') ? SITE + u : u);
+export const abs = (u) => (/^\/img\/(one-piece|gundam)\//.test(u || '') ? IMG_BASE + u.slice(4) : u && u.startsWith('/') ? SITE + u : u);
 // 列表用細圖慳流量：Hero Rush 圖床可以指定闊度
 export const imgOf = (c, small, lang = S.lang) => {
   const u = abs(lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl) || '';
