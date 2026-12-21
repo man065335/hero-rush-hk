@@ -51,7 +51,10 @@ main { padding: 12px 16px; }
 .tag { display: inline-block; font-size: 10px; padding: 0 4px; border-radius: 3px; border: 1px solid var(--line); color: var(--muted); }
 .more { display: block; margin: 16px auto; }
 
-.deckSide { position: sticky; top: 124px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 144px); }
+.sideCol { position: sticky; top: 124px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 144px); }
+.deckSide, .cartSide { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.deckSide { flex: none; max-height: 34vh; }
+.cartSide { flex: 0 1 auto; }
 .deckSideHead { display: flex; justify-content: space-between; }
 .sideList { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; }
 .sideList li { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
@@ -437,3 +440,17 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
   .tab:hover { color: var(--text); }
   .tab.active { border-color: var(--accent); color: var(--text); }
 }
+/* 購物車欄（電腦版）；手機喺「交易 → 購物車」 */
+.card .slAddBtn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.cartList { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; min-height: 60px; }
+.cartList li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.cartList img { width: 38px; border-radius: 3px; cursor: pointer; }
+.cartList .n { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cartList .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.cartList b { color: var(--accent2); }
+.cartList .q { display: flex; align-items: center; gap: 6px; }
+.cartList button { min-width: 26px; padding: 2px 6px; }
+.cartBtns { display: flex; gap: 8px; }
+.cartBtns button { flex: 1; }
+.cartBtns .primary { flex: 2; }
+@media (max-width: 860px) { .sideCol { position: static; max-height: none; } .cartSide { display: none; } }

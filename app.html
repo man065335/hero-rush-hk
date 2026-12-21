@@ -83,6 +83,7 @@
         <div class="grid" id="grid"></div>
         <button class="more" id="more" hidden>顯示更多</button>
       </div>
+      <div class="sideCol">
       <aside class="deckSide" id="deckSide">
         <div class="deckSideHead" id="deckSideHead">
           <strong id="sideDeckName" data-noi18n></strong>
@@ -92,6 +93,18 @@
         <ul class="sideList" id="sideList"></ul>
         <button class="primary" data-goto="deck">查看牌組 / 匯出</button>
       </aside>
+      <aside class="cartSide" id="cartSide" aria-label="購物車">
+        <div class="deckSideHead">
+          <strong>購物車</strong>
+          <span id="cartTotal"></span>
+        </div>
+        <div class="cartBtns">
+          <button type="button" class="primary" data-cart-post="want">結算（放帖徵求）</button>
+          <button type="button" data-cart-post="sell">放售</button>
+        </div>
+        <ul class="cartList" id="cartList"></ul>
+      </aside>
+      </div>
     </div>
   </section>
 
@@ -101,7 +114,7 @@
     <div class="modeSwitch mkTabs">
       <button data-mk-tab="feed" class="active">最新帖子 <span class="badge" id="mkFeedN">0</span></button>
       <button data-mk-tab="mine">我的帖子 <span class="badge" id="mkMineN">0</span></button>
-      <button data-mk-tab="list">放售清單 <span class="badge" id="slN">0</span></button>
+      <button data-mk-tab="list">購物車 <span class="badge" id="slN">0</span></button>
     </div>
     <div class="mkPane" data-pane="feed">
     <div class="mkBar">
@@ -124,17 +137,17 @@
       <div class="mkList" id="mkMine"></div>
     </div>
     <div class="mkPane" data-pane="list" hidden>
-      <p class="hint">一次過放售多張卡：喺卡牌詳情撳「＋ 放售清單」，或者喺下面搜尋加入。填好數量同價錢之後，可以逐張分開放帖，或者合併做一個帖。</p>
+      <p class="hint">揀啱嘅卡先放入購物車：撳卡圖上面嘅購物車掣，或者喺下面搜尋加入。填好數量同價錢之後，可以「結算」一次過放帖徵求，或者一次過放售。</p>
       <div class="slAdd">
         <input id="slQ" list="pfCards" autocomplete="off" placeholder="輸入卡名或編號加入清單">
         <button type="button" id="slAddBtn">加入</button>
         <button type="button" id="slFromDeck">由牌組加入</button>
         <button type="button" id="slClear" class="ghost">清空</button>
       </div>
-      <div class="bfTableWrap slWrap"><table class="bfTable slTable"><thead><tr><th></th><th>卡牌</th><th>數量</th><th>售價</th><th></th></tr></thead><tbody id="slRows"></tbody></table></div>
-      <p class="empty" id="slEmpty">清單未有卡。</p>
+      <div class="bfTableWrap slWrap"><table class="bfTable slTable"><thead><tr><th></th><th>卡牌</th><th>數量</th><th>你的單價</th><th></th></tr></thead><tbody id="slRows"></tbody></table></div>
+      <p class="empty" id="slEmpty">購物車未有卡。</p>
       <p class="bfSummary" id="slSummary"></p>
-      <div class="formBtns"><button type="button" class="primary" id="slPost">下一步：填聯絡資料並放售</button></div>
+      <div class="formBtns"><button type="button" data-cart-post="sell">放售</button><button type="button" class="primary" data-cart-post="want">結算（放帖徵求）</button></div>
     </div>
     <p class="hint">本站只提供刊登及配對，交易由買賣雙方自行聯絡進行。建議面交或使用有保障的付款方式，小心騙徒。</p>
   </section>
@@ -208,7 +221,7 @@
     <div class="meList">
       <button type="button" id="meWatch">我關注嘅卡</button>
       <button type="button" data-me-trade="mine">我的帖子</button>
-      <button type="button" data-me-trade="list">放售清單</button>
+      <button type="button" data-me-trade="list">購物車</button>
       <button type="button" id="meLang">English / 中文</button>
     </div>
     <h2 class="meH">切換遊戲</h2>
@@ -243,7 +256,7 @@
           <h4>玩家放售 <small id="dlgPMCount"></small></h4>
           <div class="dlgBtns">
             <button class="primary" id="dlgSell">出售呢張卡</button>
-            <button id="dlgAddList">＋ 放售清單</button>
+            <button id="dlgAddList">＋ 購物車</button>
             <button id="dlgWant">徵求</button>
           </div>
         </div>

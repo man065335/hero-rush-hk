@@ -288,7 +288,7 @@ const Market = !GAME.trade ? undefined : (() => {
     $('#mkList').innerHTML = list.map(itemHTML).join('') || `<p class="empty">${T('暫時未有帖子。做第一個放帖嘅人啦！')}</p>`;
     $('#mkCount').textContent = T('{n} 個帖子', { n: list.length });
     const mineList = all.filter((l) => isMine(l.id));
-    $('#mkMine').innerHTML = mineList.map(itemHTML).join('') || `<p class="empty">${T('你未有帖子。喺卡牌詳情撳「出售呢張卡」，或者用「放售清單」一次過放多張。')}</p>`;
+    $('#mkMine').innerHTML = mineList.map(itemHTML).join('') || `<p class="empty">${T('你未有帖子。喺卡牌詳情撳「出售呢張卡」，或者用「購物車」一次過放多張。')}</p>`;
     $('#mkBadge').textContent = all.length;
     $('#mkFeedN').textContent = all.length;
     $('#mkMineN').textContent = mineList.length;
@@ -330,7 +330,7 @@ const Market = !GAME.trade ? undefined : (() => {
       : `<p class="empty">${T('暫時未有玩家放售呢張卡。有卡想賣？撳「出售呢張卡」做第一個！')}</p>`;
   }
 
-  // ---------- 放售清單（一次過放多張卡，存喺呢部機）----------
+  // ---------- 購物車（一次過徵求或者放售多張卡，存喺呢部機）----------
   const SL_KEY = 'hr_selllist_' + GAME_ID;
   const slLoad = () => { try { return (JSON.parse(localStorage.getItem(SL_KEY)) || []).filter((r) => S.byId.has(r.c)); } catch { return []; } };
   const slSave = (l) => { localStorage.setItem(SL_KEY, JSON.stringify(l)); renderSL(); };
@@ -341,6 +341,8 @@ const Market = !GAME.trade ? undefined : (() => {
     slSave(l);
     return l.length;
   }
+  // 手機冇右邊欄，要講聲去邊度結算
+  const addCart = (id) => toast(T(innerWidth > 860 ? '已放入購物車（{n} 款）' : '已放入購物車（{n} 款），去「交易 → 購物車」結算', { n: slAdd(id) }));
   function renderSL() {
     const l = slLoad();
     $('#slN').textContent = l.length;
@@ -356,7 +358,21 @@ const Market = !GAME.trade ? undefined : (() => {
     }).join('');
     const total = l.reduce((a, r) => a + (r.p || 0) * r.q, 0);
     $('#slSummary').textContent = l.length ? T('已揀 {k} 款、共 {n} 張', { k: l.length, n: l.reduce((a, r) => a + r.q, 0) }) + (total ? T('，合共 {m}', { m: money(total) }) : '') : '';
-    $('#slPost').disabled = !l.length;
+    renderCart(l);
+  }
+  // 比價頁右邊嘅購物車欄（電腦版）
+  function renderCart(l) {
+    const price = (r) => r.p ?? best(r.c)?.price;
+    const total = l.reduce((a, r) => a + (price(r) || 0) * r.q, 0);
+    $('#cartTotal').textContent = T('{n} 張 · {m}', { n: l.reduce((a, r) => a + r.q, 0), m: money(total) });
+    $('#cartList').innerHTML = l.map((r) => {
+      const c = S.byId.get(r.c), p = price(r);
+      return `<li><img src="${esc(img(c))}" alt="" data-open="${esc(r.c)}">
+        <div class="n"><span>${esc(c.number)} ${rarTag(c.rarity)}</span><span class="nm" title="${esc(name(c))}">${esc(name(c))}</span><b>${p ? money(p * r.q) : T('暫無報價')}</b></div>
+        <div class="q"><button type="button" data-cart-q="-1" data-c="${esc(r.c)}" aria-label="${T('減一張')}">−</button><span>${r.q}</span><button type="button" data-cart-q="1" data-c="${esc(r.c)}" aria-label="${T('加一張')}">＋</button></div>
+        <button type="button" class="ghost" data-sl-del="${esc(r.c)}" title="${T('移除')}" aria-label="${T('移除')}">✕</button></li>`;
+    }).join('') || `<li class="hint">${T('撳卡圖上面嘅購物車掣，將卡放入嚟')}</li>`;
+    document.querySelectorAll('[data-cart-post]').forEach((b) => { b.disabled = !l.length; });
   }
   function slFromInputs() {
     const l = [...document.querySelectorAll('#slRows tr')].map((tr) => ({
@@ -365,6 +381,7 @@ const Market = !GAME.trade ? undefined : (() => {
       p: tr.querySelector('.slP').value ? Number(tr.querySelector('.slP').value) : null,
     }));
     localStorage.setItem(SL_KEY, JSON.stringify(l));
+    renderCart(l);
     const total = l.reduce((a, r) => a + (r.p || 0) * r.q, 0);
     $('#slSummary').textContent = T('已揀 {k} 款、共 {n} 張', { k: l.length, n: l.reduce((a, r) => a + r.q, 0) }) + (total ? T('，合共 {m}', { m: money(total) }) : '');
   }
@@ -437,11 +454,11 @@ const Market = !GAME.trade ? undefined : (() => {
     const rows = from === 'list'
       ? slLoad().map((r) => ({ c: S.byId.get(r.c), q: r.q, b: best(r.c), custom: r.p != null, p: r.p }))
       : deckRows();
-    if (!rows.length) return toast(T(from === 'list' ? '放售清單未有卡' : '牌組未有卡牌'));
+    if (!rows.length) return toast(T(from === 'list' ? '購物車未有卡' : '牌組未有卡牌'));
     bulkFrom = from;
     $('#bulkForm').reset();
     $('#bfType').value = type;
-    $('#bfTitle').textContent = T(from === 'list' ? '放售清單：填聯絡資料' : type === 'sell' ? '由牌組一鍵出售' : '由牌組一鍵徵求');
+    $('#bfTitle').textContent = T(from === 'list' ? (type === 'sell' ? '購物車：一次過放售' : '購物車：一次過放帖徵求') : type === 'sell' ? '由牌組一鍵出售' : '由牌組一鍵徵求');
     document.querySelector(`[name=bfSplit][value=${type === 'sell' ? 'each' : 'one'}]`).checked = true;
     $('#bfLang').value = S.lang;
     $('#bfCondWrap').hidden = type !== 'sell';
@@ -538,7 +555,7 @@ const Market = !GAME.trade ? undefined : (() => {
     $('#postForm').addEventListener('submit', submitPost);
     $('#pfCancel').addEventListener('click', () => $('#postDlg').close());
     $('#dlgSell').addEventListener('click', () => { $('#cardDlg').close(); openPost(S.dlgCard, 'sell'); });
-    $('#dlgAddList').addEventListener('click', () => toast(T('已加入放售清單（{n} 款）。去「交易區 → 放售清單」一次過放帖', { n: slAdd(S.dlgCard) })));
+    $('#dlgAddList').addEventListener('click', () => addCart(S.dlgCard));
     document.querySelectorAll('[data-mk-tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.mkTab)));
     const slAddQ = () => {
       const id = resolveId($('#slQ').value.trim().split(/\s+/)[0]);
@@ -553,14 +570,21 @@ const Market = !GAME.trade ? undefined : (() => {
       rows.forEach((r) => slAdd(r.c.id, r.q));
       toast(T('已由牌組加入 {n} 款', { n: rows.length }));
     });
-    $('#slClear').addEventListener('click', () => { if (confirm(T('清空放售清單？'))) slSave([]); });
+    $('#slClear').addEventListener('click', () => { if (confirm(T('清空購物車？'))) slSave([]); });
     $('#slRows').addEventListener('input', slFromInputs);
-    $('#slRows').addEventListener('click', (e) => { const d = e.target.closest('[data-sl-del]'); if (d) slSave(slLoad().filter((r) => r.c !== d.dataset.slDel)); });
-    $('#slPost').addEventListener('click', () => openBulk('sell', 'list'));
+    document.body.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-sl-del],[data-cart-q],[data-cart-post]'); if (!t) return;
+      if (t.dataset.cartPost) return openBulk(t.dataset.cartPost, 'list');
+      if (t.dataset.slDel) return slSave(slLoad().filter((r) => r.c !== t.dataset.slDel));
+      const l = slLoad(), r = l.find((x) => x.c === t.dataset.c);
+      if (!r) return;
+      r.q = Math.min(99, r.q + Number(t.dataset.cartQ));
+      slSave(l.filter((x) => x.q > 0));
+    });
     document.body.addEventListener('click', (e) => {
       const a = e.target.closest('[data-sl-add]'); if (!a) return;
       e.stopPropagation();
-      toast(T('已加入放售清單（{n} 款）。去「交易區 → 放售清單」一次過放帖', { n: slAdd(a.dataset.slAdd) }));
+      addCart(a.dataset.slAdd);
     });
     $('#dlgWant').addEventListener('click', () => { $('#cardDlg').close(); openPost(S.dlgCard, 'want'); });
 

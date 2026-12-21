@@ -200,7 +200,7 @@ function cardHTML(c) {
   return `<div class="card ${q ? 'has' : ''}" data-id="${esc(c.id)}">
     ${q ? `<span class="inDeck">×${q}</span>` : ''}
     <button class="add" title="加入牌組" data-add="${esc(c.id)}">＋</button>
-    ${typeof Market !== 'undefined' ? `<button class="slAddBtn" title="${T('加入放售清單')}" data-sl-add="${esc(c.id)}">${T('售')}</button>` : ''}
+    ${typeof Market !== 'undefined' ? `<button class="slAddBtn" title="${T('加入購物車')}" aria-label="${T('加入購物車')}" data-sl-add="${esc(c.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11h10.3l2.2-8H6.3"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg></button>` : ''}
     <div class="imgWrap" data-open="${esc(c.id)}"><img loading="lazy" src="${esc(img(c))}" alt="${esc(name(c))}"></div>
     <div class="body">
       <span class="num">${esc(c.number)}${rarTag(c.rarity)}</span>
