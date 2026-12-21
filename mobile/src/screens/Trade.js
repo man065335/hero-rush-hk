@@ -3,7 +3,6 @@ import { FlatList, Pressable, View } from 'react-native';
 import { C, GAMES } from '../config';
 import { card, deckRows, langOf, money, qtyOf, S, switchGame, useS } from '../store';
 import { addCart, cardOf, cartCount, cartRows, cartSum, delCart, key, marketOk, needGames, plain, refPrice, sellerCount, sellerOf, setCart, titleOf, updCart } from '../cart';
-import { user } from '../auth';
 import { isMine, itemsOf, refreshMarket } from '../market';
 import { Btn, CardImg, Check, Empty, Field, Hint, Qty, Seg, st, T, Tag } from '../ui';
 import { toast } from '../toast';
@@ -23,8 +22,7 @@ function Cart({ nav }) {
   };
   return (<>
     <FlatList data={l} keyExtractor={key} contentContainerStyle={{ padding: 12, gap: 8 }} keyboardShouldPersistTaps="handled"
-      ListHeaderComponent={<View style={{ gap: 8 }}><View style={{ flexDirection: 'row', gap: 8 }}><Btn t="由牌組加入" onPress={fromDeck} style={{ flex: 1 }} /><Btn t="清空" disabled={!l.length} onPress={() => confirm('清空購物車？', '清空', () => setCart([]))} style={{ flex: 1 }} /></View>
-        <Hint>{user() ? '已跟帳號同步，網站同 App 都係同一架購物車' : '登入咗，購物車就會跟住你個帳號'}</Hint></View>}
+      ListHeaderComponent={<View style={{ flexDirection: 'row', gap: 8 }}><Btn t="由牌組加入" onPress={fromDeck} style={{ flex: 1 }} /><Btn t="清空" disabled={!l.length} onPress={() => confirm('清空購物車？', '清空', () => setCart([]))} style={{ flex: 1 }} /></View>}
       ListEmptyComponent={<Empty t="購物車係空嘅。喺玩家放售帖撳「加入購物車」揀賣家，或者喺比價撳卡圖上面嘅購物車掣。" />}
       renderItem={({ item: r }) => {
         const c = cardOf(r), s = sellerOf(r), ref = refPrice(r), n = r.l ? 0 : sellerCount(r);

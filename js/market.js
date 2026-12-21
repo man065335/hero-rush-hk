@@ -424,7 +424,6 @@ const Market = !GAME.trade ? undefined : (() => {
   function renderSL() {
     const l = slLoad();
     new Set(l.map((r) => r.g)).forEach((g) => { if (!info(g)) loading[g] ||= loadOther(g); });
-    document.querySelectorAll('.cartSync').forEach((x) => { x.hidden = !CLOUD; x.textContent = Auth.user() ? T('已跟帳號同步，網站同 App 都係同一架購物車') : T('登入咗，購物車就會跟住你個帳號'); });
     $('#slN').textContent = l.length;
     $('#slEmpty').hidden = !!l.length;
     $('#slRows').innerHTML = l.map((r) => {

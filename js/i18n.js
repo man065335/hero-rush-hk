@@ -137,8 +137,6 @@ const EN = {
   '喺玩家放售帖撳「加入購物車」就會揀咗嗰個賣家，結算時按賣家分開聯絡。未揀賣家嘅卡，結算可以一次過放帖徵求；自己有卡想賣就撳「放售」。': 'Tap "Add to cart" on a player listing to choose that seller; checkout groups cards by seller. Cards with no seller can be posted as wanted together. Use Sell for cards you own.',
   '載入緊…': 'Loading…',
   '購物車最多 300 款卡': 'The cart holds up to 300 cards',
-  '已跟帳號同步，網站同 App 都係同一架購物車': 'Synced with your account across the site and the app',
-  '登入咗，購物車就會跟住你個帳號': 'Log in to keep your cart with your account',
   '一個帖只可以放一隻遊戲嘅卡，請逐隻遊戲放。': 'A listing covers one game, so post each game separately.',
   '購物車未有卡': 'Your cart is empty',
   '購物車未有卡。': 'Your cart is empty.',

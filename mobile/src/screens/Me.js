@@ -27,7 +27,7 @@ export default function Me({ navigation }) {
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 14, paddingTop: ins.top + 14, gap: 16 }}>
       <Pressable onPress={() => (u ? null : navigation.navigate('Login'))} accessibilityRole={u ? undefined : 'button'} style={{ backgroundColor: '#b31217', borderRadius: 16, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#0004', alignItems: 'center', justifyContent: 'center' }}>{u ? <T s={22} b c="#fff">{u.name[0].toUpperCase()}</T> : <Icon n="person" s={26} c="#fff" />}</View>
-        <View style={{ flex: 1 }}><T s={18} b c="#fff" numberOfLines={1}>{u ? u.name : '登入／註冊'}</T><T s={13} c="#ffdcdc">{u ? '已登入' : '登入之後先可以放帖，購物車亦會跟住帳號'}</T></View>
+        <View style={{ flex: 1 }}><T s={18} b c="#fff" numberOfLines={1}>{u ? u.name : '登入／註冊'}</T><T s={13} c="#ffdcdc">{u ? '已登入' : '登入之後先可以放帖'}</T></View>
         {u ? null : <Icon n="chevron-forward" c="#fff" />}
       </Pressable>
       <View style={[st.panel, { padding: 0, gap: 0 }]}>
