@@ -1,6 +1,6 @@
 // 離線快取：先用網絡（保證價錢係最新），網絡唔通先用上次存低嘅版本。
 // 只處理本站 GET 請求；卡圖、Supabase、Cloudflare 等外部請求照舊由瀏覽器處理。
-const CACHE = 'hr-v23';
+const CACHE = 'hr-v24';
 const SHELL = ['/', '/app', '/css/style.css', '/css/app.css', '/js/games.js', '/js/i18n.js', '/js/config.js', '/js/auth.js', '/js/app.js', '/js/history.js', '/js/market.js', '/js/mobile.js', '/data/cards.json', '/data/prices.json', '/data/sealed.json'];
 
 self.addEventListener('install', (e) => {

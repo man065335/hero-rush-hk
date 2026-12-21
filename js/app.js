@@ -760,12 +760,12 @@ function bind() {
   });
   // 版本掣、標題、版權字眼按遊戲設定
   $('.edition').innerHTML = Object.keys(GAME.langs).map((k) => `<button data-lang="${k}" data-short="${{ ja: 'JP', tc: 'TC', zh: 'SC', en: 'EN' }[k]}">${esc(LANG_LABEL[k]).replace(/版$/, '<span class="edX">版</span>')}</button>`).join('');
-  $('.logo').textContent = GAME.logo;
+  $('#gameLogo').src = `/img/games/${GAME_ID}-bar.webp`; $('#gameLogo').alt = GAME.title;
   document.documentElement.dataset.game = GAME_ID;
   // 撳 logo 切換遊戲
   const DESC = { 'hero-rush': '漫威超英擊戰', 'one-piece': '航海王卡牌遊戲', gundam: '高達卡牌遊戲' };
   $('#gameMenu').innerHTML = `<div class="gmHead">${T('切換遊戲')}</div>`
-    + Object.entries(GAMES).map(([k, g]) => `<a href="/${k}/" class="gmItem g-${k}${k === GAME_ID ? ' on' : ''}"><span class="logo">${esc(g.logo)}</span><span class="hint">${T(DESC[k] || '')}</span>${k === GAME_ID ? '<span class="gmNow">✓</span>' : ''}</a>`).join('')
+    + Object.entries(GAMES).map(([k, g]) => `<a href="/${k}/" class="gmItem g-${k}${k === GAME_ID ? ' on' : ''}"><img class="gameLogo" src="/img/games/${k}-bar.webp" alt="${esc(g.title)}" height="40"><span class="hint">${T(DESC[k] || '')}</span>${k === GAME_ID ? '<span class="gmNow">✓</span>' : ''}</a>`).join('')
     + `<a href="/" class="gmHome">🏠 ${T('主頁：熱門單卡')}</a>`;
   const gm = (open) => { $('#gameMenu').hidden = !open; $('#gamePick').setAttribute('aria-expanded', open); };
   $('#gamePick').addEventListener('click', (e) => { e.stopPropagation(); gm($('#gameMenu').hidden); });

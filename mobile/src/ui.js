@@ -54,13 +54,6 @@ export const Tag = ({ t, c }) => <View style={[st.tag, { borderWidth: 1, borderC
 export const CardImg = ({ c, small = true, lang, style }) => (
   <Image source={imgOf(c, small, lang)} style={[{ aspectRatio: 5 / 7, borderRadius: 6, backgroundColor: C.panel2 }, style]} contentFit="cover" recyclingKey={c.id} transition={120} cachePolicy="disk" accessibilityLabel={c.nameZh || c.nameEn} />
 );
-export function Logo({ g, s = 13 }) {
-  return (
-    <View style={{ backgroundColor: g.color, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 4, borderRightWidth: 3, borderBottomWidth: 3, borderColor: C.gold, alignSelf: 'flex-start', flexShrink: 1 }}>
-      <T b s={s} c="#fff" style={{ fontStyle: 'italic' }} numberOfLines={1}>{g.logo}</T>
-    </View>
-  );
-}
 export function Chg({ id }) {
   const p = change(id);
   return p == null ? null : <T s={11} b c={p > 0 ? C.up : C.down}>{p > 0 ? '▲' : '▼'}{Math.abs(p).toFixed(0)}%</T>;

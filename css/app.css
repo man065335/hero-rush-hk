@@ -21,7 +21,7 @@
   .topbar .tabs, .topbar .authBtn, .topbar .uiLang, .topbar .updated, .siteSuffix { display: none; }
   .topbar .brand { width: auto; flex: 1; min-width: 0; padding: 0; }
   .topbar .gamePick { min-height: 34px; }
-  .topbar .logo { letter-spacing: .3px; }
+  .topbar .gameLogo { height: 36px; }
   .topbar .edition button { min-height: 34px; padding: 4px 8px; font-size: 13px; }
   .edX { display: none; }
   /* 英文介面：版本名太長，用縮寫 */
@@ -34,7 +34,7 @@
 
   /* ---------- 比價 ---------- */
   main { padding: 10px 12px; }
-  .searchRow { position: sticky; top: calc(51px + var(--safeT)); z-index: 15; margin: -10px -12px 8px; padding: 10px 12px; background: var(--bg); }
+  .searchRow { position: sticky; top: calc(53px + var(--safeT)); z-index: 15; margin: -10px -12px 8px; padding: 10px 12px; background: var(--bg); }
   .searchRow input[type=search] { min-height: 42px; border-radius: 21px; padding: 0 16px; }
   .searchRow button { min-height: 42px; }
   .searchRow .modeSwitch button { width: 40px; padding: 0; font-size: 0; }
