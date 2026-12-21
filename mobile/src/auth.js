@@ -13,6 +13,8 @@ const ERR = { invalid_credentials: '登入 ID 或密碼唔啱', user_already_exi
 let session = null, refreshing = null;
 const listeners = [];
 export const onAuth = (f) => listeners.push(f);
+let beforeOut = null;
+export const onSignOut = (f) => { beforeOut = f; }; // 登出之前要做完嘅嘢（購物車同步）
 export const user = () => session?.user || null;
 
 const headers = (tok) => ({ apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) });
@@ -69,6 +71,7 @@ export async function signUp(id, pw, email) {
   return !j?.access_token;
 }
 export async function signOut() {
+  await beforeOut?.();
   const tok = session?.access_token;
   await save(null);
   if (tok) call('/auth/v1/logout', {}, tok).catch(() => {});

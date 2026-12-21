@@ -50,11 +50,14 @@ tap('^BP01-001 '); time.sleep(4); shot('card'); swipe(); shot('card-chart'); swi
 tap('^關注$'); shot('watched'); back()
 tap('盒價$'); time.sleep(3); shot('box'); back()
 tab('交易'); time.sleep(2); shot('trade'); tap('^購物車 '); shot('cart')
-tap('^結算（放帖徵求）$'); shot('post-needs-login'); tap('^登入／註冊$', last=True); shot('login')
+tap('^結算$'); shot('post-needs-login'); tap('^登入／註冊$', last=True); shot('login')
 tap('^註冊$'); shot('sign-up'); back(); back()
+# 揀賣家：由最新帖子加一張賣家嘅卡，再去結算頁
+tab('交易'); tap('^最新帖子 '); time.sleep(2); tap('^加入購物車$'); shot('picked-seller'); tap('^購物車 '); shot('cart-seller'); tap('^結算$'); find('^賣家：'); shot('checkout'); back()
 tab('牌組'); shot('deck')
 tab('我的'); shot('me'); tap('^我關注嘅卡'); shot('watch-list'); back()
 tap('^轉遊戲'); shot('games'); tap('^GUNDAM CARD GAME$', last=True); tab('比價'); find('張卡（', 60); time.sleep(5); shot('gundam')
+tab('交易'); tap('^購物車 [1-9]'); time.sleep(2); find('Hero Rush'); shot('cart-from-gundam'); tab('比價')
 tap(r'^GD\d+-\d+ '); time.sleep(4); shot('gundam-card'); back()
 # 開住 App 即場轉暗黑模式，要即刻變色（之前全部係明亮模式）
 sh('cmd uimode night yes'); time.sleep(3); shot('dark-market')

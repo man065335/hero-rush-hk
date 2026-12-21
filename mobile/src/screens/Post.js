@@ -5,13 +5,14 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../config';
-import { best, card, deckRows, game, money, nameOf, read, S, save, setSellList, useS } from '../store';
+import { best, card, deckRows, game, money, nameOf, read, S, save, useS } from '../store';
+import { setCart } from '../cart';
 import { COND, CONTACT, createListing, refreshMarket, uploadPhotos } from '../market';
 import { user } from '../auth';
 import { Btn, CardImg, Check, Empty, Field, Hint, Qty, Rar, Seg, Select, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
 
-const start = ({ card: id, from }) => (from === 'list' ? S.sellList.filter((r) => card(r.c)).map((r) => ({ ...r }))
+const start = ({ card: id, from }) => (from === 'list' ? S.cart.filter((r) => r.g === S.gameId && !r.l && card(r.c)).map((r) => ({ ...r }))
   : from === 'deck' ? deckRows().map((r) => ({ c: r.c.id, q: r.q, p: r.custom ?? null }))
     : id ? [{ c: id, q: 1, p: null }] : []).map((r) => ({ ...r, p: r.p ? String(r.p) : '' }));
 
@@ -70,7 +71,7 @@ export default function Post({ route, navigation }) {
       const base = { type: f.type, lang: f.lang, condition: sell ? f.cond : null, area: f.area.trim(), contactType: f.ct, contact, nickname: f.nick.trim(), note: f.note.trim(), photos: await uploadPhotos(photos) };
       if (each || !many) for (const it of its) await createListing({ ...base, card: it.c, qty: it.q, price: it.p });
       else await createListing({ ...base, card: its[0].c, qty: Math.min(99, its.reduce((a, r) => a + r.q, 0)), price: null, items: its });
-      if (route.params.from === 'list') { const done = new Set(its.map((r) => r.c)); setSellList(S.sellList.filter((r) => !done.has(r.c))); }
+      if (route.params.from === 'list') { const done = new Set(its.map((r) => r.c)); setCart(S.cart.filter((r) => r.l || r.g !== S.gameId || !done.has(r.c))); }
       toast(each ? `已放 ${its.length} 個帖` : '已放帖！可以喺「我的帖子」改價或落架');
       navigation.popToTop();
       navigation.navigate('Tabs', { screen: 'Trade', params: { tab: 'mine' } });

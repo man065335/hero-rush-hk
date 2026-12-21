@@ -132,9 +132,9 @@ export const Check = ({ t, value, onChange }) => (
     <Icon n={value ? 'checkbox' : 'square-outline'} s={22} c={value ? C.accent : C.muted} /><T>{t}</T>
   </Pressable>
 );
-export function Qty({ q, onChange, min = 0 }) {
+export function Qty({ q, onChange, min = 0, max = 99 }) {
   const b = (n, d, l) => (
-    <Pressable onPress={() => onChange(Math.max(min, Math.min(99, q + d)))} accessibilityLabel={l} accessibilityRole="button" style={[st.qty, d > 0 && { backgroundColor: C.accent, borderColor: C.accent }]}><Icon n={n} s={18} c={d > 0 ? '#fff' : C.text} /></Pressable>
+    <Pressable onPress={() => onChange(Math.max(min, Math.min(max, q + d)))} accessibilityLabel={l} accessibilityRole="button" style={[st.qty, d > 0 && { backgroundColor: C.accent, borderColor: C.accent }]}><Icon n={n} s={18} c={d > 0 ? '#fff' : C.text} /></Pressable>
   );
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{b('remove', -1, '減一張')}<T b s={16} style={{ minWidth: 26, textAlign: 'center' }}>{q}</T>{b('add', 1, '加一張')}</View>;
 }

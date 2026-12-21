@@ -344,8 +344,10 @@ const Market = !GAME.trade ? undefined : (() => {
         CLOUD ? api(`public_listings?select=*&game=eq.${g}&type=eq.sell&order=created_at.desc&limit=2000`).then((x) => x.map(fromRow)).catch(() => null) : null]);
       const saved = localStorage.getItem(conf.store + 'lang'), lang = conf.langs[saved] ? saved : Object.keys(conf.langs)[0];
       const byId = new Map(cards.map((c) => [c.id, c]));
+      const sells = {}; // 玩家放售價都計入最平價，同嗰隻遊戲自己嗰版一致
+      (posts || []).forEach((l) => (l.items?.length ? l.items : [{ c: l.card, p: l.price }]).forEach((it) => { if (it.p) (sells[it.c] ||= []).push({ price: it.p, inStock: true, lang: l.lang }); }));
       const best = (id) => {
-        const o = (prices.prices?.[id] || []).filter((x) => (x.lang || 'en') === lang && x.region !== 'overseas').sort((a, b) => a.price - b.price);
+        const o = (prices.prices?.[id] || []).concat(sells[id] || []).filter((x) => (x.lang || 'en') === lang && x.region !== 'overseas').sort((a, b) => a.price - b.price);
         return o.find((x) => x.inStock) || o[0] || null;
       };
       other[g] = { byId, lang, best, posts: posts || [], ok: !!posts };

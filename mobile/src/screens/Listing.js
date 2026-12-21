@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { C } from '../config';
 import { card, langLabel, money, nameOf } from '../store';
 import { ago, closeListing, COND, CONTACT, contactLink, isMine, itemsOf, photoUrls, refreshMarket, reportListing, updatePrice } from '../market';
+import { picked, pickSeller } from '../cart';
 import { Btn, CardImg, Field, Hint, open, Rar, Sheet, st, T, Tag } from '../ui';
 import { toast } from '../toast';
 
@@ -28,13 +29,21 @@ export default function Listing({ l, focus, nav }) {
     if (p === null && sell) return toast('請填售價');
     act(() => updatePrice(l, p), '已更新，有效期重新計 30 日');
   };
+  // 揀呢個賣家嘅卡入購物車
+  const pick = (ids, small) => {
+    if (!sell || own) return null;
+    const on = picked(l, ids), t = on ? '✓ 已喺購物車' : ids.length > 1 ? '全部加入購物車' : '加入購物車';
+    return small ? <Btn icon={on ? 'checkmark' : 'cart-outline'} label={t} disabled={on} onPress={() => pickSeller(l, ids)} style={{ width: 44, paddingHorizontal: 0 }} /> : <Btn icon={on ? undefined : 'cart-outline'} t={t} disabled={on} onPress={() => pickSeller(l, ids)} />;
+  };
   const line = (it) => {
     const x = card(it.c);
     return (
-      <Pressable key={it.c} onPress={() => nav.push('Card', { id: it.c })} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5 }}>
+      <View key={it.c} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Pressable onPress={() => nav.push('Card', { id: it.c })} accessibilityRole="button" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5 }}>
         <CardImg c={x} lang={l.lang} style={{ width: 34, borderRadius: 3 }} />
         <T s={13} numberOfLines={1} style={{ flex: 1 }}>{it.q}× {x.number} {nameOf(x)}</T><T s={13} b c={C.price}>{it.p ? money(it.p) : '可議'}</T>
-      </Pressable>
+      </Pressable>{pick([it.c], true)}
+      </View>
     );
   };
   return (
@@ -61,6 +70,7 @@ export default function Listing({ l, focus, nav }) {
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         {link ? <Btn kind="primary" icon="chatbubble-ellipses" t={`聯絡 ${CONTACT[l.contactType]}`} onPress={() => open(link)} /> : <T s={13} selectable>{CONTACT[l.contactType]}：{l.contact}</T>}
+        {pick(focus ? [focus] : its.map((it) => it.c))}
         {own && !multi ? <Btn t="改價" onPress={() => setEdit(l.price == null ? '' : String(l.price))} /> : null}
         {own ? <Btn t="已成交／落架" busy={busy} onPress={() => confirm('確定將呢個帖標為已成交／落架？', '落架', () => act(() => closeListing(l), '已落架'))} />
           : <Btn kind="ghost" t="檢舉" busy={busy} onPress={() => confirm('檢舉呢個帖（例如假帖、洗版、不當內容）？', '檢舉', () => act(() => reportListing(l), '多謝檢舉'))} />}

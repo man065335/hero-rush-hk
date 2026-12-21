@@ -20,6 +20,7 @@ import Deck from './src/screens/Deck';
 import Me, { Login, Watch } from './src/screens/Me';
 import Card, { Box } from './src/screens/Card';
 import Post from './src/screens/Post';
+import Checkout from './src/screens/Checkout';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -56,6 +57,7 @@ export default function App() {
           <Stack.Screen name="Card" component={Card} options={{ title: '卡牌詳情' }} />
           <Stack.Screen name="Box" component={Box} options={{ title: '盒價' }} />
           <Stack.Screen name="Post" component={Post} options={{ title: '放帖' }} />
+          <Stack.Screen name="Checkout" component={Checkout} options={({ route }) => ({ title: route.params?.mode === 'sell' ? '放售' : '結算' })} />
           <Stack.Screen name="Login" component={Login} options={{ title: '登入／註冊' }} />
           <Stack.Screen name="Watch" component={Watch} options={{ title: '我關注嘅卡' }} />
         </Stack.Navigator>

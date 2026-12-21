@@ -4,7 +4,7 @@ import * as Crypto from 'expo-crypto';
 import { File, UploadType } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
-import { card, emit, onGameLoaded, qtyOf, read, S, save } from './store';
+import { card, emit, gameData, onGameLoaded, qtyOf, read, S, save } from './store';
 import { onAuth, token, user } from './auth';
 
 export const COND = { new: '全新', near: '近全新', played: '有使用痕跡' };
@@ -22,26 +22,28 @@ const fromRow = (r) => ({
   id: r.id, game: r.game, createdAt: r.created_at, type: r.type, card: r.card_id, lang: r.lang, price: r.price == null ? null : Number(r.price), qty: r.qty,
   condition: r.condition, area: r.area, contactType: r.contact_type, contact: r.contact, nickname: r.nickname, note: r.note, items: r.items, photos: r.photos, mine: !!r.mine,
 });
-export const itemsOf = (l) => (l.items?.length ? l.items : [{ c: l.card, q: l.qty, p: l.price }]).filter((it) => card(it.c));
+export const rawItems = (l) => (l.items?.length ? l.items : [{ c: l.card, q: l.qty, p: l.price }]);
+export const itemsOf = (l) => rawItems(l).filter((it) => card(it.c));
 export const isMine = (l) => l.mine || !!read('mykeys', {})[l.id];
 export const photoUrls = (l) => (l.photos || []).filter((p) => /^[0-9a-f]{32}\/[0-3]\.(jpg|webp)$/.test(p)).map((p) => `${SUPABASE_URL}/storage/v1/object/public/listing-photos/${p}`);
 
-export async function refreshMarket() {
-  const g = S.g, id = S.gameId;
+export const cartSync = (set, del, merge) => api('rpc/cart_sync', { p_set: set, p_del: del, p_merge: merge });
+
+export async function refreshMarket(id = S.gameId) {
+  const g = gameData(id);
   if (!g) return;
   try {
     g.listings = (await api(`public_listings?select=*&game=eq.${id}&order=created_at.desc&limit=2000`)).map(fromRow);
-    g.marketError = '';
+    g.marketError = ''; g.marketOk = true;
   } catch (e) { g.marketError = '交易區載入失敗：' + e.message; }
-  if (S.g !== g) return;
   g.market = {};
-  g.listings.filter((l) => l.type === 'sell').forEach((l) => itemsOf(l).forEach((it) => {
+  g.listings.filter((l) => l.type === 'sell').forEach((l) => rawItems(l).forEach((it) => {
     if (it.p) (g.market[it.c] ||= []).push({ shop: 'market', price: it.p, inStock: true, lang: l.lang, kind: 'listing', seller: l.nickname, url: contactLink(l.contactType, l.contact) });
   }));
   emit();
 }
-onGameLoaded(refreshMarket);
-onAuth(refreshMarket);
+onGameLoaded(() => refreshMarket());
+onAuth(() => refreshMarket());
 // 主頁「玩家最新放售」（全部遊戲）
 export const latestSells = async () => (await api('public_listings?select=*&type=eq.sell&order=created_at.desc&limit=60')).map(fromRow);
 

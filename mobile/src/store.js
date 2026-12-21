@@ -7,7 +7,7 @@ import { getJson } from './files';
 export const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', CNY: '¥' };
 export const S = {
   ready: false, gameId: 'hero-rush', g: null, loading: true, error: '', cur: 'HKD',
-  lang: 'en', stock: false, overseas: false, decks: [], activeId: null, watch: {}, sellList: [], mode: 'grid',
+  lang: 'en', stock: false, overseas: false, decks: [], activeId: null, watch: {}, cart: [], mode: 'grid',
 };
 let version = 0;
 const subs = new Set();
@@ -62,13 +62,19 @@ async function loadGame(id) {
   getJson(base + 'sealed.json', (d) => { g.sealed = d; emit(); }).then((d) => { g.sealed = d; emit(); }).catch(() => {});
   return g;
 }
+// 購物車用：其他遊戲嘅資料（唔轉去嗰隻遊戲）
+export const gameData = (id) => cache[id];
+export async function ensureGame(id) { if (!cache[id]) { const g = await loadGame(id); cache[id] ||= g; emit(); } }
+export const langOf = (id) => (id === S.gameId ? S.lang : GAMES[id].langs[read(`${id}:lang`)] ? read(`${id}:lang`) : Object.keys(GAMES[id].langs)[0]);
+const ready = [];
+export const onReady = (f) => ready.push(f); // 手機入面嘅設定讀完
 const onGame = [];
 export const onGameLoaded = (f) => onGame.push(f);
 export async function switchGame(id, fresh = false) {
   S.gameId = id;
   save('game', id);
   S.lang = GAMES[id].langs[read(K('lang'))] ? read(K('lang')) : Object.keys(GAMES[id].langs)[0];
-  S.watch = read(K('watch'), {}); S.sellList = read(K('sellList'), []);
+  S.watch = read(K('watch'), {});
   S.decks = read(K('decks'), []); S.activeId = read(K('active'));
   if (!S.decks.length) newDeck('我的第一副牌');
   if (!S.decks.some((d) => d.id === S.activeId)) S.activeId = S.decks[0].id;
@@ -89,6 +95,7 @@ export async function boot() {
   S.cur = CURRENCIES[read('cur')] ? read('cur') : 'HKD';
   S.mode = read('mode', 'grid');
   S.ready = true;
+  ready.forEach((f) => f());
   await switchGame(GAMES[read('game')] ? read('game') : 'hero-rush');
 }
 export function setLang(l) { S.lang = l; save(K('lang'), l); emit(); }
@@ -104,16 +111,18 @@ export function money(n) {
   return CURRENCIES[S.cur] + (S.cur === 'TWD' || S.cur === 'PHP' || v >= 1000 ? comma(Math.round(v)) : Number.isInteger(r) ? r : r.toFixed(1));
 }
 export const shopName = (id) => S.g.shops[id]?.name || S.g.sealed.shops?.[id]?.name || id;
-export function offers(id, stockOnly = S.stock, includeOverseas = S.overseas) {
-  return (S.g.prices[id] || []).concat(S.g.market[id] || [])
-    .filter((o) => (o.lang || 'en') === S.lang && (!stockOnly || o.inStock) && (includeOverseas || o.region !== 'overseas'))
+export function offers(id, stockOnly = S.stock, includeOverseas = S.overseas, game = S.gameId) {
+  const g = game === S.gameId ? S.g : cache[game], lang = langOf(game);
+  return (g?.prices[id] || []).concat(g?.market[id] || [])
+    .filter((o) => (o.lang || 'en') === lang && (!stockOnly || o.inStock) && (includeOverseas || o.region !== 'overseas'))
     .sort((a, b) => a.price - b.price);
 }
 export function range(id) {
   const o = offers(id);
   return o.length ? { min: o[0].price, max: o[o.length - 1].price, n: o.length, shop: o[0].shop, shops: new Set(o.map((x) => x.shop)).size } : null;
 }
-export const best = (id) => offers(id, true)[0] || offers(id, false)[0] || null;
+export const bestIn = (g, id) => offers(id, true, S.overseas, g)[0] || offers(id, false, S.overseas, g)[0] || null;
+export const best = (id) => bestIn(S.gameId, id);
 export function change(id) {
   const c = S.g.chg[`${id}|${S.lang}`];
   return !c || c[0] === c[1] ? null : ((c[1] - c[0]) / c[0]) * 100;
@@ -190,15 +199,6 @@ export function deckRows() {
 }
 export const deckText = () => [`# ${deck().name}（${langLabel(S.lang)}）— 共 ${deckRows().reduce((a, r) => a + r.q, 0)} 張`,
   ...deckRows().map((r) => `${r.q} ${r.c.id} ${nameOf(r.c)}`)].join('\n');
-
-// ---------- 購物車（一次過徵求或者放售）----------
-export function setSellList(l) { S.sellList = l; save(K('sellList'), l); emit(); }
-export function addSell(id, q = 1) {
-  const l = S.sellList.map((r) => ({ ...r })), r = l.find((x) => x.c === id);
-  if (r) r.q = Math.min(99, r.q + q); else l.push({ c: id, q, p: null });
-  setSellList(l);
-  return l.length;
-}
 
 // ---------- 效果、走勢 ----------
 export async function loadEffect(c) {
