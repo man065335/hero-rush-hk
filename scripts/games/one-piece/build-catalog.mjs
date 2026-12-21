@@ -94,7 +94,8 @@ for (const s of tcSeries) {
       nameZh: c.name,
       type: c.type,
       color: c.color,
-      imageUrl: c.img ? `${TC}/images/cardlist/card/${c.img}` : null,
+      // 官方網站唔俾其他網站直接顯示卡圖，所以用 fetch_images.py 下載咗嘅日文版卡圖
+      imageUrl: `/img/one-piece/${c.id}.webp`,
       effectZh: c.effect,
       effectEn: e?.effect || '',
     });
