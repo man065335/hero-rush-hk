@@ -1,0 +1,41 @@
+// 卡牌格價 Android App（Trusted Web Activity：用手機嘅 Chrome 全屏開網站，網站更新 App 即刻跟住變）
+// 轉正式網址時：改 siteHost、applicationId（上架後就唔可以再改）、appName，同埋正式網站嘅 /.well-known/assetlinks.json
+plugins { id 'com.android.application' }
+
+def siteHost = 'staging.herorushcardprice-hk.pages.dev'
+
+android {
+    namespace = 'hk.cardprice.app'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'hk.cardprice.app.test'
+        minSdk = 24
+        targetSdk = 36
+        versionCode = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+        versionName = "0.1.${versionCode}"
+        resValue 'string', 'app_name', '卡牌格價（測試）'
+        resValue 'string', 'start_url', "https://${siteHost}/"
+        resValue 'string', 'provider_authority', "${applicationId}.files"
+        resValue 'string', 'asset_statements', """[{ \\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"], \\"target\\": { \\"namespace\\": \\"web\\", \\"site\\": \\"https://${siteHost}\\" } }]"""
+        manifestPlaceholders = [siteHost: siteHost]
+    }
+    buildFeatures { resValues = true }
+    signingConfigs {
+        release {
+            storeFile = file(System.getenv('KEYSTORE_FILE') ?: 'missing.p12')
+            storePassword = System.getenv('KEYSTORE_PASSWORD')
+            keyAlias = 'cardprice'
+            keyPassword = System.getenv('KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.release
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }
