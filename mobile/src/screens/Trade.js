@@ -74,7 +74,7 @@ export default function Trade({ navigation, route }) {
               <Field accessibilityLabel="搜尋帖子" value={q} onChangeText={setQ} placeholder="搜尋卡名、編號、地區、賣家" />
               <Check t="只顯示我牌組入面嘅卡" value={deckOnly} onChange={setDeckOnly} />
             </View>) : null}
-          ListEmptyComponent={S.g.marketError ? <Empty t={S.g.marketError} retry={refreshMarket} /> : <Empty t={tab === 'mine' ? '你未有帖子。登入之後撳右下角「放帖」。' : k || type || deckOnly ? '搵唔到符合條件嘅帖子' : '暫時未有帖子。做第一個放帖嘅人啦！'} />}
+          ListEmptyComponent={S.g.marketError ? <Empty t={S.g.marketError} retry={() => refreshMarket()} /> : <Empty t={tab === 'mine' ? '你未有帖子。登入之後撳右下角「放帖」。' : k || type || deckOnly ? '搵唔到符合條件嘅帖子' : '暫時未有帖子。做第一個放帖嘅人啦！'} />}
           ListFooterComponent={<Hint style={{ lineHeight: 18, marginTop: 6 }}>本 App 只提供刊登及配對，交易由買賣雙方自行聯絡進行。建議面交或使用有保障的付款方式，小心騙徒。</Hint>} />
       )}
       {S.g && tab !== 'list' ? <Btn kind="primary" icon="add" t="放帖" onPress={() => navigation.navigate('Post', { type: 'sell' })} style={{ position: 'absolute', right: 14, bottom: 14, borderRadius: 26, minHeight: 52, paddingHorizontal: 20, elevation: 6 }} /> : null}
