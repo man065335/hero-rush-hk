@@ -761,6 +761,9 @@ function bind() {
   // 版本掣、標題、版權字眼按遊戲設定
   $('.edition').innerHTML = Object.keys(GAME.langs).map((k) => `<button data-lang="${k}">${esc(LANG_LABEL[k])}</button>`).join('');
   $('.logo').textContent = GAME.logo;
+  // 撳 logo 切換遊戲
+  $('#gameSel').innerHTML = Object.entries(GAMES).map(([k, g]) => `<option value="${k}"${k === GAME_ID ? ' selected' : ''}>${esc(g.title)}</option>`).join('');
+  $('#gameSel').addEventListener('change', (e) => { location.href = `/${e.target.value}/`; });
   document.title = T('{g} 單卡格價網 & 組牌工具', { g: GAME.title });
   $('#copyright').textContent = GAME.copyright;
   document.querySelector('.tab[data-view="trade"]').hidden = !GAME.trade;
