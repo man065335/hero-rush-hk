@@ -96,12 +96,14 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => 'HK$' + (Math.round(n * 10) / 10).toLocaleString('en-HK');
 let home = null, kind = 'top', game = '', market = null;
+// 排名喺各自遊戲入面計
+const rank = (x) => home.games[x.game][kind].findIndex((y) => y.id === x.id && y.lang === x.lang) + 1;
 
 function tile(x, i) {
   const g = GAMES[x.game];
   const name = x.nameZh || x.nameEn;
   return `<a class="hc" href="/${x.game}/#card=${encodeURIComponent(x.id)}">
-    <div class="im"><img loading="lazy" src="${esc(x.img)}" alt="${esc(name)}"><span class="rank">#${i + 1}</span><span class="gm">${esc(g.name)}</span></div>
+    <div class="im"><img loading="lazy" src="${esc(x.img)}" alt="${esc(name)}">${kind === 'mk' ? '' : `<span class="rank">#${rank(x)}</span>`}<span class="gm">${esc(g.name)}</span></div>
     <div class="bd"><span class="num">${esc(x.number)}<span class="tag">${esc(x.rarity)}</span><span class="tag">${esc(g.langs[x.lang] || x.lang)}</span></span>
       <span class="nm">${esc(name)}</span>
       ${x.prev ? `<span class="up">▲ ${Math.round((x.price - x.prev) / x.prev * 100)}%（${money(x.prev)} → ${money(x.price)}）</span>` : ''}
@@ -135,8 +137,11 @@ async function render() {
     list = market.filter((x) => !game || x.game === game).slice(0, 24);
   } else if (home) {
     const pct = (x) => (x.price - x.prev) / x.prev;
-    list = Object.entries(home.games).filter(([g]) => !game || g === game).flatMap(([g, d]) => d[kind].map((x) => ({ ...x, game: g })));
-    list = list.sort(kind === 'up' ? (a, b) => pct(b) - pct(a) : (a, b) => b.price - a.price).slice(0, game ? 12 : 18);
+    const sortFn = kind === 'up' ? (a, b) => pct(b) - pct(a) : (a, b) => b.price - a.price;
+    const per = Object.entries(home.games).filter(([g]) => !game || g === game).map(([g, d]) => d[kind].map((x) => ({ ...x, game: g })).sort(sortFn));
+    // 「全部」：每款遊戲輪流揀，唔會俾價錢高嘅遊戲霸晒
+    list = [];
+    for (let i = 0; list.length < 12 && per.some((p) => p[i]); i++) per.forEach((p) => p[i] && list.push(p[i]));
   }
   el.innerHTML = list.map(tile).join('') || `<p class="empty">${kind === 'up' ? '價格記錄未夠日子，過幾日就會見到升幅最大嘅卡。' : kind === 'mk' ? '暫時未有玩家放售。' : '暫時未有資料。'}</p>`;
 }
