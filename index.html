@@ -27,13 +27,11 @@ h2{font-size:18px;margin:26px 0 10px;display:flex;align-items:center;gap:8px}
 h2 small{font-size:12px;color:var(--muted);font-weight:400}
 /* 遊戲 */
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.game{position:relative;display:flex;gap:14px;align-items:center;min-height:150px;padding:16px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-decoration:none;overflow:hidden;transition:border-color .15s,transform .15s}
+.game{position:relative;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-decoration:none;overflow:hidden;transition:border-color .15s,transform .15s}
 .game:hover,.game:focus-visible{border-color:var(--accent2);transform:translateY(-2px)}
-.game .art{flex:none;width:86px;height:120px;border-radius:6px;object-fit:cover;box-shadow:0 6px 18px #000a;background:var(--panel2)}
-.game .logo{display:inline-block;background:var(--accent);color:#fff;font-weight:900;font-style:italic;padding:2px 8px;border-radius:3px;letter-spacing:1px;transform:skewX(-8deg);box-shadow:3px 3px 0 var(--accent2);font-size:14px;white-space:nowrap}
-.game.op .logo{background:#1d5fbf}
-.game.gd .logo{background:#1f2a44;box-shadow:3px 3px 0 #e8b300}
-.game p{margin:8px 0 6px;color:var(--muted);font-size:13px}
+.game .art{width:100%;height:auto;border-radius:8px}
+.game b{font-size:16px;color:var(--text)}
+.game p{margin:4px 0 6px;color:var(--muted);font-size:13px}
 .game .stats{font-size:12px;color:var(--text)}
 .game .go{position:absolute;right:14px;bottom:10px;color:var(--accent2);font-size:13px;font-weight:700}
 /* 熱門 */
@@ -56,7 +54,7 @@ h2 small{font-size:12px;color:var(--muted);font-weight:400}
 .tag{display:inline-block;font-size:10px;padding:0 5px;border-radius:3px;background:var(--panel2);border:1px solid var(--line);margin-left:4px;color:var(--text)}
 .empty{grid-column:1/-1;color:var(--muted);padding:24px 0;text-align:center}
 footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
-@media (max-width:520px){h1{font-size:20px}.games{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.game{min-height:130px}.game .art{width:72px;height:100px}.seg button{padding:6px 9px}}
+@media (max-width:520px){h1{font-size:20px}.games{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.seg button{padding:6px 9px}}
 </style>
 <link rel="stylesheet" href="/css/app.css">
 </head>
@@ -70,9 +68,9 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
 <main class="wrap">
   <h2>揀卡牌遊戲</h2>
   <div class="games">
-    <a class="game" href="/hero-rush/"><img class="art" alt="" data-art="hero-rush"><div><span class="logo">MARVEL HERO RUSH</span><p>漫威超英擊戰 · 比價、組牌、交易區</p><div class="stats" data-stats="hero-rush"></div></div><span class="go">入去睇 →</span></a>
-    <a class="game gd" href="/gundam/"><img class="art" alt="" data-art="gundam"><div><span class="logo">GUNDAM CARD GAME</span><p>高達卡牌遊戲 · 比價、組牌、交易區</p><div class="stats" data-stats="gundam"></div></div><span class="go">入去睇 →</span></a>
-    <a class="game op" href="/one-piece/"><img class="art" alt="" data-art="one-piece"><div><span class="logo">ONE PIECE CARD GAME</span><p>航海王卡牌遊戲 · 比價、組牌、交易區</p><div class="stats" data-stats="one-piece"></div></div><span class="go">入去睇 →</span></a>
+    <a class="game" href="/hero-rush/"><img class="art" src="/img/games/hero-rush.webp" width="752" height="400" alt="Marvel Hero Rush"><div><b>漫威超英擊戰</b><p>比價、組牌、交易區</p><div class="stats" data-stats="hero-rush"></div></div><span class="go">入去睇 →</span></a>
+    <a class="game" href="/gundam/"><img class="art" src="/img/games/gundam.webp" width="752" height="400" alt="GUNDAM CARD GAME"><div><b>高達卡牌遊戲</b><p>比價、組牌、交易區</p><div class="stats" data-stats="gundam"></div></div><span class="go">入去睇 →</span></a>
+    <a class="game" href="/one-piece/"><img class="art" src="/img/games/one-piece.webp" width="752" height="400" alt="One Piece Card Game"><div><b>航海王卡牌遊戲</b><p>比價、組牌、交易區</p><div class="stats" data-stats="one-piece"></div></div><span class="go">入去睇 →</span></a>
   </div>
 
   <h2>熱門單卡 <small id="upd"></small></h2>
@@ -164,8 +162,6 @@ for (const [sel, set] of [['#kind', (b) => { kind = b.dataset.k; }], ['#game', (
     for (const [g, d] of Object.entries(home.games)) {
       const s = document.querySelector(`[data-stats="${g}"]`);
       if (s) s.textContent = `${d.cards.toLocaleString()} 張卡 · ${d.priced.toLocaleString()} 張有卡舖價`;
-      const a = document.querySelector(`[data-art="${g}"]`);
-      if (a && d.top[0]) a.src = d.top[0].img;
     }
     $('#upd').textContent = '更新於 ' + new Date(home.updatedAt).toLocaleString('zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
