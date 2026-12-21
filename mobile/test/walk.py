@@ -26,14 +26,18 @@ def find(pat, secs=30, last=False):
         hit = [b for t, d, b in nodes() if (re.search(pat, t) or re.search(pat, d)) and b[3] > b[1]]
         if hit: return hit[-1 if last else 0]
         time.sleep(1)
-    shot('not-found'); print('NOT FOUND', pat, [x[:2] for x in nodes() if x[0] or x[1]][:60]); print(sh('logcat -d -t 80 *:E')); sys.exit(1)
+    shot('not-found'); print('NOT FOUND', pat, [x[:2] for x in nodes() if x[0] or x[1]][:60]); why(); sys.exit(1)
+def why():
+    log = sh('logcat -d -b main,system,crash,events'); open('shots/logcat.txt', 'w').write(log)
+    keep = [l for l in log.splitlines() if re.search(r'FATAL|AndroidRuntime|ReactNativeJS|am_crash|am_kill|am_proc_died|am_anr|Force stopping|lowmemory|Fatal signal|DEBUG  ', l) or ('ActivityManager' in l and PKG in l)]
+    print('\n'.join(keep[-60:]) or 'no crash lines')
 def tap(pat, wait=1.5, **k):
     b = find(pat, **k); sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(wait)
 def swipe(): sh('input swipe 540 1700 540 700 400'); time.sleep(1.5)
 def back(): sh('input keyevent 4'); time.sleep(1.5)
 def tab(name): tap(rf'^{name}(,|$)', last=True)
 
-sh('settings put global window_animation_scale 0'); sh('cmd uimode night no')
+sh('settings put global window_animation_scale 0'); sh('cmd uimode night no'); time.sleep(20)  # 等系統開機後嘅更新靜落嚟
 print(adb('install', '-r', 'emulator.apk').decode())
 t = time.time(); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(1); shot('launch')
 find('熱門單卡', 60); print('home after', round(time.time() - t, 1), 's'); time.sleep(6); shot('home')
@@ -64,6 +68,13 @@ find('熱門單卡', 40); time.sleep(3); shot('offline-home'); tab('比價'); fi
 tap(r'^GD\d+-\d+ '); time.sleep(3); shot('offline-card')
 # 手機桌面嘅 App 圖示
 sh('input keyevent 3'); time.sleep(2); sh('input swipe 540 1900 540 500 300'); time.sleep(3); shot('app-drawer')
+# 好似啱啱裝好咁清空資料重開 6 次，每次都要去到主頁，兼且仲開住
+sh('svc wifi enable'); sh('svc data enable'); time.sleep(8)
+for i in range(6):
+    sh(f'pm clear {PKG}'); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1')
+    find('熱門單卡', 40); time.sleep(4)
+    if not sh(f'pidof {PKG}').strip(): print('app closed itself on cold start', i + 1); why(); sys.exit(1)
+print('6 clean cold starts ok')
 log = sh('logcat -d'); open('shots/logcat.txt', 'w').write(log)
 bad = [l for l in log.splitlines() if 'FATAL EXCEPTION' in l or ('ReactNativeJS' in l and ' E ' in l)]
 print('\n'.join(bad[:30]) or 'no crashes, no JS errors'); print(sh(f'dumpsys meminfo {PKG} | grep -m1 "TOTAL PSS"'))
