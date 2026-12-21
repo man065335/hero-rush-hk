@@ -1,0 +1,23 @@
+// 每款遊戲嘅設定。網址第一段決定遊戲：/hero-rush/、/one-piece/
+const GAMES = {
+  'hero-rush': {
+    title: 'Marvel Hero Rush', logo: 'MARVEL HERO RUSH',
+    data: '/data/', store: 'hr_', pngKey: 'herorush-deck',
+    langs: { en: '英文版', zh: '簡中版' },
+    setOrder: ['BP', 'SP', 'LP', 'SD', 'CB', 'EB', 'TB', 'PB'],
+    rarOrder: ['C', 'R', 'SR', 'UR', 'GR', 'ER', 'CR', 'PR', 'TR', 'MR', 'SEC', 'HR'],
+    cardPages: true, trade: true, effectsFile: false,
+    copyright: 'Marvel / Jason Entertainment',
+  },
+  'one-piece': {
+    title: 'One Piece Card Game', logo: 'ONE PIECE CARD GAME',
+    data: '/data/one-piece/', store: 'op_', pngKey: 'onepiece-deck',
+    langs: { ja: '日文版', tc: '繁中版', en: '英文版' },
+    setOrder: ['OP', 'ST', 'EB', 'PRB', 'FAMILY', 'P', 'LTD'],
+    rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SEC', 'SP卡', 'TR', 'P'],
+    cardPages: false, trade: false, effectsFile: true, // 交易區等登入功能做好先開
+    copyright: '尾田栄一郎／集英社・フジテレビ・東映アニメーション / BANDAI',
+  },
+};
+const GAME_ID = Object.hasOwn(GAMES, location.pathname.split('/')[1]) ? location.pathname.split('/')[1] : 'hero-rush';
+const GAME = GAMES[GAME_ID];

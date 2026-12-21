@@ -1,7 +1,8 @@
 'use strict';
 // 交易區：玩家免登入放售／徵求。有設定 Supabase 就用雲端，否則用示範模式（只存喺本機瀏覽器）。
 
-const Market = (() => {
+// 未開交易區嘅遊戲：Market = undefined，app.js 會自動略過
+const Market = !GAME.trade ? undefined : (() => {
   const cfg = window.HR_CONFIG || {};
   const CLOUD = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
   const DEMO_KEY = 'hr_market_demo';

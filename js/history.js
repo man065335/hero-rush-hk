@@ -15,7 +15,7 @@ const History = (() => {
 
   async function load() {
     if (data) return data;
-    loading ||= fetch('data/history.json').then((r) => (r.ok ? r.json() : { days: [], s: {} })).catch(() => ({ days: [], s: {} }));
+    loading ||= fetch(GAME.data + 'history.json').then((r) => (r.ok ? r.json() : { days: [], s: {} })).catch(() => ({ days: [], s: {} }));
     data = await loading;
     return data;
   }

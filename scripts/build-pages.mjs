@@ -1,4 +1,4 @@
-// 為每張卡產生一個靜態網頁（card/<卡號>.html）＋全部卡牌列表（card/index.html）＋ sitemap.xml
+// 為每張卡產生一個靜態網頁（hero-rush/card/<卡號>.html）＋全部卡牌列表（card/index.html）＋ sitemap.xml
 // 目的：等 Google 可以收錄每張卡（例如搜尋「BP01-001 price」）。每次抓價之後自動執行。
 // 用法：node scripts/build-pages.mjs
 import { readFile, writeFile, mkdir, readdir, unlink } from 'node:fs/promises';
@@ -53,7 +53,7 @@ const page = ({ title, desc, path, image, body, jsonld, lang = 'zh-HK' }) => `<!
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body>
-<header><a href="/"><span class="logo">MARVEL HERO RUSH</span> 單卡格價網 · Card Prices</a></header>
+<header><a href="/hero-rush/"><span class="logo">MARVEL HERO RUSH</span> 單卡格價網 · Card Prices</a></header>
 <main>
 ${body}
 </main>
@@ -67,7 +67,7 @@ function offersOf(id) {
   return (prices[id] || []).filter((o) => o.kind === 'shop' && o.price > 0);
 }
 
-const outDir = root + 'card/';
+const outDir = root + 'hero-rush/card/';
 await mkdir(outDir, { recursive: true });
 const written = new Set();
 const summary = [];
@@ -120,7 +120,7 @@ for (const c of cards) {
 <h1>${esc(c.nameEn)}</h1>
 <p class="sub">${esc(c.number)} · ${esc(c.rarity || '')}${nameZh ? ' · ' + esc(nameZh) : ''}${c.unofficial ? ' · 官方卡表未收錄此版本 Not in official list yet' : ''}</p>
 <div class="box">香港最平（有貨）Lowest in stock<div class="big">${low != null ? money(low) : '—'}</div><span class="hint">每日自動更新 Updated daily</span></div>
-<a class="btn" href="/#card=${encodeURIComponent(c.id)}">價格走勢、加入牌組 Price history &amp; deck</a><a class="btn g" href="/card/">全部卡牌 All cards</a>
+<a class="btn" href="/hero-rush/#card=${encodeURIComponent(c.id)}">價格走勢、加入牌組 Price history &amp; deck</a><a class="btn g" href="/hero-rush/card/">全部卡牌 All cards</a>
 <table style="margin-top:12px">${facts}</table>
 </div></div>
 ${tables}
@@ -128,7 +128,7 @@ ${c.effectEn ? `<div class="box"><h2>效果 Effect</h2><p>${esc(c.effectEn)}</p>
 
   const file = `${c.id}.html`;
   written.add(file);
-  await writeFile(outDir + file, page({ title, desc, path: `card/${encodeURIComponent(c.id)}`, image: c.imageUrl, body, jsonld }));
+  await writeFile(outDir + file, page({ title, desc, path: `hero-rush/card/${encodeURIComponent(c.id)}`, image: c.imageUrl, body, jsonld }));
 }
 
 // 全部卡牌列表
@@ -138,12 +138,12 @@ const setOrder = Object.keys(bySet).sort();
 const indexBody = `<h1>全部卡牌 All Marvel Hero Rush cards</h1>
 <p class="sub">${cards.length} 張卡，按系列排列。撳卡名睇各卡舖價錢。${cards.length} cards by set — tap a card for shop prices.</p>
 ${setOrder.map((set) => `<h2>${esc(set)}${bySet[set][0].c.setName ? ' · ' + esc(bySet[set][0].c.setName) : ''}</h2>
-<div class="list sets">${bySet[set].sort((a, b) => a.c.id.localeCompare(b.c.id)).map(({ c, low }) => `<a href="/card/${encodeURIComponent(c.id)}">${esc(c.number)} ${esc(c.rarity || '')} ${esc(c.nameEn)}${low != null ? ` <b>${money(low)}</b>` : ''}</a>`).join('')}</div>`).join('')}`;
+<div class="list sets">${bySet[set].sort((a, b) => a.c.id.localeCompare(b.c.id)).map(({ c, low }) => `<a href="/hero-rush/card/${encodeURIComponent(c.id)}">${esc(c.number)} ${esc(c.rarity || '')} ${esc(c.nameEn)}${low != null ? ` <b>${money(low)}</b>` : ''}</a>`).join('')}</div>`).join('')}`;
 written.add('index.html');
 await writeFile(outDir + 'index.html', page({
   title: '全部卡牌價錢 All card prices｜Marvel Hero Rush 單卡格價網',
   desc: `Marvel Hero Rush 全部 ${cards.length} 張卡嘅香港及海外最平價錢，每日更新。Prices for all ${cards.length} Marvel Hero Rush cards from Hong Kong and overseas shops, updated daily.`,
-  path: 'card/', body: indexBody,
+  path: 'hero-rush/card/', body: indexBody,
 }));
 
 // 清走已經唔存在嘅卡頁
@@ -151,10 +151,11 @@ for (const f of await readdir(outDir)) if (f.endsWith('.html') && !written.has(f
 
 // sitemap
 const urls = [
-  `  <url><loc>${SITE}</loc><xhtml:link rel="alternate" hreflang="zh-HK" href="${SITE}"/><xhtml:link rel="alternate" hreflang="en" href="${SITE}?ui=en"/><lastmod>${day}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>`,
-  `  <url><loc>${SITE}?ui=en</loc><xhtml:link rel="alternate" hreflang="zh-HK" href="${SITE}"/><xhtml:link rel="alternate" hreflang="en" href="${SITE}?ui=en"/><lastmod>${day}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
-  `  <url><loc>${SITE}card/</loc><lastmod>${day}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>`,
-  ...cards.map((c) => `  <url><loc>${SITE}card/${encodeURIComponent(c.id)}</loc><lastmod>${day}</lastmod><changefreq>daily</changefreq></url>`),
+  `  <url><loc>${SITE}</loc><lastmod>${day}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>`,
+  `  <url><loc>${SITE}hero-rush/</loc><xhtml:link rel="alternate" hreflang="zh-HK" href="${SITE}hero-rush/"/><xhtml:link rel="alternate" hreflang="en" href="${SITE}hero-rush/?ui=en"/><lastmod>${day}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>`,
+  `  <url><loc>${SITE}hero-rush/?ui=en</loc><xhtml:link rel="alternate" hreflang="zh-HK" href="${SITE}hero-rush/"/><xhtml:link rel="alternate" hreflang="en" href="${SITE}hero-rush/?ui=en"/><lastmod>${day}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
+  `  <url><loc>${SITE}hero-rush/card/</loc><lastmod>${day}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>`,
+  ...cards.map((c) => `  <url><loc>${SITE}hero-rush/card/${encodeURIComponent(c.id)}</loc><lastmod>${day}</lastmod><changefreq>daily</changefreq></url>`),
 ];
 await writeFile(root + 'sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">

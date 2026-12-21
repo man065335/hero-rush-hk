@@ -3,22 +3,23 @@
 const $ = (s) => document.querySelector(s);
 const PAGE = 120;
 const KIND = { shop: T('卡店售價'), listing: T('玩家掛牌') };
-const LANG_LABEL = { en: T('英文版'), zh: T('簡中版') };
+const LANG_LABEL = Object.fromEntries(Object.entries(GAME.langs).map(([k, v]) => [k, T(v)]));
+const K = (k) => GAME.store + k; // localStorage key（每款遊戲分開）
 
 const S = {
   cards: [], byId: new Map(), prices: {}, market: {}, shops: {}, updatedAt: null,
-  lang: localStorage.getItem('hr_lang') || 'en',
+  lang: GAME.langs[localStorage.getItem(K('lang'))] ? localStorage.getItem(K('lang')) : Object.keys(GAME.langs)[0],
   decks: [], activeId: null, shown: PAGE, dlgCard: null,
-  mode: localStorage.getItem('hr_mode') || 'grid',
+  mode: localStorage.getItem(K('mode')) || 'grid',
 };
 
 // ---------- data ----------
 async function load() {
   const [cards, prices] = await Promise.all([
-    fetch('data/cards.json').then((r) => r.json()),
-    fetch('data/prices.json').then((r) => (r.ok ? r.json() : { prices: {}, shops: [] })).catch(() => ({ prices: {}, shops: [] })),
+    fetch(GAME.data + 'cards.json').then((r) => r.json()),
+    fetch(GAME.data + 'prices.json').then((r) => (r.ok ? r.json() : { prices: {}, shops: [] })).catch(() => ({ prices: {}, shops: [] })),
   ]);
-  S.sealed = await fetch('data/sealed.json').then((r) => (r.ok ? r.json() : { sets: {} })).catch(() => ({ sets: {} }));
+  S.sealed = await fetch(GAME.data + 'sealed.json').then((r) => (r.ok ? r.json() : { sets: {} })).catch(() => ({ sets: {} }));
   // order: boosters first, then starters, then promos; within a set by number then rarity
   const setRank = (s) => { const i = SET_ORDER.findIndex((p) => s.startsWith(p)); return i < 0 ? 99 : i; };
   const rarRank = (r) => { const i = RAR_ORDER.indexOf(r); return i < 0 ? 99 : i; };
@@ -32,10 +33,11 @@ async function load() {
   S.fx = prices.fx || { HKD: 1 };
 }
 
-const SET_ORDER = ['BP', 'SP', 'LP', 'SD', 'CB', 'EB', 'TB', 'PB'];
-const RAR_ORDER = ['C', 'R', 'SR', 'UR', 'GR', 'ER', 'CR', 'PR', 'TR', 'MR', 'SEC', 'HR'];
+const SET_ORDER = GAME.setOrder;
+const RAR_ORDER = GAME.rarOrder;
 const img = (c) => (S.lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl);
-const name = (c) =>(S.lang === 'zh' ? c.nameZh || c.nameEn : c.nameEn || c.nameZh) || c.id;
+// 英文版顯示英文名，其他版本（簡中／繁中／日文）顯示中文名
+const name = (c) => (S.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id;
 const shopName = (id) => T(S.shops[id]?.name || id);
 // 顯示貨幣：所有價錢內部都係港幣，顯示時先換算。輸入（你的單價、放帖價錢）仍然係港幣。
 const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', CNY: '¥' };
@@ -73,9 +75,9 @@ function best(id) {
 
 // ---------- 關注（只存喺本機瀏覽器）：記低關注時嘅最平價，之後減價會提示 ----------
 const wKey = (id) => `${id}|${S.lang}`;
-const loadWatch = () => { try { return JSON.parse(localStorage.getItem('hr_watch')) || {}; } catch { return {}; } };
+const loadWatch = () => { try { return JSON.parse(localStorage.getItem(K('watch'))) || {}; } catch { return {}; } };
 S.watch = loadWatch();
-const saveWatch = () => localStorage.setItem('hr_watch', JSON.stringify(S.watch));
+const saveWatch = () => localStorage.setItem(K('watch'), JSON.stringify(S.watch));
 const isWatched = (id) => !!S.watch[wKey(id)];
 function toggleWatch(id) {
   const k = wKey(id);
@@ -98,8 +100,8 @@ function watchTag(id) {
 
 // ---------- decks ----------
 function saveDecks() {
-  localStorage.setItem('hr_decks', JSON.stringify(S.decks));
-  localStorage.setItem('hr_active', S.activeId);
+  localStorage.setItem(K('decks'), JSON.stringify(S.decks));
+  localStorage.setItem(K('active'), S.activeId);
 }
 function newDeck(n = T('新牌組'), cards = {}) {
   const d = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: n, cards };
@@ -109,8 +111,8 @@ function newDeck(n = T('新牌組'), cards = {}) {
   return d;
 }
 function initDecks() {
-  try { S.decks = JSON.parse(localStorage.getItem('hr_decks')) || []; } catch { S.decks = []; }
-  S.activeId = localStorage.getItem('hr_active');
+  try { S.decks = JSON.parse(localStorage.getItem(K('decks'))) || []; } catch { S.decks = []; }
+  S.activeId = localStorage.getItem(K('active'));
   if (!S.decks.length) newDeck(T('我的第一副牌'));
   if (!deck()) S.activeId = S.decks[0].id;
 }
@@ -249,7 +251,7 @@ function refreshCardBadge(id) {
   if (el) el.outerHTML = el.classList.contains('row') ? rowHTML(S.byId.get(id)) : cardHTML(S.byId.get(id));
 }
 function setMode(m) {
-  S.mode = m; localStorage.setItem('hr_mode', m);
+  S.mode = m; localStorage.setItem(K('mode'), m);
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
   renderGrid(false);
 }
@@ -262,8 +264,11 @@ function openCard(id) {
   $('#dlgTitle').textContent = name(c);
   $('#dlgMeta').textContent = [c.number, c.rarity, c.setName || c.set, S.lang === 'zh' ? c.nameEn : c.nameZh].filter(Boolean).join(' · ');
   if (c.unofficial) $('#dlgMeta').textContent += ' · ' + T('官方卡表未收錄此版本，圖片暫用普通版');
-  $('#dlgPage').href = '/card/' + encodeURIComponent(id);
-  $('#dlgEffect').textContent = (S.lang === 'zh' ? c.effectZh || c.effectEn : c.effectEn) || '';
+  $('#dlgPage').parentElement.hidden = !GAME.cardPages;
+  $('#dlgPage').href = `/${GAME_ID}/card/` + encodeURIComponent(id);
+  const showEffect = (e) => { if (S.dlgCard === id) $('#dlgEffect').textContent = (S.lang === 'en' ? e.en || e.zh : e.zh || e.en) || ''; };
+  if (GAME.effectsFile) { $('#dlgEffect').textContent = ''; loadEffects().then((m) => showEffect({ zh: m[id]?.[0], en: m[id]?.[1] })); }
+  else showEffect({ zh: c.effectZh, en: c.effectEn });
   $('#dlgQty').textContent = qtyOf(id);
   const wd = watchDrop(id), wv = S.watch[wKey(id)];
   $('#dlgWatch').textContent = isWatched(id) ? T('★ 已關注') : T('☆ 關注此卡');
@@ -284,6 +289,10 @@ function openCard(id) {
   History.render(id, $('#dlgHist'));
   $('#cardDlg').showModal();
 }
+
+// 效果文字另外一個檔，第一次撳開卡先載入
+let effectsP = null;
+const loadEffects = () => (effectsP ||= fetch(GAME.data + 'effects.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
 
 // ---------- deck view ----------
 function renderDeckAll() {
@@ -372,7 +381,7 @@ function loadImg(src) {
   });
 }
 
-const RAR_COLOR = { C: '#8b93a7', R: '#4a90e2', SR: '#a463f2', UR: '#f5c518', GR: '#3ccf7a', ER: '#ff8c42', CR: '#ff6fb5', PR: '#33c4d4', TR: '#e8b04a', MR: '#e23636', SEC: '#ff4fd8', HR: '#ffd700' };
+const RAR_COLOR = { C: '#8b93a7', UC: '#6fa86f', L: '#e23636', 'SP卡': '#ffd700', P: '#33c4d4', R: '#4a90e2', SR: '#a463f2', UR: '#f5c518', GR: '#3ccf7a', ER: '#ff8c42', CR: '#ff6fb5', PR: '#33c4d4', TR: '#e8b04a', MR: '#e23636', SEC: '#ff4fd8', HR: '#ffd700' };
 const FONT = 'system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif';
 
 async function exportImage() {
@@ -447,7 +456,7 @@ async function exportImage() {
   grad.addColorStop(0, '#b31217'); grad.addColorStop(1, '#e23636');
   g.fillStyle = grad; g.fillRect(0, 0, W, 130);
   g.fillStyle = '#f5c518'; g.fillRect(0, 130, W, 6);
-  g.fillStyle = '#fff'; g.font = `900 22px ${FONT}`; g.fillText('HERO RUSH', pad, 40);
+  g.fillStyle = '#fff'; g.font = `900 22px ${FONT}`; g.fillText(GAME.logo, pad, 40);
   g.font = `bold 46px ${FONT}`; fitText(g, deck().name, pad, 96, W - pad * 2 - 420);
   g.textAlign = 'right';
   g.font = `bold 34px ${FONT}`; g.fillText(T('{n} 張', { n: deckTotalCount() }), W - pad, 62);
@@ -511,7 +520,7 @@ async function unpackDeck(code) {
   const stream = new Blob([unb64url(code)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return JSON.parse(await new Response(stream).text());
 }
-const SITE = 'https://herorushcardprice-hk.pages.dev/';
+const SITE = `${location.origin}/${GAME_ID}/`;
 async function shortLink() { return SITE + '#d=' + await packDeck(); }
 // 由網址抽出牌組資料（#d= 壓縮版／#deck= 舊版）
 function linkCode(text) {
@@ -525,7 +534,7 @@ const loadScript = (src) => new Promise((res, rej) => {
 });
 async function deckQr() {
   try {
-    if (!window.qrcode) await (qrLib ||= loadScript('js/vendor/qrcode.js'));
+    if (!window.qrcode) await (qrLib ||= loadScript('/js/vendor/qrcode.js'));
     const q = window.qrcode(0, 'M');
     q.addData(await shortLink(), 'Byte'); q.make();
     return { n: q.getModuleCount(), isDark: (r, c) => q.isDark(r, c) };
@@ -557,7 +566,7 @@ async function readShareLink() {
 }
 
 // ---------- PNG 隱藏資料（tEXt chunk）----------
-const PNG_KEY = 'herorush-deck';
+const PNG_KEY = GAME.pngKey;
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
@@ -603,7 +612,7 @@ let jsqrLib = null;
 // 讀圖入面嘅 QR code（圖片被壓縮咗都得）
 async function scanQr(file) {
   try {
-    if (!window.jsQR) await (jsqrLib ||= loadScript('js/vendor/jsQR.js'));
+    if (!window.jsQR) await (jsqrLib ||= loadScript('/js/vendor/jsQR.js'));
     const bmp = await createImageBitmap(file);
     const W = bmp.width, H = bmp.height;
     // 先試右下角（匯出圖嘅 QR code 位置）原尺寸，再試成張圖縮細
@@ -719,7 +728,7 @@ function switchView(v) {
   window.scrollTo(0, 0);
 }
 function setLang(l) {
-  S.lang = l; localStorage.setItem('hr_lang', l);
+  S.lang = l; localStorage.setItem(K('lang'), l);
   document.querySelectorAll('.edition button').forEach((b) => b.classList.toggle('active', b.dataset.lang === l));
   renderGrid(); renderDeckAll(); renderBoxStrip();
   if (typeof Market !== 'undefined') Market.render();
@@ -735,6 +744,13 @@ function bind() {
     if (!confirm(T('將所有自訂單價重設為參考最平價？'))) return;
     deck().prices = {}; saveDecks(); renderDeckAll();
   });
+  // 版本掣、標題、版權字眼按遊戲設定
+  $('.edition').innerHTML = Object.keys(GAME.langs).map((k) => `<button data-lang="${k}">${esc(LANG_LABEL[k])}</button>`).join('');
+  $('.logo').textContent = GAME.logo;
+  document.title = T('{g} 單卡格價網 & 組牌工具', { g: GAME.title });
+  $('#copyright').textContent = GAME.copyright;
+  document.querySelector('.tab[data-view="trade"]').hidden = !GAME.trade;
+  document.querySelectorAll('.cardPagesLink').forEach((a) => { a.hidden = !GAME.cardPages; a.href = `/${GAME_ID}/card/`; });
   document.querySelectorAll('.tab, [data-goto]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view || b.dataset.goto)));
   document.querySelectorAll('.edition button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
   let qt;

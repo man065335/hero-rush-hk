@@ -1,0 +1,7 @@
+# 每款遊戲共用同一個程式頁（app.html）
+/hero-rush/  /app  200
+/one-piece/  /app  200
+/hero-rush   /hero-rush/  301
+/one-piece   /one-piece/  301
+# 舊卡牌專頁搬咗去 /hero-rush/card/
+/card/*      /hero-rush/card/:splat  301
