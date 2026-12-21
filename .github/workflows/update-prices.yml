@@ -54,11 +54,13 @@ jobs:
         run: node scripts/build-home.mjs
       - name: Build card pages and sitemap
         run: node scripts/build-pages.mjs
+      - name: Build image list for R2
+        run: node scripts/build-image-list.mjs
       - name: Commit if changed
         run: |
           git config user.name "price-bot"
           git config user.email "price-bot@users.noreply.github.com"
-          git add data/cards.json data/prices.json data/history.json data/sealed.json data/one-piece/prices.json data/one-piece/history.json data/gundam/prices.json data/gundam/history.json data/gundam/sealed.json data/home.json hero-rush/card sitemap.xml
+          git add data/cards.json data/prices.json data/history.json data/sealed.json data/one-piece/prices.json data/one-piece/history.json data/gundam/prices.json data/gundam/history.json data/gundam/sealed.json data/home.json data/img-sync hero-rush/card sitemap.xml
           git diff --cached --quiet || git commit -m "Update prices $(date -u +%Y-%m-%dT%H:%MZ)"
           # 跑緊期間呢條分支可能有新 commit：先 rebase 再 push，最多試 3 次（手動喺 staging 行都會推返去 staging）
           for i in 1 2 3; do

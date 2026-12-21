@@ -78,7 +78,7 @@ sh('input keyevent 3'); time.sleep(2); sh('input swipe 540 1900 540 500 300'); t
 # 好似啱啱裝好咁清空資料重開 6 次，每次都要去到主頁，兼且仲開住
 sh('svc wifi enable'); sh('svc data enable'); time.sleep(8)
 for i in range(6):
-    sh(f'pm clear {PKG}'); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1')
+    sh(f'pm clear {PKG}'); time.sleep(2); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1')
     find('熱門單卡', 40); time.sleep(4)
     if not sh(f'pidof {PKG}').strip(): print('app closed itself on cold start', i + 1); why(); sys.exit(1)
 print('6 clean cold starts ok')

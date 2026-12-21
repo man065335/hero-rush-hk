@@ -1,0 +1,26 @@
+// R2 圖片清單：全部卡圖、原盒、散包、預組圖 → data/img-sync/00.json … 23.json（[[R2 名, 來源網址], …]）
+// workers/card-images.js 每個鐘讀一份，將 R2 未有嘅圖補返上去，所以新卡、新盒最遲一日內會自動有圖。
+// 卡表或者盒價更新之後執行：node scripts/build-image-list.mjs
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+
+const root = new URL('..', import.meta.url);
+const readJson = async (p) => { try { return JSON.parse(await readFile(new URL(p, root), 'utf8')); } catch { return null; } };
+// 同 js/config.js、mobile/src/store.js 嘅 imgKey 一定要一樣
+export const imgKey = (u) => {
+  if (/^\/img\/(one-piece|gundam)\//.test(u)) return u.slice(5);
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < u.length; i++) { const c = u.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  return 'x/' + (a >>> 0).toString(36) + (b >>> 0).toString(36);
+};
+
+const list = new Map();
+const add = (u) => { if (u) list.set(imgKey(u), u); };
+for (const dir of ['data/', 'data/one-piece/', 'data/gundam/']) {
+  for (const c of await readJson(dir + 'cards.json')) { add(c.imageUrl); add(c.imageUrlZh); }
+  for (const s of Object.values((await readJson(dir + 'sealed.json'))?.sets || {})) add(s.img);
+}
+const shards = Array.from({ length: 24 }, () => []);
+[...list].sort(([a], [b]) => (a < b ? -1 : 1)).forEach((x, i) => shards[i % 24].push(x));
+await mkdir(new URL('data/img-sync/', root), { recursive: true });
+await Promise.all(shards.map((s, i) => writeFile(new URL(`data/img-sync/${String(i).padStart(2, '0')}.json`, root), JSON.stringify(s))));
+console.log(`images: ${list.size}`);
