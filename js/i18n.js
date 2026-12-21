@@ -106,6 +106,7 @@ const EN = {
   '主頁：熱門單卡': 'Home: hot cards',
   '漫威超英擊戰': 'Marvel TCG',
   '航海王卡牌遊戲': 'One Piece TCG',
+  '高達卡牌遊戲': 'Gundam TCG',
   '玩家放售': 'Player listings',
   '出售呢張卡': 'Sell this card',
   '＋ 放售清單': '+ Sell list',

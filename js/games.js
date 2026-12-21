@@ -18,6 +18,15 @@ const GAMES = {
     cardPages: false, trade: true, effectsFile: true,
     copyright: '尾田栄一郎／集英社・フジテレビ・東映アニメーション / BANDAI',
   },
+  gundam: {
+    title: 'GUNDAM CARD GAME', logo: 'GUNDAM CARD GAME',
+    data: '/data/gundam/', store: 'gd_', pngKey: 'gundam-deck',
+    langs: { ja: '日文版', tc: '繁中版', en: '英文版' },
+    setOrder: ['GD', 'ST', 'EB', 'SC', 'LTD', 'BETA', 'BASIC', 'P'],
+    rarOrder: ['C', 'U', 'R', 'LR', 'P'],
+    cardPages: false, trade: true, effectsFile: true,
+    copyright: '創通・サンライズ / BANDAI',
+  },
 };
 const GAME_ID = Object.hasOwn(GAMES, location.pathname.split('/')[1]) ? location.pathname.split('/')[1] : 'hero-rush';
 const GAME = GAMES[GAME_ID];

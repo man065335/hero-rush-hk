@@ -32,6 +32,7 @@ h2 small{font-size:12px;color:var(--muted);font-weight:400}
 .game .art{flex:none;width:86px;height:120px;border-radius:6px;object-fit:cover;box-shadow:0 6px 18px #000a;background:var(--panel2)}
 .game .logo{display:inline-block;background:var(--accent);color:#fff;font-weight:900;font-style:italic;padding:2px 8px;border-radius:3px;letter-spacing:1px;transform:skewX(-8deg);box-shadow:3px 3px 0 var(--accent2);font-size:14px;white-space:nowrap}
 .game.op .logo{background:#1d5fbf}
+.game.gd .logo{background:#1f2a44;box-shadow:3px 3px 0 #e8b300}
 .game p{margin:8px 0 6px;color:var(--muted);font-size:13px}
 .game .stats{font-size:12px;color:var(--text)}
 .game .go{position:absolute;right:14px;bottom:10px;color:var(--accent2);font-size:13px;font-weight:700}
@@ -69,6 +70,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
   <h2>揀卡牌遊戲</h2>
   <div class="games">
     <a class="game" href="/hero-rush/"><img class="art" alt="" data-art="hero-rush"><div><span class="logo">MARVEL HERO RUSH</span><p>漫威超英擊戰 · 比價、組牌、交易區</p><div class="stats" data-stats="hero-rush"></div></div><span class="go">入去睇 →</span></a>
+    <a class="game gd" href="/gundam/"><img class="art" alt="" data-art="gundam"><div><span class="logo">GUNDAM CARD GAME</span><p>高達卡牌遊戲 · 比價、組牌、交易區</p><div class="stats" data-stats="gundam"></div></div><span class="go">入去睇 →</span></a>
     <a class="game op" href="/one-piece/"><img class="art" alt="" data-art="one-piece"><div><span class="logo">ONE PIECE CARD GAME</span><p>航海王卡牌遊戲 · 比價、組牌、交易區</p><div class="stats" data-stats="one-piece"></div></div><span class="go">入去睇 →</span></a>
   </div>
 
@@ -83,6 +85,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
       <button data-g="" class="on">全部</button>
       <button data-g="hero-rush">Hero Rush</button>
       <button data-g="one-piece">One Piece</button>
+      <button data-g="gundam">Gundam</button>
     </div>
   </div>
   <div class="grid" id="hot"></div>
@@ -91,7 +94,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
 <script src="/js/config.js"></script>
 <script>
 'use strict';
-const GAMES = { 'hero-rush': { name: 'Hero Rush', langs: { en: '英文版', zh: '簡中版' }, data: '/data/' }, 'one-piece': { name: 'One Piece', langs: { ja: '日文版', tc: '繁中版', en: '英文版' }, data: '/data/one-piece/' } };
+const GAMES = { 'hero-rush': { name: 'Hero Rush', langs: { en: '英文版', zh: '簡中版' }, data: '/data/' }, 'one-piece': { name: 'One Piece', langs: { ja: '日文版', tc: '繁中版', en: '英文版' }, data: '/data/one-piece/' }, gundam: { name: 'Gundam', langs: { ja: '日文版', tc: '繁中版', en: '英文版' }, data: '/data/gundam/' } };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => 'HK$' + (Math.round(n * 10) / 10).toLocaleString('en-HK');

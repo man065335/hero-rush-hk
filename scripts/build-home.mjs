@@ -7,6 +7,7 @@ const readJson = async (p) => JSON.parse(await readFile(new URL(p, root), 'utf8'
 const GAMES = [
   { id: 'hero-rush', dir: 'data/', langs: ['en', 'zh'], img: (c, lang) => (lang === 'zh' && c.imageUrlZh) || c.imageUrl },
   { id: 'one-piece', dir: 'data/one-piece/', langs: ['ja', 'tc', 'en'], img: (c) => c.imageUrl },
+  { id: 'gundam', dir: 'data/gundam/', langs: ['ja', 'tc', 'en'], img: (c) => c.imageUrl },
 ];
 const N = 12;
 const out = { updatedAt: new Date().toISOString(), games: {} };

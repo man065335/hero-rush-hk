@@ -763,7 +763,7 @@ function bind() {
   $('.logo').textContent = GAME.logo;
   document.documentElement.dataset.game = GAME_ID;
   // 撳 logo 切換遊戲
-  const DESC = { 'hero-rush': '漫威超英擊戰', 'one-piece': '航海王卡牌遊戲' };
+  const DESC = { 'hero-rush': '漫威超英擊戰', 'one-piece': '航海王卡牌遊戲', gundam: '高達卡牌遊戲' };
   $('#gameMenu').innerHTML = `<div class="gmHead">${T('切換遊戲')}</div>`
     + Object.entries(GAMES).map(([k, g]) => `<a href="/${k}/" class="gmItem g-${k}${k === GAME_ID ? ' on' : ''}"><span class="logo">${esc(g.logo)}</span><span class="hint">${T(DESC[k] || '')}</span>${k === GAME_ID ? '<span class="gmNow">✓</span>' : ''}</a>`).join('')
     + `<a href="/" class="gmHome">🏠 ${T('主頁：熱門單卡')}</a>`;

@@ -1,0 +1,131 @@
+// 高達卡牌遊戲：抓各卡舖單卡價 → 配對卡號同版本 → 寫 data/gundam/prices.json 同 history.json
+// 用法：node scripts/games/gundam/update-prices.mjs [--skip-heavy]
+// 同一卡號有原版同異畫（稀有度後面加「+」）；活動贈品、特別收錄、狀態卡等配唔到把握嘅寧願唔配。
+import { readFile, writeFile } from 'node:fs/promises';
+import { shops } from './shops.mjs';
+import { fetchFx } from '../../overseas.mjs';
+import { marketPrices } from '../../market-prices.mjs';
+
+const root = new URL('../../../', import.meta.url);
+const DIR = 'data/gundam/';
+const LANGS = ['ja', 'tc', 'en'];
+const readJson = async (p, fb) => { try { return JSON.parse(await readFile(new URL(p, root), 'utf8')); } catch { return fb; } };
+const cards = await readJson(DIR + 'cards.json', []);
+const old = await readJson(DIR + 'prices.json', { prices: {} });
+const skipHeavy = process.argv.includes('--skip-heavy');
+
+// ---------- 標題 → 卡 ----------
+const byId = new Map(cards.map((c) => [c.id, c]));
+const byNumber = new Map();
+for (const c of cards) (byNumber.get(c.number) || byNumber.set(c.number, []).get(c.number)).push(c);
+
+const NUM_RE = /\b(GD|ST|EB)\s*(\d{2})\s*-\s*(\d{3})\b/i;
+// 稀有度後面嘅「+」數目 = 第幾款異畫（官方：LR、LR+、LR++…）
+// 卡舖會將 LK 異畫（LKC+）寫成 C+，所以比較時唔理 LK；卡名後面括號都可能寫稀有度，例如「ガンダム(LR++)」
+const RAR_RE = /(?:^|[\s|【\]\(])(?:LK)?(LR|SR|R|U|C|P)(\+*)(?=[\s|】\)]|$)/g;
+const normRar = (r) => r.replace(/^LK/, '');
+const PARALLEL = /異畫|異圖|异画|パラレル|parallel/i;
+// 活動贈品、特別收錄、鑑定卡、狀態卡等：同一卡號但係另一個版本，唔配
+const SKIP = /参加|參加|記念|紀念|来場|入場者|プレゼント|プレミアム|premium|PCC|CHAMPIONSHIP|大会|大會|優勝|プロモ|PROMO|ガンダムエース|\d+月号|\d+月號|PSA|BGS|CGC|鑑定|サイン|簽名|状態[A-D：:]|狀態[A-D：:]|傷あり|有傷|小傷|\([A-D][+-]?\)|^\s*[A-D][+-]?\s|福袋|スリーブ|プレイマット|BOX|ボックス|パック|セット/i;
+
+export function matchTitle(title) {
+  const t = String(title).replace(/[－–—]/g, '-').replace(/[Ａ-Ｚ０-９＋]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+  const m = t.match(NUM_RE);
+  if (!m || SKIP.test(t)) return null;
+  const number = `${m[1].toUpperCase()}${m[2]}-${m[3]}`;
+  const cands = byNumber.get(number);
+  if (!cands) return null;
+  const rest = t.replace(m[0], ' ');
+  // 標題有幾個稀有度就用「+」最多嗰個
+  const r = [...rest.matchAll(RAR_RE)].sort((a, b) => b[2].length - a[2].length)[0];
+  if (r) {
+    const want = r[1] + r[2];
+    const hit = cands.filter((c) => normRar(c.rarity) === want);
+    if (hit.length === 1) return hit[0].id;
+    // 同一稀有度有幾款：標題冇講異畫就揀原版
+    if (hit.length > 1 && !PARALLEL.test(t)) return hit.find((c) => !c.variant)?.id || null;
+    return null;
+  }
+  if (PARALLEL.test(t)) return null; // 冇稀有度又話異畫：唔知邊款
+  return cands.find((c) => !c.variant)?.id || null;
+}
+
+// ---------- 抓價 ----------
+const prices = {}, report = [], unmatched = [];
+const add = (id, o) => (prices[id] ||= []).push(o);
+let fx = { HKD: 1 };
+try { fx = await fetchFx(); } catch (e) { fx = old.fx || fx; report.push(`fx: FAILED (${e.message})`); }
+
+// 測試用：ROWS=<shops.mjs DUMP 出嚟嘅 JSON> 就唔再上網抓
+const saved = process.env.ROWS ? JSON.parse(await readFile(process.env.ROWS, 'utf8')) : null;
+if (saved) for (const s of shops) s.fetchListings = async () => saved[s.id] || [];
+for (const shop of shops.filter((s) => !s.disabled)) {
+  const keepOld = (why) => {
+    let n = 0;
+    for (const [id, list] of Object.entries(old.prices || {})) for (const o of list) if (o.shop === shop.id) { add(id, { ...o, stale: true }); n++; }
+    report.push(`${shop.id}: ${why} — kept ${n} old prices`);
+  };
+  if (skipHeavy && shop.heavy) { keepOld('skipped (heavy)'); continue; }
+  const t0 = Date.now();
+  try {
+    const rows = await shop.fetchListings();
+    let matched = 0;
+    for (const r of rows) {
+      const price = Number(r.price);
+      if (!(price >= 1 && price < 99999) || !LANGS.includes(r.lang)) continue;
+      const id = matchTitle(r.title);
+      if (!id) { unmatched.push(`${shop.id}: ${r.title} $${price}`); continue; }
+      matched++;
+      add(id, { shop: shop.id, price, inStock: !!r.inStock, lang: r.lang, kind: 'shop' });
+    }
+    report.push(`${shop.id}: ${rows.length} listings, ${matched} matched (${Date.now() - t0}ms)`);
+  } catch (e) { keepOld(`FAILED (${e.message})`); }
+}
+for (const list of Object.values(prices)) list.sort((a, b) => a.price - b.price);
+
+// ---------- 每日價格記錄（同 Hero Rush 一樣格式；冇海外價，第三欄留空） ----------
+const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
+const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), k = b.length >> 1; return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; };
+const hist = await readJson(DIR + 'history.json', { days: [], s: {} });
+// 第四欄：本站玩家放售最低價
+let market = {};
+try { const r = await marketPrices(root, 'gundam'); market = r.market; console.log(`market: ${r.n} sell listings`); } catch (e) { console.log(`market: FAILED (${e.message})`); }
+const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+let idx = hist.days.indexOf(today);
+if (idx < 0) { hist.days.push(today); for (const ser of Object.values(hist.s)) ser.forEach((a) => a.push(null)); idx = hist.days.length - 1; }
+for (const id of new Set([...Object.keys(prices), ...Object.keys(market).map((k) => k.split('|')[0])])) {
+  const list = prices[id] || [];
+  for (const lang of LANGS) {
+    // 有貨就用有貨價；全部缺貨就用卡舖標價，等走勢唔會斷
+    const all = list.filter((o) => o.lang === lang);
+    const hk = (all.some((o) => o.inStock) ? all.filter((o) => o.inStock) : all).map((o) => o.price);
+    const key = `${id}|${lang}`;
+    const mk = market[key] ?? null;
+    if (!hk.length && mk == null && !hist.s[key]) continue;
+    const ser = (hist.s[key] ||= [[], [], [], []]);
+    while (ser.length < 4) ser.push([]);
+    ser.forEach((a) => { while (a.length < hist.days.length) a.push(null); });
+    ser[0][idx] = hk.length ? r1(Math.min(...hk)) : null;
+    ser[1][idx] = r1(median(hk));
+    ser[2][idx] = null;
+    ser[3][idx] = r1(mk);
+  }
+}
+while (hist.days.length > 180) { hist.days.shift(); for (const ser of Object.values(hist.s)) ser.forEach((a) => a.shift()); }
+for (const [k, ser] of Object.entries(hist.s)) if (ser.every((a) => a.every((v) => v == null))) delete hist.s[k];
+await writeFile(new URL(DIR + 'history.json', root), JSON.stringify(hist));
+const chg = {};
+for (const [k, ser] of Object.entries(hist.s)) {
+  const lo = ser[0], last = lo.length - 1;
+  if (lo[last] == null) continue;
+  for (let i = last - 1; i >= 0; i--) if (lo[i] != null) { chg[k] = [lo[i], lo[last]]; break; }
+}
+
+await writeFile(new URL(DIR + 'prices.json', root), JSON.stringify({
+  updatedAt: new Date().toISOString(), fx, chg,
+  shops: shops.filter((s) => !s.disabled).map((s) => ({ id: s.id, name: s.name, url: s.url, platform: s.platform, region: 'hk', country: '香港', currency: 'HKD' })),
+  prices,
+}));
+console.log(report.join('\n'));
+console.log(`cards with prices: ${Object.keys(prices).length}, unmatched listings: ${unmatched.length}`);
+if (process.env.UNMATCHED) await writeFile(process.env.UNMATCHED, unmatched.join('\n'));

@@ -41,6 +41,15 @@ jobs:
           else
             node scripts/games/one-piece/update-prices.mjs --skip-heavy
           fi
+      - name: Scrape Gundam prices
+        # 同 One Piece 一樣：OverTime 要逐頁抓，只喺朝早 07:00 或手動執行時抓。出錯唔影響其他遊戲
+        continue-on-error: true
+        run: |
+          if [ "${{ github.event.schedule }}" = "0 23 * * *" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            node scripts/games/gundam/update-prices.mjs
+          else
+            node scripts/games/gundam/update-prices.mjs --skip-heavy
+          fi
       - name: Build homepage data
         run: node scripts/build-home.mjs
       - name: Build card pages and sitemap
@@ -49,7 +58,7 @@ jobs:
         run: |
           git config user.name "price-bot"
           git config user.email "price-bot@users.noreply.github.com"
-          git add data/cards.json data/prices.json data/history.json data/sealed.json data/one-piece/prices.json data/one-piece/history.json data/home.json hero-rush/card sitemap.xml
+          git add data/cards.json data/prices.json data/history.json data/sealed.json data/one-piece/prices.json data/one-piece/history.json data/gundam/prices.json data/gundam/history.json data/home.json hero-rush/card sitemap.xml
           git diff --cached --quiet || git commit -m "Update prices $(date -u +%Y-%m-%dT%H:%MZ)"
           # 跑緊期間 main 可能有新 commit：先 rebase 再 push，最多試 3 次
           for i in 1 2 3; do
