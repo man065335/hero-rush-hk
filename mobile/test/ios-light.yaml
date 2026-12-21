@@ -164,6 +164,16 @@ appId: hk.cardprice.native.test
     timeout: 4000
 - takeScreenshot: "22-me-navy"
 - tapOn:
+    text: "比價, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "22b-market-navy"
+- tapOn:
+    text: "我的, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "22c-me-navy"
+- tapOn:
     text: ".*設定.*"
 - tapOn:
     text: "背景色 跟手機設定"

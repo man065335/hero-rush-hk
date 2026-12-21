@@ -16,7 +16,7 @@ walk() { (cd shots && maestro --device "$DEV" test "../test/ios-$1.yaml"); }
 # 新模擬器會彈一次 Siri 通知遮住返回掣，撳中就會去咗「設定」：只係呢個情況先重跑一次
 siri() { maestro --device "$DEV" hierarchy 2>/dev/null | grep -q "Apple Intelligence" && echo "Siri notification opened Settings, retrying"; }
 # 新版 Maestro 將影相放喺 ~/.maestro/tests
-keep() { find ~/.maestro/tests -name '[0-9][0-9]-*.png' -exec cp {} shots/ \; ; }
+keep() { find ~/.maestro/tests -name '[0-9][0-9]*-*.png' -exec cp {} shots/ \; ; }
 trap keep EXIT
 run() {
   walk "$1" || { siri && walk "$1"; } || { xcrun simctl io "$DEV" screenshot shots/failed.png; maestro --device "$DEV" hierarchy > shots/hierarchy.json 2>/dev/null; python3 test/labels.py shots/hierarchy.json; crash; exit 1; }

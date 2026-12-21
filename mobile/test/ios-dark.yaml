@@ -21,7 +21,7 @@ appId: hk.cardprice.native.test
 - tapOn:
     text: "比價, tab.*"
 - tapOn:
-    text: "GD.*"
+    text: "GD01-001.*"
     index: 0
 - extendedWaitUntil:
     visible: "收藏"
