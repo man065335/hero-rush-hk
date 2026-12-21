@@ -99,8 +99,8 @@
           <span id="cartTotal"></span>
         </div>
         <div class="cartBtns">
-          <button type="button" class="primary" data-cart-post="want">結算（放帖徵求）</button>
-          <button type="button" data-cart-post="sell">放售</button>
+          <button type="button" class="primary" data-cart-out>結算</button>
+          <button type="button" data-cart-sell>放售</button>
         </div>
         <ul class="cartList" id="cartList"></ul>
       </aside>
@@ -137,7 +137,7 @@
       <div class="mkList" id="mkMine"></div>
     </div>
     <div class="mkPane" data-pane="list" hidden>
-      <p class="hint">揀啱嘅卡先放入購物車：撳卡圖上面嘅購物車掣，或者喺下面搜尋加入。填好數量同價錢之後，可以「結算」一次過放帖徵求，或者一次過放售。</p>
+      <p class="hint">喺玩家放售帖撳「加入購物車」就會揀咗嗰個賣家，結算時按賣家分開聯絡。未揀賣家嘅卡，結算可以一次過放帖徵求；自己有卡想賣就撳「放售」。</p>
       <div class="slAdd">
         <input id="slQ" list="pfCards" autocomplete="off" placeholder="輸入卡名或編號加入清單">
         <button type="button" id="slAddBtn">加入</button>
@@ -147,7 +147,7 @@
       <div class="bfTableWrap slWrap"><table class="bfTable slTable"><thead><tr><th></th><th>卡牌</th><th>數量</th><th>你的單價</th><th></th></tr></thead><tbody id="slRows"></tbody></table></div>
       <p class="empty" id="slEmpty">購物車未有卡。</p>
       <p class="bfSummary" id="slSummary"></p>
-      <div class="formBtns"><button type="button" data-cart-post="sell">放售</button><button type="button" class="primary" data-cart-post="want">結算（放帖徵求）</button></div>
+      <div class="formBtns"><button type="button" data-cart-sell>放售</button><button type="button" class="primary" data-cart-out>結算</button></div>
     </div>
     <p class="hint">本站只提供刊登及配對，交易由買賣雙方自行聯絡進行。建議面交或使用有保障的付款方式，小心騙徒。</p>
   </section>
@@ -363,6 +363,16 @@
       <button type="submit" class="primary" id="pfSubmit">放帖</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="outDlg">
+  <div class="reportForm">
+    <h3>結算</h3>
+    <p class="hint">逐個賣家聯絡，確認有貨同交收方式。本站唔會收錢，亦唔會通知賣家。</p>
+    <div id="outBody"></div>
+    <p class="bfSummary" id="outTotal"></p>
+    <div class="formBtns"><button type="button" id="outClose">關閉</button></div>
+  </div>
 </dialog>
 
 <dialog id="bulkDlg">
