@@ -110,6 +110,7 @@ const EN = {
   '{n} 日': '{n} days',
   '香港最低價': 'HK lowest',
   '香港暫無有貨報價': 'No in-stock HK prices',
+  '（全部缺貨，顯示卡舖標價）': '(all sold out — showing listed prices)',
   '{n} 日內最低 {lo}／最高 {hi}': '{n}-day low {lo} / high {hi}',
   '已記錄 {n} 日。每次價格更新都會記低當日價錢，走勢會逐日累積。': '{n} day(s) recorded. Each price update saves the day’s prices, so the chart grows daily.',
   '每日價格表（{n} 日）': 'Daily price table ({n} days)',

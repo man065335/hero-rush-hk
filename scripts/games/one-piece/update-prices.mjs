@@ -101,7 +101,9 @@ let idx = hist.days.indexOf(today);
 if (idx < 0) { hist.days.push(today); for (const ser of Object.values(hist.s)) ser.forEach((a) => a.push(null)); idx = hist.days.length - 1; }
 for (const [id, list] of Object.entries(prices)) {
   for (const lang of LANGS) {
-    const hk = list.filter((o) => o.lang === lang && o.inStock).map((o) => o.price);
+    // 有貨就用有貨價；全部缺貨就用卡舖標價，等走勢唔會斷
+    const all = list.filter((o) => o.lang === lang);
+    const hk = (all.some((o) => o.inStock) ? all.filter((o) => o.inStock) : all).map((o) => o.price);
     const key = `${id}|${lang}`;
     if (!hk.length && !hist.s[key]) continue;
     const ser = (hist.s[key] ||= [[], [], []]);

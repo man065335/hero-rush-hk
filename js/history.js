@@ -141,7 +141,7 @@ const History = (() => {
         <h4>價格走勢</h4>
         <div class="hRange modeSwitch">${[30, 90, 180].map((r) => `<button type="button" data-hrange="${r}" class="${r === range ? 'active' : ''}">${T('{n} 日', { n: r })}</button>`).join('')}</div>
       </div>
-      <p class="hSummary">${cur != null ? `${T('香港最低價')} <b>${money(cur)}</b> (${h.days[ci]}) ${changeHTML(prev, cur)}` : T('香港暫無有貨報價')}
+      <p class="hSummary">${cur != null ? `${T('香港最低價')} <b>${money(cur)}</b> (${h.days[ci]}) ${changeHTML(prev, cur)}${offers(id, false, true).some((o) => o.region !== 'overseas' && o.inStock) ? '' : ` <span class="hint">${T('（全部缺貨，顯示卡舖標價）')}</span>`}` : T('香港暫無有貨報價')}
         ${vis.length > 1 ? `<span class="hint">· ${T('{n} 日內最低 {lo}／最高 {hi}', { n: range, lo: money(Math.min(...vis)), hi: money(Math.max(...vis)) })}</span>` : ''}</p>
       ${series.length > 1 ? `<div class="hLegend">${series.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div>` : ''}
       ${geom ? `<div class="hChart">${geom.svg}<div class="htip" hidden></div></div>` : ''}

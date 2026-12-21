@@ -129,7 +129,9 @@ const chg = {};
   for (const [id, list] of Object.entries(prices)) {
     for (const lang of ['en', 'zh']) {
       const shopOffers = list.filter((o) => o.kind === 'shop' && o.lang === lang && o.inStock);
-      const hk = shopOffers.filter((o) => o.region !== 'overseas').map((o) => o.price);
+      // 香港有貨就用有貨價；全部缺貨就用卡舖標價，等走勢唔會斷
+      const hkAll = list.filter((o) => o.kind === 'shop' && o.lang === lang && o.region !== 'overseas');
+      const hk = (hkAll.some((o) => o.inStock) ? hkAll.filter((o) => o.inStock) : hkAll).map((o) => o.price);
       const os = shopOffers.filter((o) => o.region === 'overseas').map((o) => o.price);
       const key = `${id}|${lang}`;
       if (!hk.length && !os.length && !hist.s[key]) continue;
