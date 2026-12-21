@@ -1,6 +1,7 @@
 // Builds cards.json for Marvel Hero Rush TCG from the official card database
 // (https://www.marvelherorush.com/en/cards, API https://server.marvelherorush.com).
 // Usage: node build-catalog.mjs [outFile]   (Node 18+, no deps)
+import { toHant } from './zh-hant.mjs';
 import { writeFileSync } from 'node:fs';
 
 const API = 'https://server.marvelherorush.com/marvel';
@@ -78,22 +79,22 @@ for (const key of new Set([...gEn.keys(), ...gZh.keys()])) {
       number,
       set,
       setName: products[set]?.en ?? null,
-      setNameZh: products[set]?.zh ?? null,
+      setNameZh: toHant(products[set]?.zh ?? null), // 官方只有簡中，全部轉繁體
       rarity: clean(b.rarity),
       variant: i + 1,
       nameEn: clean(e?.name),
-      nameZh: clean(z?.name),
+      nameZh: toHant(clean(z?.name)),
       cardType: clean(b.card_type),            // character | impact
       color: clean(e?.attribute) ?? ZH_COLOR[clean(z?.attribute)] ?? null,              // Red/Yellow/Blue/Green/Orange/Purple
-      colorZh: clean(z?.attribute),
+      colorZh: toHant(clean(z?.attribute)),
       level: num(b.level),                     // cost
       power: num(b.power),
       attackRange: num(b.attack_range),
       environment: clean(b.environment),
       traitsEn: clean(e?.feature),
-      traitsZh: clean(z?.feature),
+      traitsZh: toHant(clean(z?.feature)),
       effectEn: clean(e?.effect),
-      effectZh: clean(z?.effect),
+      effectZh: toHant(clean(z?.effect)),
       imageUrl: img(e) || img(z),              // EN print, 640px webp
       imageUrlZh: img(z),                      // Simplified Chinese print, 640px webp
       imageUrlLarge: img(e, 'xlarge') || img(z, 'xlarge'),

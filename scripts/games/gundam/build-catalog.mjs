@@ -2,6 +2,7 @@
 // 三個語言嘅卡號一樣（GD01-001、GD01-001_p1 異畫…），系列代號後三位一樣（JP 615xxx／EN 616xxx／TC 618xxx）
 // 卡名：三個語言嘅卡表頁；稀有度、數值、效果：繁中同英文嘅卡牌詳細頁（每張卡一頁）
 // 用法：node scripts/games/gundam/build-catalog.mjs
+import { fixHant } from '../../zh-hant.mjs';
 import { writeFile, mkdir } from 'node:fs/promises';
 
 const root = new URL('../../../', import.meta.url);
@@ -68,7 +69,7 @@ for (const key of keys) {
       id, number: id.replace(/_.*/, ''), set,
       setName: (en?.label || ja.label).replace(/\s*\[[^\]]*\]$/, ''), setNameZh: (tc?.label || ja.label).replace(/\s*\[[^\]]*\]$/, ''),
       rarity: '', variant: Number(id.match(/_p(\d+)$/)?.[1] || 0),
-      nameEn: names.en[id] || '', nameZh: names.tc[id] || names.ja[id] || '', nameJa: names.ja[id] || '',
+      nameEn: names.en[id] || '', nameZh: fixHant(names.tc[id]) || names.ja[id] || '', nameJa: names.ja[id] || '',
       imageUrl: `/img/gundam/${id}.webp`,
     });
     added++;
@@ -89,7 +90,7 @@ await pool(cards, 3, async (c) => {
   c.color = en.dl.COLOR || '';
   c.level = Number(en.dl['Lv.'] || d.dl['Lv.']) || null;
   c.cost = Number(en.dl.COST || d.dl.COST) || null;
-  if (tc.effect || en.effect) effects[c.id] = [tc.effect, en.effect];
+  if (tc.effect || en.effect) effects[c.id] = [fixHant(tc.effect), en.effect];
   if (++done % 200 === 0) console.log(`detail ${done}/${cards.length}`);
 });
 await mkdir(new URL('data/gundam/', root), { recursive: true });
