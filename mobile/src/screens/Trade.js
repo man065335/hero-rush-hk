@@ -24,13 +24,13 @@ function SellList({ nav }) {
           <View style={[st.panel, { flexDirection: 'row', alignItems: 'center' }]}>
             <Pressable onPress={() => nav.navigate('Card', { id: c.id })} accessibilityRole="button" accessibilityLabel={nameOf(c)}><CardImg c={c} style={{ width: 54 }} /></Pressable>
             <View style={{ flex: 1, gap: 6 }}>
-              <Hint>{c.number} {c.rarity}</Hint><T b s={13} numberOfLines={1}>{nameOf(c)}</T>
+              <Hint>{c.number} {c.rarity}</Hint><T b s={13} numberOfLines={1} style={{ marginRight: 30 }}>{nameOf(c)}</T>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <Qty q={r.q} min={1} onChange={(q) => upd(r.c, { q })} />
-                <Field style={{ flex: 1, maxWidth: 110 }} accessibilityLabel="售價 HK$" keyboardType="decimal-pad" defaultValue={r.p ? String(r.p) : ''} placeholder={b ? `參考 ${b.price}` : 'HK$'} onEndEditing={(e) => upd(r.c, { p: Number(e.nativeEvent.text) || null })} />
+                <Field style={{ flex: 1, maxWidth: 140 }} accessibilityLabel="售價 HK$" keyboardType="decimal-pad" defaultValue={r.p ? String(r.p) : ''} placeholder={b ? `參考 ${b.price}` : 'HK$'} onEndEditing={(e) => upd(r.c, { p: Number(e.nativeEvent.text) || null })} />
               </View>
             </View>
-            <Btn icon="trash-outline" kind="ghost" label="移除" onPress={() => setSellList(S.sellList.filter((x) => x.c !== r.c))} />
+            <Btn icon="trash-outline" kind="ghost" label="移除" style={{ position: 'absolute', top: 2, right: 0 }} onPress={() => setSellList(S.sellList.filter((x) => x.c !== r.c))} />
           </View>
         );
       }} />

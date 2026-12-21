@@ -92,7 +92,7 @@ export default function Card({ route, navigation }) {
         </View>
         <View style={{ gap: 2 }}>
           <T s={16} b style={{ marginBottom: 4 }}>各卡店報價</T>
-          {all.map((o, i) => <Offer key={i} o={o} url={o.url} tags={o.kind === 'listing' ? <Tag t={`玩家 ${o.seller || '匿名'}`} /> : null} />)}
+          {all.map((o, i) => <Offer key={i} o={o} url={o.url || S.g.shops[o.shop]?.url} tags={o.kind === 'listing' ? <Tag t={`玩家 ${o.seller || '匿名'}`} /> : null} />)}
           {all.length ? null : <Hint>暫無{langLabel(S.lang)}公開報價</Hint>}
           <Hint style={{ marginTop: 8, lineHeight: 18 }}>價格只供參考，交易前請向賣家確認。海外價以當日匯率換算港幣，未計運費及關稅。</Hint>
         </View>

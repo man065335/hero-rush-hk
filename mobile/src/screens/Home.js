@@ -49,9 +49,11 @@ export default function Home({ navigation }) {
   const list = hotList(home, sells, kind, game);
   const upd = home && new Date(home.updatedAt);
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 24 }}
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ height: ins.top, backgroundColor: '#9f1016' }} />
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }}
       refreshControl={<RefreshControl refreshing={busy} tintColor={C.gold} onRefresh={async () => { setBusy(true); setSells(null); await load(); setBusy(false); }} />}>
-      <View style={{ backgroundColor: '#9f1016', paddingTop: ins.top + 14, paddingBottom: 14, paddingHorizontal: 16, borderBottomWidth: 2, borderColor: C.gold }}>
+      <View style={{ backgroundColor: '#9f1016', paddingTop: 14, paddingBottom: 14, paddingHorizontal: 16, borderBottomWidth: 2, borderColor: C.gold }}>
         <T s={21} b c="#fff" accessibilityRole="header">卡牌格價</T>
         <T s={12} c="#ffdcdc">香港卡舖單卡價 · 價格走勢 · 玩家交易區</T>
       </View>
@@ -92,5 +94,6 @@ export default function Home({ navigation }) {
           : <Empty busy={kind === 'mk' ? !sells : !home} t={(kind === 'mk' ? !sells : !home) ? '載入緊…' : kind === 'mk' ? '暫時未有玩家放售。' : '價格記錄未夠日子，過幾日就會見到升幅最大嘅卡。'} />}
       </View>
     </ScrollView>
+    </View>
   );
 }

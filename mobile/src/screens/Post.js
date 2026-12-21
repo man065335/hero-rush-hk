@@ -87,13 +87,13 @@ export default function Post({ route, navigation }) {
             <View key={r.c} style={[st.panel, { flexDirection: 'row', alignItems: 'center' }]}>
               <CardImg c={c} lang={f.lang} style={{ width: 58 }} />
               <View style={{ flex: 1, gap: 7 }}>
-                <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} /></View><T b s={13} numberOfLines={1}>{nameOf(c)}</T>
+                <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} /></View><T b s={13} numberOfLines={1} style={{ marginRight: 30 }}>{nameOf(c)}</T>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Qty q={r.q} min={1} onChange={(q) => upd(r.c, { q })} />
                   <Field style={{ flex: 1 }} accessibilityLabel={sell ? '售價 HK$' : '預算 HK$'} value={r.p} onChangeText={(p) => upd(r.c, { p })} keyboardType="decimal-pad" placeholder={b ? `參考 ${b.price}` : sell ? 'HK$' : '可議'} />
                 </View>
               </View>
-              <Btn icon="close" kind="ghost" label="移除" onPress={() => setItems((l) => l.filter((x) => x.c !== r.c))} />
+              <Btn icon="close" kind="ghost" label="移除" style={{ position: 'absolute', top: 2, right: 0 }} onPress={() => setItems((l) => l.filter((x) => x.c !== r.c))} />
             </View>
           );
         })}
