@@ -747,9 +747,13 @@ function switchView(v) {
   history.replaceState({ ...history.state, view: v }, ''); // 重新整理之後留喺呢頁（mobile.js 讀返）
   window.scrollTo(0, 0);
 }
+function showUpdated() {
+  $('#updated').textContent = S.updatedAt ? T('價格更新於 {t} · {n} 張卡', { t: fmtTime(S.updatedAt), n: S.cards.length }) : T('{n} 張卡 · 未有價格資料', { n: S.cards.length });
+}
+
 function setLang(l) {
   S.lang = l; localStorage.setItem(K('lang'), l);
-  if (GAME.byLang) { S.cards = S.all.filter((c) => c.lang === l); fillFilters(); }
+  if (GAME.byLang) { S.cards = S.all.filter((c) => c.lang === l); fillFilters(); showUpdated(); }
   document.querySelectorAll('.edition button').forEach((b) => b.classList.toggle('active', b.dataset.lang === l));
   renderGrid(); renderDeckAll(); renderBoxStrip();
   if (typeof Market !== 'undefined') Market.render();
@@ -858,7 +862,7 @@ function bind() {
     $('#updated').textContent = T('載入資料失敗：請用網頁伺服器開啟（例如 npx serve）');
     console.error(e); return;
   }
-  $('#updated').textContent = S.updatedAt ? T('價格更新於 {t} · {n} 張卡', { t: fmtTime(S.updatedAt), n: S.cards.length }) : T('{n} 張卡 · 未有價格資料', { n: S.cards.length });
+  showUpdated();
   initDecks();
   Mine.init();
   readShareLink();

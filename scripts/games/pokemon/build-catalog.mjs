@@ -37,10 +37,10 @@ async function pool(items, n, gap, fn) {
 // ---------- 日文 ----------
 const PC = 'https://www.pokemon-card.com';
 // 官方稀有度圖示檔名 → 卡舖慣用寫法
-const RAR_JA = { c: 'C', u: 'U', r: 'R', rr: 'RR', rrr: 'RRR', ar: 'AR', sr: 'SR', sar: 'SAR', ur: 'UR', ace: 'ACE', s: 'S', ssr: 'SSR', chr: 'CHR', csr: 'CSR', k: 'K', pr: 'PR', ma: 'MA', mur: 'MUR', bwr: 'BWR' };
+const RAR_JA = { c: 'C', u: 'U', r: 'R', rr: 'RR', rrr: 'RRR', ar: 'AR', sr: 'SR', sar: 'SAR', ur: 'UR', ace: 'ACE', s: 'S', s_2: 'S', ssr: 'SSR', chr: 'CHR', csr: 'CSR', k: 'K', pr: 'PR', ma: 'MA', mur: 'MUR', bwr: 'BWR' };
 async function buildJa() {
   const page = await get(`${PC}/card-search/`, false);
-  const all = [...page.matchAll(/\{ name: "pg", value: "([^"]+)", group: "[^"]*", label: "([^"]*)" \}/g)].map((m) => ({ pg: m[1], name: m[2] }));
+  const all = [...page.matchAll(/\{ name: "pg", value: "([^"]+)", group: "[^"]*", label: "([^"]*)" \}/g)].map((m) => ({ pg: m[1], name: m[2].normalize('NFKC') }));
   // 只要擴充包、強化包、高級包同宣傳卡；預組、禮盒入面多數係重印卡，卡舖散卡都係賣擴充包嘅
   const products = all.filter((p) => /パック|プロモ/.test(p.name));
   if (all.length < 50) throw new Error(`only ${products.length} products on the official search page`);
@@ -97,7 +97,7 @@ async function buildJa() {
   await saveCache();
   if (icons.size) console.log('ja rarity icons:', Object.fromEntries(icons));
   // 新產品排先（官方清單本身係新到舊）
-  const order = new Map(products.map((p, i) => [p.pg, i]));
+  const order = new Map(products.map((p, i) => [p.pg, /プロモ/.test(p.name) ? 1000 + i : i])); // 宣傳卡排最尾
   // 未攞到詳細資料（卡號、稀有度）嘅卡今次唔放入，下次再攞
   return ids.filter((id) => known.has(id)).map((id) => known.get(id)).sort((a, b) => order.get(a.pg) - order.get(b.pg) || a.localId.localeCompare(b.localId, 'en', { numeric: true }));
 }
