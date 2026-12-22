@@ -406,7 +406,7 @@ const EN = {
   '暫時未有帖子。做第一個放帖嘅人啦！': 'No posts yet. Be the first to post!',
   '{n} 個帖子': '{n} posts',
   '交易區帖子（{n}）': 'Trade posts ({n})',
-  '交易區載入失敗：': 'Trade board failed to load: ',
+  '交易區暫時載入唔到，請過一陣再試': 'The trade board could not be loaded. Please try again later',
   '預算 HK$（可留空）': 'Budget HK$ (optional)',
   '售價 HK$': 'Price HK$',
   '請由清單揀選卡牌': 'Please pick a card from the list',

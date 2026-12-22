@@ -623,7 +623,7 @@ const Market = !GAME.trade ? undefined : (() => {
   }
 
   async function refresh() {
-    try { [all] = await Promise.all([db.list(), Deals.loadRep()]); loaded = true; } catch (e) { loaded = false; toast(T('交易區載入失敗：') + e.message); all = []; }
+    try { [all] = await Promise.all([db.list(), Deals.loadRep()]); loaded = true; } catch (e) { loaded = false; console.warn('market:', e.message); toast(T('交易區暫時載入唔到，請過一陣再試')); all = []; }
     syncOffers();
     render();
     renderDeckAll();
