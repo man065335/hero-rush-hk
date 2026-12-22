@@ -202,6 +202,13 @@ appId: hk.cardprice.native.test
 - tapOn:
     text: "加入購物車"
     index: 0
+# 頭一個帖好長，掣可能喺底部選單後面：捲上去先撳，唔係會撳中「比價」
+- swipe:
+    start: 50%, 78%
+    end: 50%, 25%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 4000
 - tapOn:
     text: "私訊賣家"
     index: 0
@@ -219,6 +226,12 @@ appId: hk.cardprice.native.test
 - takeScreenshot: "12-login-keyboard"
 - tapOn:
     id: "BackButton"
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 4000
 - tapOn:
     text: "購物車 .*"
 - waitForAnimationToEnd:
