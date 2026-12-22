@@ -5,6 +5,8 @@ import { sleep } from '../../shops.mjs';
 const LIST = 'https://www.unionarena-tcg.com/jp/cardlist/', RARS = ['SR', 'R', 'U', 'C', 'UR', 'SP', 'PcSR', 'PcR', 'PcC', 'OBC', 'PR'];
 const cardsIn = (html) => [...html.matchAll(/detail_iframe\.php\?card_no=([^"&]+)[^>]*><img[^>]*data-src="([^"]+)" alt="([^>]*?)"\s*(?:\/?>|[\w-]+=)/g)].map(([, id, img, alt]) => ({ id: text(id), img: img.split('?')[0], name: text(alt).replace(/^\S+\s*/, '') }));
 
+// Card Slash 缺貨嘅卡（連 SR★★）全部寫 $10，係佔位價，唔係真價
+const cardslash = hk('cardslash', (n) => /^UNION ARENA/i.test(n), 'ja');
 export default {
   id: 'union-arena', dir: 'data/union-arena/', langs: ['ja'],
   async catalog(old) {
@@ -41,7 +43,7 @@ export default {
     hk('beehive', 'union-arena-單卡', 'ja'),
     hk('hktcg', 'unionarena-all', 'ja'),
     hk('bg', 'single-card-union-arena', 'ja'),
-    hk('cardslash', (n) => /^UNION ARENA/i.test(n), 'ja'),
+    { ...cardslash, fetchListings: async () => (await cardslash.fetchListings()).filter((r) => r.inStock || r.price !== 10) },
   ],
   prepare, match,
   buy: { src: { beehive: [[2001, 'ja']], hktcg: 'unionarena' }, match: (r, X) => match({ ...r, sku: r.sku || '', file: '' }, X) },
