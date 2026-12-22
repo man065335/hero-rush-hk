@@ -9,7 +9,7 @@ export const SUPABASE_KEY = 'sb_publishable_CQXPxUFmclNefp2RhJDjKA_GHSJeBu5'; //
 // gold 用嚟做底色同框；price 係價錢同重點字（淺底要深色先睇得清）；series 係走勢圖線色（每種底色都驗證過色盲分辨）
 const DARK = {
   dark: true, bg: '#0f1117', bar: '#0d0f15', panel: '#181b24', panel2: '#20242f', line: '#2c3140',
-  text: '#e8eaf0', muted: '#8b93a7', accent: '#e23636', gold: '#f5c518', price: '#f5c518', info: '#6fb1ff', ok: '#3ccf7a', down: '#3ccf7a', up: '#ff7b7b',
+  text: '#e8eaf0', muted: '#8b93a7', accent: '#de3131', gold: '#f5c518', price: '#f5c518', info: '#6fb1ff', ok: '#3ccf7a', down: '#3ccf7a', up: '#ff7b7b',
   series: ['#338ced', '#e76624', '#00a888', '#d28e05'],
 };
 const LIGHT = {

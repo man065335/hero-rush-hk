@@ -56,7 +56,7 @@
   <!-- ========== 比價 ========== -->
   <section id="view-market" class="view active">
     <div class="searchRow">
-      <input id="q" type="search" placeholder="搜尋卡名、編號或系列">
+      <input id="q" type="search" aria-label="搜尋卡名、編號或系列" placeholder="搜尋卡名、編號或系列">
       <div class="modeSwitch" role="group" aria-label="顯示方式">
         <button data-mode="grid" class="active" title="格仔">▦ 格仔</button>
         <button data-mode="list" title="列表比價">☰ 列表比價</button>
@@ -65,11 +65,11 @@
     </div>
     <div class="filters" id="filters">
       <div class="appOnly sheetHead"><b>篩選</b><button type="button" class="primary" id="filterDone">完成</button></div>
-      <select id="fSet"><option value="">全部系列</option></select>
-      <select id="fRarity"><option value="">全部稀有度</option></select>
-      <select id="fShop"><option value="">全部卡店</option></select>
+      <select id="fSet" aria-label="系列"><option value="">全部系列</option></select>
+      <select id="fRarity" aria-label="稀有度"><option value="">全部稀有度</option></select>
+      <select id="fShop" aria-label="卡店"><option value="">全部卡店</option></select>
       <select id="fBuy" aria-label="卡舖收卡價" hidden><option value="">卡舖收卡價</option></select>
-      <select id="sort">
+      <select id="sort" aria-label="排序">
         <option value="number">按編號</option>
         <option value="low">最低價 ↑</option>
         <option value="high">最低價 ↓</option>

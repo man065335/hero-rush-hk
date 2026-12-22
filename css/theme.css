@@ -1,6 +1,6 @@
 /* 背景色：js/theme.js 喺 <html> 加 data-theme。每款都要文字清楚（一般字對比最少 4.5）。App 用同一套（mobile/src/config.js）。
    accent2 = 金色底／框；price = 價錢同重點字；onOk = 綠色底上面嘅字。[data-theme] 亦用喺設定頁嘅色板 */
-:root, [data-theme] { --bg: #0f1117; --panel: #181b24; --panel2: #20242f; --line: #2c3140; --text: #e8eaf0; --muted: #8b93a7; --accent: #e23636; --accent2: #f5c518; --ok: #3ccf7a; --bar: #0b0d12ee; --price: #f5c518; --info: #8fc1ff; --bad: #ff6b6b; --onOk: #000; --glow: #3a0d10; --top: linear-gradient(90deg, #1a0709ee, #0b0d12ee 60%); --hover: #ffffff08; color-scheme: dark; }
+:root, [data-theme] { --bg: #0f1117; --panel: #181b24; --panel2: #20242f; --line: #2c3140; --text: #e8eaf0; --muted: #8b93a7; --accent: #de3131; --accent2: #f5c518; --ok: #3ccf7a; --bar: #0b0d12ee; --price: #f5c518; --info: #8fc1ff; --bad: #ff6b6b; --onOk: #000; --glow: #3a0d10; --top: linear-gradient(90deg, #1a0709ee, #0b0d12ee 60%); --hover: #ffffff08; color-scheme: dark; }
 [data-theme=black] { --bg: #000000; --panel: #101114; --panel2: #1b1d22; --line: #2c2f38; --muted: #9299ab; --bar: #000000f2; --glow: transparent; --top: #000000f2; }
 [data-theme=navy] { --bg: #0b1730; --panel: #13223f; --panel2: #1b2d50; --line: #2f4570; --text: #e8eefb; --muted: #9db0d3; --bar: #091327f2; --glow: #16305f; --top: #091327f2; }
 [data-theme=green] { --bg: #0d1f18; --panel: #142b22; --panel2: #1c382d; --line: #2f5444; --text: #e6f2ec; --muted: #9abbab; --bar: #0a1913f2; --glow: #17402f; --top: #0a1913f2; }
