@@ -3,7 +3,7 @@
 const Chat = (() => {
   const cfg = window.HR_CONFIG || {};
   const ON = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
-  const ERR = { 'login required': '請先登入', 'no owner': '呢個帖已經落架，私訊唔到', 'own listing': '呢個係你自己嘅帖', 'too many messages': '傳得太密，請等一陣再試', blocked: '呢個對話已經封鎖，傳唔到訊息', 'bad message': '訊息要有內容，最多 1000 字' };
+  const ERR = { 'login required': '請先登入', 'no owner': '呢個帖已經落架，私訊唔到', 'own listing': '呢個係你自己嘅帖', 'too many messages': '傳得太密，請等一陣再試', blocked: '呢個對話已經封鎖，傳唔到訊息', 'bad message': '訊息要有內容，最多 1000 字', 'too many contacts': '今日睇得太多聯絡方法，請聽日再試，或者用站內私訊', 'too many reports': '今日檢舉得太多，請聽日再試' };
   let cur = null; // 開住嘅對話：{ id（未傳過就 null）, listing, name }
   let list = [], sig = '', timer = 0;
 

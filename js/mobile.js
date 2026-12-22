@@ -94,3 +94,4 @@
     stack.at(-1)?.close();
   });
 })();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));

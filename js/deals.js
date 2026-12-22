@@ -68,7 +68,7 @@ const Deals = (() => {
     if (chat && (!items.length || items.some((x) => !(x.p >= 1)))) return toast(T('請填張數同成交價'));
     b.disabled = true;
     try {
-      if (chat) await Chat.rpc('deal_create', { p_chat: chat, p_listing: post.id, p_items: items, p_close: !$('#dealKeep').checked });
+      if (chat) await Chat.rpc('deal_create', { p_chat: chat, p_listing: post.id, p_items: items, p_close: !$('#dealKeep').checked }).then(() => $('#dealKeep').checked || Market.dropPhotos(post));
       else await Market.closePost(post.id);
       $('#dealDlg').close();
       toast(T(chat ? '已記低，等對方喺私訊確認' : '已落架'));

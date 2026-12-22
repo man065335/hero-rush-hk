@@ -557,3 +557,6 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 #repList { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; }
 #repList li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); font-size: 14px; }
 #repList small { flex: none; color: var(--muted); }
+.reasons { display: grid; gap: 8px; }
+.reasons button { min-height: 44px; text-align: left; padding: 0 14px; }
+#delForm { margin-top: 10px; }

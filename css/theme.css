@@ -13,3 +13,8 @@
 .themes button[aria-pressed=true] { outline: 2px solid var(--price); font-weight: 700; }
 .themes i { display: flex; align-items: center; justify-content: space-between; height: 38px; padding: 0 8px; border-radius: 6px; background: var(--bg); color: var(--text); border: 1px solid var(--line); font: 700 14px system-ui; }
 .themes i b { color: var(--price); }
+
+/* 左上角 Logo：撳咗返主頁 */
+.homeLogo { flex: none; display: block; line-height: 0; border-radius: 9px; }
+.homeLogo img { display: block; width: 40px; height: 40px; }
+.homeLogo:hover img, .homeLogo:focus-visible img { filter: brightness(1.15); }

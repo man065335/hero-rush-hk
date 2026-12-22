@@ -18,6 +18,7 @@ const EN = {
   // ---- 頁頭／分頁 ----
   'Marvel Hero Rush 單卡格價網 & 組牌工具': 'Marvel Hero Rush Card Price Checker & Deck Builder',
   '單卡格價網': 'Card Prices',
+  '返主頁': 'Home',
   '載入中…': 'Loading…',
   '卡牌比價': 'Prices',
   '交易區': 'Trade',
@@ -530,6 +531,23 @@ const EN = {
   '海外參考價 {p}': 'overseas reference {p}',
   '其他玩家最低 {p}': 'lowest player price {p}',
   '{c}減 {n}%': '{c} −{n}%',
+
+  // ---- 會員資料保護 ----
+  '睇聯絡方法要先登入，咁樣可以防止有人用程式抄走大家嘅電話。': 'Sign in to see contact details. This stops bots from copying people’s phone numbers.',
+  '顯示 {c}': 'Show {c}',
+  '檢舉要先登入，免得有人亂咁檢舉。': 'Sign in to report a post. This prevents false reports.',
+  '今日睇得太多聯絡方法，請聽日再試，或者用站內私訊': 'You have viewed too many contacts today. Try again tomorrow or use messages',
+  '今日檢舉得太多，請聽日再試': 'Too many reports today, try again tomorrow',
+  '檢舉呢個帖': 'Report this post',
+  '揀返原因。有 3 個唔同嘅會員檢舉，個帖就會自動隱藏。': 'Choose a reason. A post is hidden once 3 different members report it.',
+  '假帖或者騙案': 'Fake post or scam', '價錢明顯唔真實': 'Clearly unreal price', '洗版、重複放帖': 'Spam or repeated posts', '內容或者相片不當': 'Inappropriate text or photos',
+  '我嘅資料：下載或者刪除帳戶': 'My data: download or delete account',
+  '可以下載本站存低嘅所有關於你嘅資料，或者永久刪除帳戶。刪除之後，已確認嘅成交價會留低做參考，但唔會再同你有任何關連。': 'Download everything this site stores about you, or delete your account for good. Confirmed sale prices stay for reference but are no longer linked to you.',
+  '下載我嘅資料': 'Download my data', '永久刪除帳戶': 'Delete account permanently', '私隱政策': 'Privacy policy', '密碼唔啱': 'Wrong password',
+  '要刪除帳戶，請輸入密碼（用電郵連結登入、冇設定密碼嘅可以留空）': 'Enter your password to delete your account (leave empty if you sign in by email link and never set one)',
+  '真係要刪除帳戶？帖子、私訊、購物車、卡冊同評價會即刻冇晒，救唔返。': 'Really delete your account? Posts, messages, cart, collection and ratings are removed at once and cannot be recovered.',
+  '帳戶已經刪除。': 'Your account has been deleted.',
+  '註冊即表示你同意': 'By signing up you agree to the',
 
   // ---- 成交紀錄同評價 ----
   '你哋仲未喺私訊傾過（要雙方都傳過訊息），所以記唔到成交': 'You have not both messaged each other yet, so the deal cannot be recorded',

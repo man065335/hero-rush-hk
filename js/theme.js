@@ -11,3 +11,5 @@ const Theme = (() => {
   apply();
   return { LIST, get, real, set: (v) => { localStorage.setItem('hr_theme', v); apply(); } };
 })();
+// 舊分享連結／QR code（/#d=…、/#deck=…、/#card=…）全部係 Hero Rush 嘅，轉去 /hero-rush/（呢個檔喺 <head> 最先執行）
+if (location.pathname === '/' && /^#(d|deck|card)=/.test(location.hash)) location.replace('/hero-rush/' + location.search + location.hash);

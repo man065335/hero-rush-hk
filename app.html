@@ -34,7 +34,7 @@
 <body>
 <header class="topbar">
   <div class="brand">
-    <h1><button type="button" class="gamePick" id="gamePick" title="切換遊戲" aria-haspopup="true" aria-expanded="false"><img class="gameLogo" id="gameLogo" alt="" height="40"><span class="gameCaret">▾</span></button> <span class="siteSuffix">單卡格價網</span></h1>
+    <h1><a class="homeLogo" href="/" title="返主頁" aria-label="返主頁"><img src="/img/icon-192.png" width="40" height="40" alt=""></a><button type="button" class="gamePick" id="gamePick" title="切換遊戲" aria-haspopup="true" aria-expanded="false"><img class="gameLogo" id="gameLogo" alt="" height="40"><span class="gameCaret">▾</span></button> <span class="siteSuffix">單卡格價網</span></h1>
     <span class="updated" id="updated">載入中…</span>
   </div>
   <nav class="tabs">
@@ -330,6 +330,7 @@
         <label>密碼<input id="authPw" type="password" required autocomplete="current-password" minlength="6"></label>
         <label class="authUpOnly" hidden>再輸入一次密碼<input id="authPw2" type="password" autocomplete="new-password"></label>
         <label class="authUpOnly" hidden>電郵（用嚟確認註冊，唔會公開）<input id="authRegEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+        <p class="hint authUpOnly" hidden>註冊即表示你同意<a href="/privacy/" target="_blank" rel="noopener">私隱政策</a>。</p>
         <div class="formBtns"><button class="primary" id="authPwSubmit">登入</button></div>
       </form>
       <p class="ok" id="authMsg" hidden></p>
@@ -375,6 +376,16 @@
             <div class="formBtns"><button type="submit">儲存密碼</button></div>
           </form>
         </details>
+        <details class="authAlt">
+          <summary>我嘅資料：下載或者刪除帳戶</summary>
+          <p class="hint">可以下載本站存低嘅所有關於你嘅資料，或者永久刪除帳戶。刪除之後，已確認嘅成交價會留低做參考，但唔會再同你有任何關連。</p>
+          <div class="formBtns"><button type="button" id="dataGet">下載我嘅資料</button></div>
+          <form id="delForm">
+            <label>要刪除帳戶，請輸入密碼（用電郵連結登入、冇設定密碼嘅可以留空）<input id="delPw" type="password" autocomplete="current-password"></label>
+            <div class="formBtns"><button type="submit" class="danger" id="delGo">永久刪除帳戶</button></div>
+          </form>
+        </details>
+        <p class="hint"><a href="/privacy/" target="_blank" rel="noopener">私隱政策</a></p>
         <div class="formBtns"><button type="button" id="authSignOut">登出</button></div>
       </div>
     </div>
@@ -402,6 +413,17 @@
       <p class="hint">本站唔會代收錢。唔好喺私訊俾人密碼、驗證碼或者信用卡資料。</p>
     </div>
   </div>
+</dialog>
+
+<dialog id="reportDlg">
+  <form class="reportForm" method="dialog">
+    <h3>檢舉呢個帖</h3>
+    <p class="hint">揀返原因。有 3 個唔同嘅會員檢舉，個帖就會自動隱藏。</p>
+    <div class="reasons">
+      <button value="fake">假帖或者騙案</button><button value="price">價錢明顯唔真實</button><button value="spam">洗版、重複放帖</button><button value="bad">內容或者相片不當</button><button value="other">其他</button>
+    </div>
+    <div class="formBtns"><button value="">取消</button></div>
+  </form>
 </dialog>
 
 <dialog id="dealDlg">
@@ -491,7 +513,7 @@
       <div class="photoPrev" id="pfPhotoPrev"></div>
       <p class="hint">會自動縮細同清走相片入面嘅位置資料。請只影卡牌，唔好影到人樣、地址等私人資料。</p>
     </div>
-    <p class="hint">買家可以喺站內私訊你。如果揀其他聯絡方式，資料會公開顯示，請只填你願意公開嘅。帖子 30 日後自動過期；修改及落架只可以喺放帖嘅呢部機進行。</p>
+    <p class="hint">買家可以喺站內私訊你。如果揀其他聯絡方式，登入咗嘅會員先可以睇到。帖子 30 日後自動過期，過期或者落架 30 日後會清走聯絡資料；修改及落架只可以喺放帖嘅呢部機進行。</p>
     <div class="formBtns">
       <button type="button" id="pfCancel">取消</button>
       <button type="submit" class="primary" id="pfSubmit">放帖</button>
@@ -556,7 +578,7 @@
 </dialog>
 
 <div class="toast" id="toast"></div>
-<footer><a class="cardPagesLink" href="/hero-rush/card/">全部卡牌價錢列表</a><span class="cardPagesLink"> · </span>海外價以每日匯率換算（<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>），未計運費。資料每日自動更新。卡圖及卡名版權屬 <span id="copyright" data-noi18n></span>。本網站與任何卡店無關，價格只供參考。</footer>
+<footer><a href="/privacy/">私隱政策</a> · <a class="cardPagesLink" href="/hero-rush/card/">全部卡牌價錢列表</a><span class="cardPagesLink"> · </span>海外價以每日匯率換算（<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>），未計運費。資料每日自動更新。卡圖及卡名版權屬 <span id="copyright" data-noi18n></span>。本網站與任何卡店無關，價格只供參考。</footer>
 <script src="/js/games.js"></script>
 <script src="/js/i18n.js"></script>
 <script src="/js/config.js"></script>
@@ -571,6 +593,5 @@
 <script src="/js/mine.js"></script>
 <script src="/js/own.js"></script>
 <script src="/js/mobile.js"></script>
-<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
 </body>
 </html>
