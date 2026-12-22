@@ -19,7 +19,7 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
-    concurrency: prices
+    concurrency: prices-${{ github.ref_name }} # 測試站同正式站分開排隊，測試站慢都唔會阻到正式站
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -85,7 +85,7 @@ jobs:
     if: ${{ !cancelled() && (github.event.schedule == '0 23 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.light)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
-    concurrency: prices
+    concurrency: prices-${{ github.ref_name }} # 測試站同正式站分開排隊，測試站慢都唔會阻到正式站
     steps:
       - uses: actions/checkout@v5
         with:

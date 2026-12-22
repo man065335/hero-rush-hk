@@ -82,7 +82,7 @@ async function calendar() {
   const by = new Map(); soon.forEach((x) => { const m = x.d.slice(0, 7); by.set(m, [...(by.get(m) || []), x]); });
   const none = Object.entries(GAMES).filter(([g]) => !calG || g === calG).flatMap(([g, { short: n, langs: ls }]) => Object.entries(ls).filter(([l]) => !soon.some((x) => x.g === g && x.l === l)).map(([, l]) => `${n} ${l}`));
   $('#calList').innerHTML = [...by].map(([m, l]) => `<h2>${+m.slice(0, 4)} 年 ${+m.slice(5)} 月</h2><ul class="cal">${l.map((x) => calRow(x, true)).join('')}</ul>`).join('')
-    + (none.length ? `<p class="hint">官方暫時未公布下一彈：${none.join('、')}</p>` : '')
+    + (none.length ? `<p class="hint">暫時未查到下一彈嘅發售日：${none.join('、')}</p>` : '')
     + (past.length ? `<h2>最近 60 日出咗</h2><ul class="cal">${past.map((x) => calRow(x)).join('')}</ul>` : '');
 }
 
