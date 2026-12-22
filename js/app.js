@@ -699,8 +699,8 @@ async function copy(text, msg) {
 }
 // ---------- 原盒／單包 ----------
 // 比價頁頂一列盒圖：最平有貨原盒（香港舖優先）同每包平均價；撳落去睇各舖詳細
-// 日文、英文卡表分開嘅遊戲（寶可夢）：盒價都分語言，次序跟卡表（新系列排先）
-const boxSets = () => (GAME.byLang ? S.sealed?.byLang?.[S.lang] : S.sealed?.sets) || {};
+// 有 byLang 嘅（寶可夢、One Piece）：盒價跟住揀咗嘅語言轉
+const boxSets = () => (S.sealed?.byLang ? S.sealed.byLang[S.lang] : S.sealed?.sets) || {};
 function sealedSets() {
   const sets = boxSets();
   if (GAME.byLang) return [...new Set(S.cards.map((c) => c.set))].filter((id) => sets[id]).map((id) => [id, sets[id]]);
@@ -733,7 +733,7 @@ function renderBoxStrip() {
 function openBox(id) {
   const s = boxSets()[id];
   const row = (o) => `<tr${o.inStock ? '' : ' class="oos"'}>
-    <td>${o.region === 'overseas' ? `<span class="tag os">${esc(T(S.shops[o.shop]?.country || '海外'))}</span> ` : ''}<a href="${esc((S.sealed.shops?.[o.shop] || S.shops[o.shop])?.url || '#')}" target="_blank" rel="noopener">${esc(T(S.sealed.shops?.[o.shop]?.name || shopName(o.shop)))}</a>
+    <td>${o.region === 'overseas' ? `<span class="tag os">${esc(T((S.shops[o.shop] || S.sealed.shops?.[o.shop])?.country || '海外'))}</span> ` : ''}<a href="${esc((S.sealed.shops?.[o.shop] || S.shops[o.shop])?.url || '#')}" target="_blank" rel="noopener">${esc(T(S.sealed.shops?.[o.shop]?.name || shopName(o.shop)))}</a>
       ${o.lang ? `<span class="tag">${LANG_LABEL[o.lang] || T('英文版')}</span>` : ''}</td>
     <td class="p">${money(o.price)}${o.region === 'overseas' ? `<br><span class="hint">${o.cur} ${o.orig}</span>` : ''}</td>
     <td>${o.inStock ? T('有貨') : T('缺貨')}</td></tr>`;
@@ -742,7 +742,7 @@ function openBox(id) {
   const per = s.packsPerBox ? `<p class="bsSum">${T('每盒 {n} 包，最平有貨原盒每包約 {p}', { n: s.packsPerBox, p: money(b.price / s.packsPerBox) })}</p>` : '';
   $('#sealedList').innerHTML = `<div class="bsHead">${s.img ? `<img src="${esc(HR_IMG(s.img))}" alt="" referrerpolicy="no-referrer">` : ''}
     <div><h3>${esc(id)} <span data-noi18n>${esc(setTitle(id))}</span></h3>${per}</div></div>
-    ${table(T('原盒'), s.box)}${table(T('預組（一副）'), s.deck || [])}${table(T('單包'), s.pack)}`;
+    ${table(T('原盒'), s.box)}${table(T('預組（一副）'), s.deck || [])}${table(T('單包'), s.pack)}${!GAME.byLang && [...s.box, ...(s.deck || []), ...s.pack].some((o) => !o.lang && o.region !== 'overseas') ? `<p class="hint">${T('有啲卡店冇寫明係邊個語言版本，買之前記得問清楚。')}</p>` : ''}`;
   $('#boxDlg').showModal();
 }
 function switchView(v) {

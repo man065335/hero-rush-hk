@@ -72,6 +72,31 @@ async function beehive(handles, skip) {
   return out;
 }
 
+// ---------- TCGCSV（TCGplayer 每日公開價）----------
+// 佢嘅規則（tcgcsv.com/docs）：用自己嘅 User-Agent、每個請求停 100ms 以上、每日最多同步一次、先睇 last-updated.txt 有冇更新
+async function tcgcsv(path) {
+  const txt = path.endsWith('.txt');
+  const r = await get(`https://tcgcsv.com/${path}`, { json: !txt, headers: { 'user-agent': 'hk-card-price-site/1.0' } });
+  await sleep(150);
+  return txt ? r.trim() : r.results;
+}
+
+// ---------- OverTime TCG 原盒分類（Storeberry，全部遊戲撈埋，得幾版）。佢好多缺貨品仲標住舊價，所以只要有貨嘅 ----------
+async function overtimeSealed() {
+  const rows = [];
+  for (let page = 1; page < 15; page++) {
+    const items = (await get(`https://ottcg.hk/categories/13/sealed-products?lang=zh-HK&page=${page}`)).split('<div class="grid-item">').slice(1);
+    for (const b of items) {
+      const title = (b.match(/class="product_name"[^>]*title="([^"]*)"/) || [])[1];
+      const price = Number((b.match(/sale-price">\s*<span class="presentment">HKD \$([\d,.]+)/) || [])[1]?.replace(/,/g, ''));
+      if (title && !/out_of_stock_tag/.test(b)) rows.push({ title: decodeEntities(title), price, inStock: true, imageUrl: (b.match(/data-src="([^"]+)"/) || [])[1] || null });
+    }
+    if (items.length < 24) break;
+    await sleep(800);
+  }
+  return rows;
+}
+
 // ---------- Shopline (classic, server-rendered category pages) ----------
 function parseShoplineCategoryHtml(html, origin) {
   const rows = [];
@@ -244,4 +269,4 @@ if (isMain) {
   }
 }
 
-export { get, sleep, guessLang, shopifyCollection, shoplineCategory, shopage, beehive, setsOf, CARD_NO };
+export { get, sleep, guessLang, shopifyCollection, shoplineCategory, shopage, beehive, setsOf, overtimeSealed, tcgcsv, CARD_NO };

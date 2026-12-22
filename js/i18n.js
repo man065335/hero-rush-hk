@@ -475,6 +475,7 @@ const EN = {
   '一盒': 'Box',
   '一副': 'Deck',
   '一包': 'Pack',
+  '有啲卡店冇寫明係邊個語言版本，買之前記得問清楚。': 'Some shops do not say which language version they sell. Please ask before buying.',
   '卡牌相片（可留空，最多 4 張）': 'Card photos (optional, up to 4)',
   '會自動縮細同清走相片入面嘅位置資料。請只影卡牌，唔好影到人樣、地址等私人資料。': 'Photos are resized and location data is removed automatically. Only photograph the cards — no faces, addresses or other personal details.',
   '每個帖最多 {n} 張相': 'Up to {n} photos per post',

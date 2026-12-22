@@ -3,6 +3,7 @@
 // 同一卡號有普通、異畫、SP、再版等版本；配唔到把握嘅（再版、特別異畫、漫畫、狀態卡等）寧願唔配。
 import { readFile, writeFile } from 'node:fs/promises';
 import { shops as hkShops } from './shops.mjs';
+import { buildSealed } from './sealed.mjs';
 import { yuyutei, kyo } from '../../overseas-games.mjs';
 import { fetchFx } from '../../overseas.mjs';
 import { marketPrices } from '../../market-prices.mjs';
@@ -173,6 +174,12 @@ await writeFile(new URL(DIR + 'prices.json', root), JSON.stringify({
   shops: shops.filter((s) => !s.disabled).map((s) => ({ id: s.id, name: s.name, url: s.url, platform: s.platform, region: s.region || 'hk', country: s.country || '香港', currency: s.currency || 'HKD' })),
   prices,
 }));
+// 每一彈原盒／單包／預組價錢；出錯都唔影響單卡價錢
+if (!only) try {
+  const { data, report: rep } = await buildSealed(fx, await readJson(DIR + 'sealed.json', null), skipHeavy);
+  await writeFile(new URL(DIR + 'sealed.json', root), JSON.stringify(data));
+  report.push(...rep);
+} catch (e) { report.push(`sealed: FAILED (${e.message})`); }
 console.log(report.join('\n'));
 console.log(`cards with prices: ${Object.keys(prices).length}, unmatched listings: ${unmatched.length}`);
 if (process.env.UNMATCHED) await writeFile(process.env.UNMATCHED, unmatched.join('\n'));

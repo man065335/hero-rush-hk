@@ -7,7 +7,7 @@
 //   3. 海外參考：TCGCSV（TCGplayer 每日公開價），每盒包數同盒圖都由佢嚟。
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { get, sleep, shopage, shopifyCollection } from '../../shops.mjs';
+import { tcgcsv, shopage, shopifyCollection, overtimeSealed } from '../../shops.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const SKIP_RE = /elite|trainer|訓練師|\btin\b|鐵盒|collection|bundle|組合|禮盒|牌組|\bdeck|卡組|卡套|卡盒|收納|sleeve|full\s*set|futuristic|poster|\bcase\b|訂單|预订|預訂|pre-?order|空炮|吉盒|\bhalf\b|enhanced|deluxe|build|blister|single|鑑定|PSA|^6\s*-|鑰匙|桌墊/i;
@@ -17,7 +17,7 @@ const BOX_RE = /^36\s*-|booster (display )?box|display|原盒|一盒|\bbox\b|\(\
 function langOf(t) {
   if (/日文|日版|日板|日本版/.test(t)) return 'ja';
   if (/英文|英語|美版|\bEN\b/i.test(t)) return 'en';
-  return /[\u3400-\u9fff\u3040-\u30ff]/.test(t.replace(/散包|單包|原盒/g, '')) ? null : 'en';
+  return /[\u3400-\u9fff\u3040-\u30ff]/.test(t.replace(/散包|單包|一包|原盒/g, '')) ? null : 'en';
 }
 // 日文：標題有系列編號（SV8A、M1L…）；英文：標題有系列名
 function setOf(t, lang, sets) {
@@ -34,6 +34,7 @@ function setOf(t, lang, sets) {
   return [...sets].find(([, n]) => n.toLowerCase() === rest)?.[0] || null;
 }
 function typeOf(t, lang, price) {
+  if (/1\s*pack\b|一包/i.test(t)) return 'pack'; // OverTime：「Booster Box 1Pack (一包)」
   if (PACK_RE.test(t) && !/^36\s*-|\bbox\b|原盒/i.test(t)) return 'pack';
   if (BOX_RE.test(t)) return 'box';
   // 標題冇講：睇價錢，中間嗰段分唔到就唔要
@@ -44,14 +45,15 @@ function typeOf(t, lang, price) {
 const HK = [
   { id: 'championhall', name: 'Champion Hall TCG', url: 'https://www.championhalltcg.com',
     fetch: () => shopage('www.championhalltcg.com', (n) => /寶可夢|pok[eé]mon/i.test(n)) },
+  { id: 'overtime', name: 'OverTime TCG', url: 'https://ottcg.hk', fetch: async () => (await overtimeSealed()).filter((r) => /pok[eé]mon/i.test(r.title)) },
   { id: 'bg', name: 'BATTLEGROUND (BG TCG)', url: 'https://bgtcg.com',
     fetch: async () => (await shopifyCollection('bgtcg.com', 'products-pokemon-bao-ke-meng')).flatMap((p) => p.variants.map((v) => ({
       title: p.variants.length > 1 ? `${p.title} — ${v.title}` : p.title, price: Number(v.price), inStock: !!v.available,
       imageUrl: v.featured_image?.src || p.images?.[0]?.src || null }))) },
 ];
 
-async function tcgcsv(sets, put, usd) {
-  const J = async (path) => { const r = await get(`https://tcgcsv.com/tcgplayer/${path}`, { json: true }); await sleep(150); return r.results; };
+async function usPrices(sets, put, usd) {
+  const J = (path) => tcgcsv(`tcgplayer/${path}`);
   let n = 0;
   for (const [cat, lang] of [[3, 'en'], [85, 'ja']]) {
     for (const g of await J(`${cat}/groups`)) {
@@ -94,10 +96,13 @@ export async function buildSealed(fx, old = null, skipHeavy = false) {
     }
     report.push(`sealed ${shop}: ${why} — kept ${n} old`);
   };
+  let usAt = old?.usAt || null; // TCGCSV 上次嘅更新時間：佢一日更新一次，冇更新就唔再攞
   if (skipHeavy) keepOld('tcgplayer', 'skipped (heavy)');
   else try {
     if (!fx.USD) throw new Error('no USD rate');
-    report.push(`sealed tcgplayer: ${await tcgcsv(sets, put, fx.USD)} prices`);
+    const stamp = await tcgcsv('last-updated.txt');
+    if (stamp === usAt) keepOld('tcgplayer', 'no update since last run');
+    else { report.push(`sealed tcgplayer: ${await usPrices(sets, put, fx.USD)} prices`); usAt = stamp; }
   } catch (e) { byLang = { ja: {}, en: {} }; keepOld('tcgplayer', `FAILED (${e.message})`); }
 
   for (const shop of HK) {
@@ -125,7 +130,7 @@ export async function buildSealed(fx, old = null, skipHeavy = false) {
     s.img ||= (all.find((o) => o.img && o.shop === 'tcgplayer') || all.find((o) => o.img))?.img || null;
     for (const t of ['box', 'pack']) s[t] = s[t].map(clean).sort((a, b) => (b.inStock - a.inStock) || a.price - b.price);
   }
-  return { data: { updatedAt: new Date().toISOString(), shops: Object.fromEntries(HK.map((s) => [s.id, { name: s.name, url: s.url }])), byLang }, report };
+  return { data: { updatedAt: new Date().toISOString(), usAt, shops: Object.fromEntries(HK.map((s) => [s.id, { name: s.name, url: s.url }])), byLang }, report };
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
