@@ -38,7 +38,7 @@ async function load() {
 
 const SET_ORDER = GAME.setOrder;
 const RAR_ORDER = GAME.rarOrder;
-const img = (c) => HR_IMG(S.lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl);
+const img = (c) => { const u = S.lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl; return u ? HR_IMG(u) : '/img/no-card.svg'; };
 // 英文版顯示英文名，其他版本（簡中／日文）顯示中文名
 const name = (c) => (S.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id;
 const shopName = (id) => T(S.shops[id]?.name || id);
@@ -151,10 +151,11 @@ function deckRows() {
 }
 
 // ---------- market view ----------
+const setCode = (s) => s.replace(/~\d+$/, ''); // 遊戲王有同代號嘅系列，內部用 ~2 分開，唔使俾人見到
 function fillFilters() {
   for (const id of ['#fSet', '#fRarity', '#fShop']) $(id).innerHTML = $(id).options[0].outerHTML;
   const sets = [...new Map(S.cards.map((c) => [c.set, c.setName])).entries()];
-  $('#fSet').innerHTML += sets.map(([s, n]) => `<option value="${esc(s)}">${esc(s)}${n ? ' ' + esc(n) : ''}</option>`).join('');
+  $('#fSet').innerHTML += sets.map(([s, n]) => `<option value="${esc(s)}">${esc(setCode(s))}${n ? ' ' + esc(n) : ''}</option>`).join('');
   const rars = [...new Set(S.cards.map((c) => c.rarity).filter(Boolean))];
   $('#fRarity').innerHTML += rars.map((r) => `<option>${esc(r)}</option>`).join('');
   const group = (label, list) => (list.length ? `<optgroup label="${label}">${list.map((s) => `<option value="${esc(s.id)}">${esc(T(s.name))}${s.country && s.region === 'overseas' ? T('（{c}）', { c: esc(T(s.country)) }) : ''}</option>`).join('')}</optgroup>` : '');
@@ -169,15 +170,18 @@ function fillFilters() {
 // 收卡店篩選：揀咗邊間就用嗰間嘅收價，否則用最高嗰個
 const buyOf = (id) => { const b = $('#fBuy').value; return Own.buys(GAME_ID, id, S.lang).find((x) => !b || b === '*' || x.id === b)?.p ?? null; };
 
+const cardText = (c) => (c._q ||= `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''}`.toLowerCase());
 function filtered() {
   const q = $('#q').value.trim().toLowerCase();
   const set = $('#fSet').value, rar = $('#fRarity').value, shop = $('#fShop').value;
   const priced = $('#fPriced').checked;
   const watch = $('#fWatch').checked, buy = $('#fBuy').value, st = opt.stock, os = opt.overseas;
+  const named = (c) => cardText(c).includes(q);
+  const hit = !q || S.cards.some(named) ? named : (c) => (c.setName || '').toLowerCase().includes(q); // 冇卡叫呢個名：當係搵系列
   const list = S.cards.filter((c) => {
     if (set && c.set !== set) return false;
     if (rar && c.rarity !== rar) return false;
-    if (q && !(c._q ||= `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''}`.toLowerCase()).includes(q)) return false;
+    if (q && !hit(c)) return false;
     if (shop && !offers(c.id, st, os).some((o) => o.shop === shop)) return false;
     if (priced && !offers(c.id, st, os).length) return false;
     if (watch && !isWatched(c.id)) return false;
@@ -259,7 +263,7 @@ function renderGrid(reset = true) {
     grid.innerHTML = page.map(cardHTML).join('');
   }
   const withPrice = lastList.filter((c) => range(c.id)).length;
-  $('#resultInfo').textContent = T('{n} 張卡（{w} 張有{l}報價）', { n: lastList.length, w: withPrice, l: LANG_LABEL[S.lang] });
+  $('#resultInfo').textContent = T('{n} 張卡（{w} 張有{l}報價）', { n: lastList.length, w: withPrice, l: LANG_LABEL[S.lang] }) + (GAME.noShops && !withPrice ? ' · ' + T('香港暫時未見有卡舖喺網上賣呢隻遊戲嘅單卡，可以參考原盒價同玩家放售。') : '');
   $('#more').hidden = S.shown >= lastList.length;
 }
 function refreshCardBadge(id) {
@@ -279,7 +283,7 @@ function openCard(id) {
   Mine.seen(id);
   $('#dlgImg').src = img(c);
   $('#dlgTitle').textContent = name(c);
-  $('#dlgMeta').textContent = [c.number, c.rarity, c.setName || c.set, S.lang === 'zh' ? c.nameEn : c.nameZh].filter(Boolean).join(' · ');
+  $('#dlgMeta').textContent = [c.number, c.rarity, c.setName || c.set, (S.lang === 'zh' ? [c.nameEn] : [c.nameZh, c.nameJa, c.nameEn]).find((n) => n && n !== name(c))].filter(Boolean).join(' · ');
   if (c.unofficial) $('#dlgMeta').textContent += ' · ' + T('官方卡表未收錄此版本，圖片暫用普通版');
   $('#dlgPage').parentElement.hidden = !GAME.cardPages;
   $('#dlgPage').href = `/${GAME_ID}/card/` + encodeURIComponent(id);
@@ -591,8 +595,8 @@ async function loadDeckCode(code, from, z = false) {
 }
 async function readShareLink() {
   // 由卡牌專頁跳返嚟：#card=卡號 → 直接打開嗰張卡
-  const cm = location.hash.match(/^#card=([\w-]+)/);
-  if (cm) { history.replaceState(null, '', location.pathname + location.search); if (S.byId.has(cm[1])) setTimeout(() => openCard(cm[1]), 0); return; }
+  const cm = location.hash.match(/^#card=([^&]+)/);
+  if (cm) { history.replaceState(null, '', location.pathname + location.search); let id = cm[1]; try { id = decodeURIComponent(id); } catch {} if (S.byId.has(id)) setTimeout(() => openCard(id), 0); return; }
   const l = linkCode(location.hash);
   if (!l) return;
   history.replaceState(null, '', location.pathname);
@@ -740,7 +744,7 @@ function renderBoxStrip() {
     const per = s.packsPerBox ? `<span class="bsPer">${T('每包約 {p}', { p: money(b.price / s.packsPerBox) })}</span>` : '';
     return `<button class="boxTile" data-set="${esc(id)}" title="${esc(T('撳入去睇各舖原盒／單包價'))}">
       ${s.img ? `<img src="${esc(HR_IMG(s.img))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="bsNoImg">📦</span>'}
-      <span class="bsTxt"><b>${esc(id)}</b> <span data-noi18n>${esc(setTitle(id))}</span>
+      <span class="bsTxt"><b>${esc(setCode(id))}</b> <span data-noi18n>${esc(setTitle(id))}</span>
       <span class="bsBox">${T(boxUnit(s))} ${money(b.price)}${b.region === 'overseas' ? ` <small>${T('海外')}</small>` : b.inStock ? '' : ` <small>${T('缺貨')}</small>`}</span>${per}</span>
     </button>`;
   }).join('');
@@ -756,7 +760,7 @@ function openBox(id) {
   const b = cheapestBox(s);
   const per = s.packsPerBox ? `<p class="bsSum">${T('每盒 {n} 包，最平有貨原盒每包約 {p}', { n: s.packsPerBox, p: money(b.price / s.packsPerBox) })}</p>` : '';
   $('#sealedList').innerHTML = `<div class="bsHead">${s.img ? `<img src="${esc(HR_IMG(s.img))}" alt="" referrerpolicy="no-referrer">` : ''}
-    <div><h3>${esc(id)} <span data-noi18n>${esc(setTitle(id))}</span></h3>${per}</div></div>
+    <div><h3>${esc(setCode(id))} <span data-noi18n>${esc(setTitle(id))}</span></h3>${per}</div></div>
     ${table(T('原盒'), s.box)}${table(T('預組（一副）'), s.deck || [])}${table(T('單包'), s.pack)}${!GAME.byLang && [...s.box, ...(s.deck || []), ...s.pack].some((o) => !o.lang && o.region !== 'overseas') ? `<p class="hint">${T('有啲卡店冇寫明係邊個語言版本，買之前記得問清楚。')}</p>` : ''}`;
   $('#boxDlg').showModal();
 }

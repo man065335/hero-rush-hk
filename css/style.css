@@ -30,6 +30,7 @@ main { padding: 12px 16px; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .filters input[type=search] { flex: 1 1 240px; }
+.filters select { min-width: 0; max-width: min(100%, 320px); }
 .chk { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
 .resultInfo { color: var(--muted); margin: 0 0 8px; }
 
@@ -414,7 +415,10 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .gamePick:hover .gameCaret, .gamePick[aria-expanded=true] .gameCaret { transform: translateY(1px); color: var(--text); }
 .gameCaret { color: var(--price); font-size: 14px; transition: transform .15s; }
 .topbar { position: sticky; }
-.gameMenu { position: absolute; top: calc(100% - 4px); left: 12px; z-index: 30; min-width: 270px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px #000c; }
+.gameMenu { position: absolute; top: calc(100% - 4px); left: 12px; z-index: 30; width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 140px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px #000c; }
+/* 13 隻遊戲：兩欄先唔使捲咁耐 */
+.gameMenu:not([hidden]), #meGames { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.gameMenu .gmHead, .gameMenu .gmHome { grid-column: 1 / -1; }
 .gmHead { font-size: 11px; color: var(--muted); padding: 4px 10px; letter-spacing: 1px; }
 .gmItem { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 8px; text-decoration: none; color: inherit; }
 .gmItem:hover, .gmItem:focus-visible { background: var(--panel2); }

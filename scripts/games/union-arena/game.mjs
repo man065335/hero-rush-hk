@@ -3,7 +3,7 @@ import { bySet, hk, page, text } from '../engine.mjs';
 import { sleep } from '../../shops.mjs';
 
 const LIST = 'https://www.unionarena-tcg.com/jp/cardlist/', RARS = ['SR', 'R', 'U', 'C', 'UR', 'SP', 'PcSR', 'PcR', 'PcC', 'OBC', 'PR'];
-const cardsIn = (html) => [...html.matchAll(/detail_iframe\.php\?card_no=([^"&]+)[^>]*><img[^>]*data-src="([^"]+)" alt="([^"]*)"/g)].map(([, id, img, alt]) => ({ id: text(id), img: img.split('?')[0], name: text(alt).replace(/^\S+\s*/, '') }));
+const cardsIn = (html) => [...html.matchAll(/detail_iframe\.php\?card_no=([^"&]+)[^>]*><img[^>]*data-src="([^"]+)" alt="([^>]*?)"\s*(?:\/?>|[\w-]+=)/g)].map(([, id, img, alt]) => ({ id: text(id), img: img.split('?')[0], name: text(alt).replace(/^\S+\s*/, '') }));
 
 export default {
   id: 'union-arena', dir: 'data/union-arena/', langs: ['ja'],
@@ -33,7 +33,7 @@ export default {
     hk('bg', 'single-card-union-arena', 'ja'),
     hk('cardslash', (n) => /^UNION ARENA/i.test(n), 'ja'),
   ],
-  match,
+  prepare, match,
   buy: { src: { beehive: [[2001, 'ja']], hktcg: 'unionarena' }, match: (r, X) => match({ ...r, sku: r.sku || '', file: '' }, X) },
   sealed: {
     src: { beehive: ['union-arena', 'ua單包'], hktcg: 'sealed-union-arena', bg: 'union-arena-products', cardslash: (n) => /UA現貸/.test(n) },
@@ -43,15 +43,27 @@ export default {
 };
 function rank(s) { const m = s.match(/^([A-Z]+)(\d+)/); return m ? Number(m[2]) + (m[1] === 'UA' ? 0 : -0.5) : 0; }
 const ID = /\b((?:UA|EX|PC)\d{2}[A-Z]{2}|UAPR|UAPB|URPR)[/_]([A-Z0-9]{2,4}-\d-(?:AP)?\d{2,3})(_p\d+)?/;
+const idIn = (s) => String(s || '').replace(/^ua_ja_/, '').match(ID), starsIn = (r) => (r.title.match(/★/g) || []).length || Number((r.sku || '').match(/(?:star|_p)(\d)$/)?.[1] || 0);
+const numOf = (r) => { const m = [r.sku, r.file, r.title].map(idIn).find(Boolean); return m && `${m[1]}/${m[2]}`; };
+// 每個卡號喺各卡舖見過邊幾種星（★／★★／★★★），用嚟估官方第幾款
+function prepare(rows, X) { X.stars ||= new Map(); for (const r of rows) { const n = numOf(r), k = n && starsIn(r); if (k) (X.stars.get(n) || X.stars.set(n, new Set()).get(n)).add(k); } }
 function match(r, X) {
-  // 皇巢貨號、BG 圖檔名都係官方編號（UA01BT_CGH-1-017_p3）；HKTCG 就係 ua_ja_UA59BT_UPD-1-065_U
-  const m = [r.sku, r.file, r.title].map((s) => String(s || '').replace(/^ua_ja_/, '').match(ID)).find(Boolean);
-  if (!m) return null;
-  const number = `${m[1]}/${m[2]}`, l = X.byNumber.get(number), stars = (r.title.match(/★/g) || []).length || Number((r.sku || '').match(/star(\d)/)?.[1] || 0);
+  // BG 圖檔名先係官方版本編號（UA59BT_UPD-1-085_p1.png）；皇巢貨號嘅 _p2 係指兩粒星；HKTCG 就係 ua_ja_UA59BT_UPD-1-065_U
+  const f = idIn(r.file), stars = starsIn(r);
+  if (f?.[3]) { const id = `${f[1]}/${f[2]}${f[3]}`; return X.byId.has(id) ? id : null; }
+  let number = numOf(r);
+  if (!number) { // HKTCG 買取表冇卡號：[UA57BT] 桐生 萌郁 · SR★★，要同一彈、同名、同罕貴度得一個卡號先收
+    const m = r.title.match(/^\[(\w+)\]\s*(.+?)\s*·\s*([A-Za-z]+)★*$/), plain = (t) => t.replace(/\s+/g, '');
+    const l = m ? [...new Set(X.cards.filter((c) => c.set === m[1] && !c.variant && c.rarity === m[3] && plain(c.nameJa) === plain(m[2])).map((c) => c.number))] : [];
+    if (l.length !== 1) return null;
+    number = l[0];
+  }
+  const l = X.byNumber.get(number);
   if (!l) return null;
-  if (m[3]) return X.byId.has(number + m[3]) ? number + m[3] : null;
   if (!stars) return /異圖|パラレル/.test(r.title) ? null : l.find((c) => !c.variant)?.id || null;
-  // 冇編號、淨係得星：異畫總數同星數對得返先收
-  const p = l.filter((c) => c.variant).sort((a, b) => a.variant - b.variant);
-  return p.length === 1 || p.length === 3 ? p[p.length === 1 ? 0 : stars - 1]?.id || null : null;
+  const p = l.filter((c) => c.variant).sort((a, b) => a.variant - b.variant), seen = [...(X.stars?.get(number) || [stars])].sort();
+  if (p.length === 1) return seen.length <= 1 ? p[0].id : null; // 得一款特別版，但舖頭有兩種星：分唔到，唔收
+  if (p.length === 3) return p[stars - 1]?.id || null;
+  if (p.length === 2) return (stars === 1 || (stars === 2 && seen.includes(3)) ? p[0] : stars === 3 || (stars === 2 && seen.includes(1)) ? p[1] : null)?.id || null;
+  return null;
 }

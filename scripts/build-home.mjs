@@ -11,8 +11,7 @@ const GAMES = [
   { id: 'hero-rush', dir: 'data/', langs: ['en', 'zh'], img: (c, lang) => (lang === 'zh' && c.imageUrlZh) || c.imageUrl },
   { id: 'one-piece', dir: 'data/one-piece/', langs: ['ja'], img: (c) => c.imageUrl },
   { id: 'gundam', dir: 'data/gundam/', langs: ['ja', 'en'], img: (c) => c.imageUrl },
-  { id: 'pokemon', dir: 'data/pokemon/', langs: ['ja', 'en'], img: (c) => c.imageUrl, overseas: true },
-  ...(await engineGames()).filter((g) => g.id !== 'pokemon').map((g) => ({ id: g.id, dir: g.dir, langs: g.langs, img: (c) => c.imageUrl, overseas: g.shops.some((s) => s.region === 'overseas') })),
+  ...(await engineGames()).map((g) => ({ id: g.id, dir: g.dir, langs: g.langs, img: (c) => c.imageUrl, overseas: g.shops.some((s) => s.region === 'overseas') })),
 ];
 const N = 12;
 const WK = 10, WK_MIN = 20; // 每週升跌榜：升、跌各 10 張，HK$20 以上先計
@@ -27,11 +26,12 @@ for (const g of GAMES) {
     return { id, lang, price, number: c.number, rarity: c.rarity, nameEn: c.nameEn, nameZh: c.nameZh || '', img: g.img(c, lang), ...extra };
   };
   // 每張卡每個版本：香港卡舖有貨最低價
-  const lows = [];
+  const lows = [], shopRow = (o) => o.kind === 'shop' && o.region !== 'overseas' && o.inStock;
+  const fresh = Object.values(p.prices).some((l) => l.some((o) => shopRow(o) && !o.stale)); // 今次一間都攞唔到就用上次嘅，好過成個榜空咗
   for (const [id, list] of Object.entries(p.prices)) {
     if (!byId.has(id)) continue;
     for (const lang of g.langs) {
-      const hk = list.filter((o) => o.kind === 'shop' && o.lang === lang && o.region !== 'overseas' && o.inStock && !o.stale).map((o) => o.price);
+      const hk = list.filter((o) => shopRow(o) && o.lang === lang && !(fresh && o.stale)).map((o) => o.price);
       if (hk.length) lows.push({ id, lang, price: Math.min(...hk) });
     }
   }

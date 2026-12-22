@@ -55,15 +55,6 @@ jobs:
           else
             node scripts/games/gundam/update-prices.mjs --skip-heavy
           fi
-      - name: Scrape Pokémon prices
-        # 英文版海外價要逐張問 TCGdex，只喺朝早 07:00 或手動執行時抓。出錯唔影響其他遊戲
-        continue-on-error: true
-        run: |
-          if [ "${{ github.event.schedule }}" = "0 23 * * *" ] || [ "${{ github.event_name == 'workflow_dispatch' && !inputs.light }}" = "true" ]; then
-            node scripts/games/pokemon/update-prices.mjs
-          else
-            node scripts/games/pokemon/update-prices.mjs --skip-heavy
-          fi
       - name: Build release calendar (daily)
         # 官網商品頁一日睇一次就夠；出錯就沿用上次
         if: github.event.schedule == '0 23 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.light)
@@ -88,7 +79,7 @@ jobs:
           done
           exit 1
 
-  # 共用引擎嘅遊戲（scripts/games/<遊戲>/game.mjs）：卡表同價錢一日更新一次。獨立一個 job，慢或者出錯都唔會阻到上面嘅遊戲
+  # 共用引擎嘅遊戲（scripts/games/<遊戲>/game.mjs，寶可夢同 9 隻新遊戲）：卡表同價錢一日更新一次。獨立一個 job，慢或者出錯都唔會阻到上面嘅遊戲
   more-games:
     needs: update
     if: ${{ !cancelled() && (github.event.schedule == '0 23 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.light)) }}
@@ -118,3 +109,22 @@ jobs:
             sleep 5
           done
           exit 1
+
+  # 新卡圖縮細打包，等 Worker 放入 R2
+  images:
+    needs: more-games
+    if: ${{ !cancelled() && needs.more-games.result != 'skipped' && github.ref_name == 'staging' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    concurrency: images
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm i sharp@0.35 --no-save --no-package-lock --no-audit --no-fund
+      - run: node scripts/pack-images.mjs 60
+        env:
+          GH_TOKEN: ${{ github.token }}
