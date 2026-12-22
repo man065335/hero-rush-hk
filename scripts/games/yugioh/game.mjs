@@ -32,11 +32,16 @@ export function parseList(wt) {
       const [main, note = ''] = line.replace(/<!--.*?-->/g, '').split('//'), f = main.split(';').map((x) => x.trim());
       if (!main.trim() || /^[|}]/.test(main)) continue;
       const number = noabbr ? '' : f.shift(), name = (f[0] || '').replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1');
-      if (name) out.push({ number, name, rars: rars(f[1] || '').length ? rars(f[1]) : def.length ? def : ['Common'], alt: note.match(/description::\s*\(?([^;)]*)/)?.[1]?.trim() || '' });
+      if (name && !/\?/.test(number) && !RUSH.test(number)) out.push({ number, name, rars: rars(f[1] || '').length ? rars(f[1]) : def.length ? def : ['Common'], alt: note.match(/description::\s*\(?([^;)]*)/)?.[1]?.trim() || '' });
     }
   }
   return out;
 }
+
+// 卡嘅編號：淨係用英數同「-」，最長 30 個字（資料庫上限），撞咗先加 ~2
+const clean = (s) => s.replace(/[^\w/.]+/g, '-').replace(/^-|-$/g, '');
+export const idOf = (base, rar, ids) => { const r = clean(rar), b = `${clean(base).slice(0, 26 - r.length)}-${r}`; let id = b; for (let i = 2; ids.has(id); i++) id = `${b}~${i}`; ids.add(id); return id; };
+const RUSH = /^RD\//; // Rush Duel 係另一隻遊戲
 
 export default {
   id: 'yugioh', dir: 'data/yugioh/', langs: ['ja'],
@@ -45,7 +50,7 @@ export default {
     const pages = [];
     for (let c = ''; c != null;) { const j = await api({ action: 'query', list: 'allpages', apnamespace: 3006, aplimit: 500, ...(c && { apcontinue: c }) }); pages.push(...j.query.allpages.map((p) => p.title).filter((t) => t.endsWith(' (OCG-JP)'))); c = j.continue?.apcontinue ?? null; }
     const meta = await ask('[[Japanese release date::+]]', ['Japanese name', 'Japanese release date', 'Japanese set prefix']);
-    const sets = pages.map((title) => { const name = title.slice(15, -9), m = meta[name]?.printouts || {}; return { title, name, ja: plain(m['Japanese name']?.[0]) || name, date: day(m['Japanese release date']?.[0]) }; }).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.name < b.name ? -1 : 1));
+    const sets = pages.map((title) => { const name = title.slice(15, -9), m = meta[name]?.printouts || {}, pre = m['Japanese set prefix']?.[0]; return { title, name, pre: pre?.fulltext ?? pre ?? '', ja: plain(m['Japanese name']?.[0]) || name, date: day(m['Japanese release date']?.[0]) }; }).filter((s) => !RUSH.test(s.pre)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.name < b.name ? -1 : 1));
     // 已經有嘅舊系列唔再攞；最近 90 日出嘅先更新
     const have = new Map(); for (const c of old) (have.get(c.src) || have.set(c.src, []).get(c.src)).push(c);
     const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10), todo = sets.filter((s) => process.env.FULL || !have.has(s.name) || s.date >= since);
@@ -67,7 +72,9 @@ export default {
     console.log(`  yugioh: ${n} card images found`);
     const byName = new Map(); for (const [k, v] of files) { const nm = k.slice(0, k.lastIndexOf('-')); if (!byName.has(nm)) byName.set(nm, Object.values(v)[0]); }
     const used = new Set(), ids = new Set(), out = new Map();
-    for (const s of [...sets].reverse()) { // 由舊到新編系列代號，舊嘅代號唔會變
+    // 由舊到新編系列代號，舊嘅代號唔會變；同日出嘅，大嗰個（主系列）先攞代號，贈品包先加 ~2
+    const size = (x) => list.get(x.title)?.length || 0;
+    for (const s of [...sets].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : size(b) - size(a)))) {
       if (!list.has(s.title)) { const l = have.get(s.name) || []; for (const c of l) { ids.add(c.id); used.add(c.set); } out.set(s.name, l); continue; }
       const l = list.get(s.title), n2 = {}; for (const c of l) { const p = c.number.split('-')[0]; if (p) n2[p] = (n2[p] || 0) + 1; }
       let set = have.get(s.name)?.[0]?.set || Object.entries(n2).sort((a, b) => b[1] - a[1])[0]?.[0] || s.name.replace(/[^\p{L}\p{N}.]+/gu, ' ').trim().slice(0, 24);
@@ -77,26 +84,33 @@ export default {
         const p = info(c.name), img = p?.['Card image name']?.[0] || c.name.replace(/[^\p{L}\p{N}]/gu, ''), pre = c.number.split('-')[0], f = files.get(`${img}-${pre}`) || {};
         const any = Object.values(f)[0] || byName.get(img) || '';
         return c.rars.map((r) => {
-          let id = `${c.number || `${set}-${img}`}-${rarOf(r)}`; for (let i = 2, b = id; ids.has(id); i++) id = `${b}~${i}`; ids.add(id);
-          return { id, number: c.number || set, lang: 'ja', src: s.name, set, setName: s.ja, rarity: rarOf(r), nameJa: (plain(p?.['Japanese name']?.[0]) || c.name) + (c.alt ? `（${c.alt === 'alternate artwork' ? '新繪' : c.alt}）` : ''), nameZh: plain(p?.['Japanese name']?.[0]) || c.name, nameEn: c.name, imageUrl: any };
+          const id = idOf(c.number || `${set}-${img}`, rarOf(r), ids), nameJa = (plain(p?.['Japanese name']?.[0]) || c.name) + (c.alt ? `（${c.alt === 'alternate artwork' ? '新繪' : c.alt}）` : '');
+          return { id, number: c.number || set, lang: 'ja', src: s.name, set, setName: s.ja, rarity: rarOf(r), nameJa, nameZh: nameJa, nameEn: c.name, imageUrl: any };
         });
       }));
     }
     return sets.flatMap((s) => out.get(s.name) || []);
   },
-  index(X) { X.en = new Map(X.cards.map((c) => [key(c.src), c.set])); X.codes = new Set(X.cards.map((c) => c.set)); },
+  index(X) {
+    const l = [...new Map(X.cards.map((c) => [c.set, c])).values()].reverse(); // 同名就用最新嗰個
+    X.en = new Map(l.map((c) => [key(c.src), c.set])); X.loose = new Map(l.map((c) => [loose(c.src), c.set])); X.codes = new Set(l.map((c) => c.set));
+    X.jp = l.map((c) => [key(c.setName), c.set]).sort((a, b) => a[0].length - b[0].length); // 短名先：主系列排喺「＋１ボーナスパック」前面
+  },
   shops: [hk('beehive', '遊戲王單卡', 'ja'), hk('hktcg', '遊戲王-yu-gi-oh', 'ja'), hk('bg', 'single-card-yu-gi-oh-you-xi-wang', 'ja')],
   match,
   buy: { src: { beehive: [[2482, 'ja']] }, match },
   sealed: {
-    src: { beehive: ['遊戲王', '遊戲王-單包'], bg: 'products-yu-gi-oh' }, skip: /\bAE\b|亞英|亞洲|港版|catalog|book|duel set/i, packs: () => null,
+    src: { beehive: ['遊戲王', '遊戲王-單包'], bg: 'products-yu-gi-oh' }, skip: /\bAE\b|亞英|亞洲|港版|catalog|book|duel set|artwork series/i, packs: () => null,
     set: (t, X) => {
-      const q = t.match(/「([^」]+)」/)?.[1] || t.replace(/遊戲王|遊戯王|OCG|\bDM\b|CG\d+-\w+-?|\b1[0-3]\d{2}\b|補充盒|booster box|booster|原盒|PACK$|\|/gi, ' '), en = X.en.get(key(q)) || [...X.en].find(([k]) => k.length > 8 && key(t).includes(k))?.[1];
-      return en || [...t.matchAll(/\b([A-Z0-9]{4})\b/g)].map((m) => m[1]).find((c) => X.codes.has(c)) || null;
+      const code = [...t.matchAll(/\b([A-Z0-9]{4})\b/g)].map((m) => m[1]).find((c) => X.codes.has(c));
+      if (code) return code;
+      const q = t.match(/「([^」]+)」/)?.[1] || t.replace(/遊戲王|遊戯王|OCG|\bDM\b|CG\d+-\w+-?|(?<!\d)1[0-3]\d{2}(?!\d)|補充盒|booster box|booster|原盒|PACK$|\|/gi, ' '), k = key(q);
+      return X.en.get(k) || X.loose.get(loose(q)) || (k.length > 4 && X.jp.find(([n]) => n.includes(k))?.[1]) || [...X.en].find(([n]) => n.length > 8 && key(t).includes(n))?.[1] || null;
     },
     type: (t) => (/deck|預組|基本組|牌組/i.test(t) && !/build pack|結構包/i.test(t) ? 'deck' : /\bPACK$/i.test(t.trim()) && !/PACK」/.test(t.trim().slice(-6)) ? 'pack' : 'box'),
   },
 };
+const loose = (s) => key(s).replace(/^the/, '').replace('lighting', 'lightning').replace(/s/g, ''); // 卡舖標題成日漏咗 The 同 ’s
 function key(s) { return norm(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); }
 const SHOP = { SER: 'SE', SCR: 'SE', SE: 'SE', PSER: 'PSE', PSE: 'PSE', QCSE: 'QSE', QSER: 'QSE', QSE: 'QSE', '20TH': '20SE', '20SER': '20SE', '20SE': '20SE', UTR: 'UL', ULR: 'UL', UL: 'UL', GHR: 'HR', HR: 'HR', EXSE: 'EXSE', EXSER: 'EXSE', ESR: 'EXSE', NP: 'NPR', NPR: 'NPR', GMR: 'GMR', GSE: 'GSE', GSER: 'GSE', PGR: 'PG' };
 function match(r, X) {

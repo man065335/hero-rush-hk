@@ -594,8 +594,8 @@ async function loadDeckCode(code, from, z = false) {
 }
 async function readShareLink() {
   // 由卡牌專頁跳返嚟：#card=卡號 → 直接打開嗰張卡
-  const cm = location.hash.match(/^#card=([\w-]+)/);
-  if (cm) { history.replaceState(null, '', location.pathname + location.search); if (S.byId.has(cm[1])) setTimeout(() => openCard(cm[1]), 0); return; }
+  const cm = location.hash.match(/^#card=([^&]+)/);
+  if (cm) { history.replaceState(null, '', location.pathname + location.search); let id = cm[1]; try { id = decodeURIComponent(id); } catch {} if (S.byId.has(id)) setTimeout(() => openCard(id), 0); return; }
   const l = linkCode(location.hash);
   if (!l) return;
   history.replaceState(null, '', location.pathname);

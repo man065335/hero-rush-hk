@@ -15,6 +15,8 @@ const RAR_EN = {
 const most = (l) => { const n = new Map(); for (const x of l) n.set(x, (n.get(x) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0]?.[0]; };
 
 // ---------- 日文：官網商品清單最新 10 款，逐張新卡開詳細頁（每 2 秒一張，每日最多 400 張） ----------
+// 官網用圖示代替嘅字：M 進化、稜鏡之星
+export const jaName = (s) => s.replace(/<span class="pcg pcg-megamark"><\/span>/g, 'M').replace(/<span class="pcg pcg-prismstar"><\/span>/g, '◇').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
 export function jaCard(cid, html, thumb, name, product) {
   const sub = html.match(/class="subtext[^"]*">([\s\S]*?)<\/div>/)?.[1] || '';
   const set = sub.match(/alt="([^"]+)"/)?.[1] || thumb.split('/').at(-2);
@@ -23,7 +25,7 @@ export function jaCard(cid, html, thumb, name, product) {
   const key = !icon && /ACE SPECのカードは/.test(html) ? 'ace' : icon; // ACE SPEC 官網冇稀有度圖示
   return {
     id: `ja-${cid}`, cid, lang: 'ja', set, setName: product || set, number: num ? `${set}-${num[1]}` : `${set}-${cid}`, localId: num?.[1] || '', total: num?.[2] || '',
-    rarity: RAR_JA[key] || (key ? key.toUpperCase() : ''), nameJa: name, nameZh: name, nameEn: '', dex: Number(html.match(/<h4>No\.(\d+)/)?.[1]) || null, imageUrl: PC + thumb,
+    rarity: RAR_JA[key] || (key ? key.toUpperCase() : ''), nameJa: jaName(name), nameZh: jaName(name), nameEn: '', dex: Number(html.match(/<h4>No\.(\d+)/)?.[1]) || null, imageUrl: PC + thumb,
   };
 }
 async function newJa(old) {

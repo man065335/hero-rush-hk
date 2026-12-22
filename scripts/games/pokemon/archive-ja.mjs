@@ -4,7 +4,7 @@
 //       node scripts/games/pokemon/archive-ja.mjs <快取檔.json> merge   （將已攞到嘅併入 data/pokemon/cards.json）
 import { readFile, writeFile } from 'node:fs/promises';
 import { packCards, unpackCards } from '../../pack.mjs';
-import { jaCard, linkJa, sortJa } from './game.mjs';
+import { jaCard, jaName, linkJa, sortJa } from './game.mjs';
 
 const root = new URL('../../../', import.meta.url), PC = 'https://www.pokemon-card.com';
 const [cacheFile, mode] = process.argv.slice(2);
@@ -18,6 +18,7 @@ const save = () => writeFile(cacheFile, JSON.stringify(cache));
 
 if (mode === 'merge') {
   const have = new Set(cards.map((c) => c.id)), add = Object.values(cache.cards).filter((c) => !have.has(c.id)), ja = [...cards.filter((c) => c.lang === 'ja'), ...add];
+  for (const c of ja) c.nameJa = c.nameZh = jaName(c.nameJa);
   await linkJa(ja);
   await writeFile(cardsFile, JSON.stringify(packCards([...sortJa(ja), ...cards.filter((c) => c.lang !== 'ja')])));
   console.log(`merged ${add.length} old cards; ja ${ja.length}`);

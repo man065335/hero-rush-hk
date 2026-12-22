@@ -78,7 +78,7 @@ export const GAMES = {
   },
   yugioh: {
     title: 'Yu-Gi-Oh! OCG', logo: 'YU-GI-OH! OCG', short: '遊戲王', zh: '遊戲王 OCG', color: '#a8322a', data: '/data/yugioh/', yuyu: 'ygo',
-    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['N', 'NR', 'R', 'SR', 'UR', 'UL', 'SE', 'EXSE', 'CR', 'PSE', '20SE', 'QSE', 'HR'], effectsFile: false,
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['N', 'NR', 'NPR', 'R', 'SR', 'SPR', 'UR', 'UPR', 'UL', 'SE', 'SEPR', 'EXSE', 'CR', 'PSE', '20SE', 'QSE', 'HR', 'GR', 'GSE', 'MIL', 'KCUR'], effectsFile: false,
     copyright: '高橋和希 スタジオ・ダイス／集英社 / KONAMI',
   },
   lorcana: {
@@ -93,7 +93,7 @@ export const GAMES = {
   },
   nikke: {
     title: 'NIKKE × NIVEL ARENA', logo: 'NIKKE NIVEL ARENA', short: 'NIKKE', zh: '勝利女神：妮姬', color: '#3a3a3a', data: '/data/nikke/',
-    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, noShops: true, rarOrder: ['C', 'U', 'R', 'SR', 'P'], effectsFile: false,
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, noShops: true, rarOrder: ['C', 'R', 'SR', 'SPR', 'UR', 'L', 'SPL', 'SBR', 'SBL', 'SSL', 'ANL', 'P'], effectsFile: false,
     copyright: 'SHIFT UP / Mint Games',
   },
   'fusion-world': {

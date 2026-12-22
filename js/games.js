@@ -59,7 +59,7 @@ const GAMES = {
   },
   yugioh: {
     title: 'Yu-Gi-Oh! OCG', short: '遊戲王', zh: '遊戲王 OCG', logo: 'YU-GI-OH! OCG',
-    data: '/data/yugioh/', store: 'yg_', pngKey: 'yugioh-deck', yuyu: 'ygo', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['N', 'NR', 'R', 'SR', 'UR', 'UL', 'SE', 'EXSE', 'CR', 'PSE', '20SE', 'QSE', 'HR'],
+    data: '/data/yugioh/', store: 'yg_', pngKey: 'yugioh-deck', yuyu: 'ygo', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['N', 'NR', 'NPR', 'R', 'SR', 'SPR', 'UR', 'UPR', 'UL', 'SE', 'SEPR', 'EXSE', 'CR', 'PSE', '20SE', 'QSE', 'HR', 'GR', 'GSE', 'MIL', 'KCUR'],
     trade: true, sorted: true, shards: true, copyright: '高橋和希 スタジオ・ダイス／集英社 / KONAMI',
   },
   lorcana: {
@@ -74,7 +74,7 @@ const GAMES = {
   },
   nikke: {
     title: 'NIKKE × NIVEL ARENA', short: 'NIKKE', zh: '勝利女神：妮姬', logo: 'NIKKE NIVEL ARENA',
-    data: '/data/nikke/', store: 'nk_', pngKey: 'nikke-deck', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['C', 'U', 'R', 'SR', 'P'],
+    data: '/data/nikke/', store: 'nk_', pngKey: 'nikke-deck', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['C', 'R', 'SR', 'SPR', 'UR', 'L', 'SPL', 'SBR', 'SBL', 'SSL', 'ANL', 'P'],
     trade: true, sorted: true, shards: true, noShops: true, copyright: 'SHIFT UP / Mint Games',
   },
   'fusion-world': {
