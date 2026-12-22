@@ -131,6 +131,7 @@ export function Login({ navigation }) {
         <Field label="密碼" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete={up ? 'new-password' : 'current-password'} />
         {up ? <Field label="再輸入密碼" value={pw2} onChangeText={setPw2} secureTextEntry autoCapitalize="none" autoComplete="new-password" /> : null}
         {up ? <Field label="電郵（用嚟收確認信）" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" /> : null}
+        {up ? <Pressable onPress={() => open(`${SITE}/privacy/`)} accessibilityRole="link"><Hint>註冊即表示你同意<Hint c={C.info}>私隱政策</Hint>。</Hint></Pressable> : null}
         {err ? <T c={C.up} accessibilityLiveRegion="polite">{err}</T> : null}
         <Btn kind="primary" t={up ? '註冊' : '登入'} busy={busy} onPress={go} />
         <Hint style={{ lineHeight: 18 }}>同網站用同一個帳戶。登入資料會加密存喺呢部手機。</Hint>

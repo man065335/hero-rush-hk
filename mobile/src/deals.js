@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { C } from './config';
 import { card, emit, langLabel, money, nameOf, onGameLoaded, S } from './store';
-import { api, closeListing, COND, itemsOf, refreshMarket } from './market';
+import { api, closeListing, COND, dropPhotos, itemsOf, refreshMarket } from './market';
 import { CH, loadChats } from './chat';
 import { Btn, Check, Field, Hint, Select, Sheet, st, T } from './ui';
 import { toast } from './toast';
@@ -60,7 +60,7 @@ export function DealSheet({ l, visible, onClose }) {
     if (on && (!items.length || items.some((x) => !(x.p >= 1)))) return toast('請填張數同成交價');
     setBusy(true);
     try {
-      if (on) await api('rpc/deal_create', { p_chat: who, p_listing: l.id, p_items: items, p_close: !keep }); else await closeListing(l);
+      if (on) await api('rpc/deal_create', { p_chat: who, p_listing: l.id, p_items: items, p_close: !keep }).then(() => keep || dropPhotos(l)); else await closeListing(l);
       onClose(); toast(on ? '已記低，等對方喺私訊確認' : '已落架');
       await refreshMarket();
     } catch (e) { say(e); } finally { setBusy(false); }

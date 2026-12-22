@@ -3,7 +3,7 @@ import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { C } from '../config';
 import { card, langLabel, money, nameOf } from '../store';
-import { ago, closeListing, COND, CONTACT, contactLink, isMine, itemsOf, photoUrls, refreshMarket, reportListing, updatePrice } from '../market';
+import { ago, closeListing, COND, CONTACT, contactLink, isMine, itemsOf, photoUrls, refreshMarket, reportListing, revealContact, updatePrice } from '../market';
 import { picked, pickSeller } from '../cart';
 import { dmDraft, startChat } from '../chat';
 import { Btn, CardImg, Field, Hint, open, Rar, Sheet, st, T, Tag } from '../ui';
@@ -14,9 +14,12 @@ import { user } from '../auth';
 export const confirm = (msg, yes, onYes, onNo) => (Platform.OS === 'web' ? (window.confirm(msg) ? onYes() : onNo?.())
   : Alert.alert('', msg, [{ text: '取消', style: 'cancel', onPress: onNo }, { text: yes, style: 'destructive', onPress: onYes }], { cancelable: false }));
 
+const REASONS = [['fake', '假帖或者騙案'], ['price', '價錢明顯唔真實'], ['spam', '洗版、重複放帖'], ['bad', '內容或者相片不當'], ['other', '其他']];
+export const needUser = (msg, nav, go) => { if (user()) return go(); toast(msg); nav.navigate('Login'); return null; };
+
 // 一個交易帖。focus：喺卡牌詳情入面，只顯示嗰張卡嘅價錢
 export default function Listing({ l, focus, nav }) {
-  const [all, setAll] = useState(false), [edit, setEdit] = useState(null), [busy, setBusy] = useState(false), [deal, setDeal] = useState(false);
+  const [all, setAll] = useState(false), [edit, setEdit] = useState(null), [busy, setBusy] = useState(false), [deal, setDeal] = useState(false), [why, setWhy] = useState(false);
   const its = itemsOf(l);
   if (!its.length) return null;
   const sell = l.type === 'sell', multi = its.length > 1, own = isMine(l), dm = l.seller && !own, link = contactLink(l.contactType, l.contact), photos = photoUrls(l);
@@ -74,12 +77,16 @@ export default function Listing({ l, focus, nav }) {
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         {dm ? <Btn kind="primary" icon="chatbubble-ellipses" t={sell ? '私訊賣家' : '私訊買家'} onPress={() => startChat(nav, l, dmDraft(l, focus))} /> : null}
-        {link ? <Btn kind={dm ? undefined : 'primary'} t={`聯絡 ${CONTACT[l.contactType]}`} onPress={() => open(link)} /> : l.contactType === 'dm' ? null : <T s={13} selectable>{CONTACT[l.contactType]}：{l.contact}</T>}
+        {link ? <Btn kind={dm ? undefined : 'primary'} t={`聯絡 ${CONTACT[l.contactType]}`} onPress={() => open(link)} /> : l.contactType === 'dm' ? null : !l.contact ? <Btn t={`顯示 ${CONTACT[l.contactType]}`} onPress={() => needUser('睇聯絡方法要先登入', nav, () => revealContact(l).catch((e) => toast(e.message)))} /> : <T s={13} selectable>{CONTACT[l.contactType]}：{l.contact}</T>}
         {pick(focus ? [focus] : its.map((it) => it.c))}
         {own && !multi ? <Btn t="改價" onPress={() => setEdit(l.price == null ? '' : String(l.price))} /> : null}
         {own ? <Btn t="已成交／落架" busy={busy} onPress={() => (user() && l.mine ? setDeal(true) : confirm('確定將呢個帖標為已成交／落架？', '落架', () => act(() => closeListing(l), '已落架')))} />
-          : <Btn kind="ghost" t="檢舉" busy={busy} onPress={() => confirm('檢舉呢個帖（例如假帖、洗版、不當內容）？', '檢舉', () => act(() => reportListing(l), '多謝檢舉'))} />}
+          : <Btn kind="ghost" t="檢舉" busy={busy} onPress={() => needUser('檢舉要先登入', nav, () => setWhy(true))} />}
       </View>
+      <Sheet visible={why} onClose={() => setWhy(false)} title="檢舉呢個帖">
+        <Hint style={{ lineHeight: 18 }}>揀返原因。有 3 個唔同嘅會員檢舉，個帖就會自動隱藏。</Hint>
+        {REASONS.map(([k, t]) => <Btn key={k} t={t} onPress={() => { setWhy(false); act(() => reportListing(l, k), '多謝檢舉'); }} />)}
+      </Sheet>
       {own ? <DealSheet l={l} visible={deal} onClose={() => setDeal(false)} /> : null}
       <Sheet visible={edit != null} onClose={() => setEdit(null)} title="改價" footer={<Btn kind="primary" t="儲存" busy={busy} onPress={savePrice} />}>
         <Field label={sell ? '新售價（HK$）' : '新預算（HK$，留空即可議）'} value={edit ?? ''} onChangeText={setEdit} keyboardType="decimal-pad" autoFocus />

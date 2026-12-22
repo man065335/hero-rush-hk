@@ -42,7 +42,7 @@ appId: hk.cardprice.native.test
     timeout: 6000
 - takeScreenshot: "02d-share-sheet"
 - tapOn:
-    point: "50%,6%"
+    text: "關閉彈出式視窗|dismiss popup"
 - waitForAnimationToEnd:
     timeout: 4000
 - tapOn:

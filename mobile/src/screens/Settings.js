@@ -2,11 +2,12 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, THEME_NAME, THEMES } from '../config';
-import { CURRENCIES, S, setCur, setTheme, useS } from '../store';
+import { C, SITE, THEME_NAME, THEMES } from '../config';
+import { CURRENCIES, S, save, setCur, setTheme, useS } from '../store';
 import { setPassword, signOut, user } from '../auth';
 import { CH, loadInfo, saveInfo } from '../chat';
-import { Btn, Field, Hint, Select, st, T } from '../ui';
+import { Btn, Field, Hint, open, Select, st, T } from '../ui';
+import { deleteAccount } from '../market';
 import { toast } from '../toast';
 import { confirm } from './Listing';
 
@@ -49,6 +50,25 @@ function Password() {
   );
 }
 
+// 刪除帳戶：要再輸入密碼
+function DeleteAccount() {
+  const [on, setOn] = useState(false), [pw, setPw] = useState(''), [busy, setBusy] = useState(false);
+  if (!on) return <Btn icon="trash-outline" kind="ghost" t="刪除帳戶" onPress={() => setOn(true)} />;
+  const go = () => confirm('真係要刪除帳戶？帖子、私訊、購物車、卡冊同評價會即刻冇晒，救唔返。', '永久刪除', async () => {
+    setBusy(true);
+    try { if (await deleteAccount(pw)) { await signOut(true); ['cart', 'cartBase', 'owned', 'ownedBase', 'contact', 'mykeys'].forEach((k) => save(k, k === 'cart' || k === 'owned' ? [] : null)); S.cart = []; S.owned = []; toast('帳戶已經刪除'); } else toast('密碼唔啱'); }
+    catch (e) { toast(e.message); } finally { setBusy(false); setPw(''); }
+  });
+  return (
+    <View style={[st.panel, { borderColor: C.up }]}>
+      <T s={16} b>永久刪除帳戶</T>
+      <Hint style={{ lineHeight: 18 }}>會刪走所有關於你嘅資料。已確認嘅成交價會留低做參考，但唔會再同你有任何關連。想下載自己嘅資料，可以喺網站版「設定」入面做。</Hint>
+      <Field label="密碼（用電郵連結登入、冇設定密碼嘅可以留空）" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete="current-password" />
+      <View style={{ flexDirection: 'row', gap: 10 }}><Btn t="取消" style={{ flex: 1 }} onPress={() => setOn(false)} /><Btn kind="primary" t="永久刪除" style={{ flex: 1 }} busy={busy} onPress={go} /></View>
+    </View>
+  );
+}
+
 export default function Settings({ navigation }) {
   useS();
   const ins = useSafeAreaInsets(), phone = useColorScheme() === 'dark' ? 'dark' : 'light', u = user();
@@ -78,6 +98,8 @@ export default function Settings({ navigation }) {
             : <><Hint style={{ lineHeight: 18 }}>登入之後可以放帖、私訊賣家，購物車會跟住帳號。</Hint><Btn kind="primary" t="登入／註冊" onPress={() => navigation.navigate('Login')} /></>}
         </View>
         {u ? <Btn icon="log-out-outline" t="登出" onPress={() => confirm('登出呢部手機？', '登出', () => signOut().then(() => toast('已登出')))} /> : null}
+        <Btn kind="ghost" icon="shield-checkmark-outline" t="私隱政策" onPress={() => open(`${SITE}/privacy/`)} />
+        {u ? <DeleteAccount /> : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );

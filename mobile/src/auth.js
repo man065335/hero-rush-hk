@@ -71,8 +71,8 @@ export async function signUp(id, pw, email) {
   return !j?.access_token;
 }
 export const setPassword = async (password) => call('/auth/v1/user', { password }, await token(), 'PUT');
-export async function signOut() {
-  await Promise.all(beforeOut.map((f) => f()));
+export async function signOut(gone) { // gone：帳戶已經刪除，唔好再同步
+  if (!gone) await Promise.all(beforeOut.map((f) => f()));
   const tok = session?.access_token;
   await save(null);
   if (tok) call('/auth/v1/logout', {}, tok).catch(() => {});

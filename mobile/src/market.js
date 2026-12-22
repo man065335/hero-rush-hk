@@ -11,6 +11,7 @@ export const COND = { new: '全新', near: '近全新', played: '有使用痕跡
 export const CONTACT = { whatsapp: 'WhatsApp', ig: 'Instagram', fb: 'Facebook', telegram: 'Telegram', other: '其他', dm: '只用站內私訊' };
 const MSG = {
   'no owner': '呢個帖已經落架，私訊唔到', 'own listing': '呢個係你自己嘅帖', 'too many messages': '傳得太密，請等一陣再試', blocked: '呢個對話已經封鎖，傳唔到訊息', 'bad message': '訊息要有內容，最多 1000 字',
+  'too many contacts': '今日睇得太多聯絡方法，請聽日再試，或者用站內私訊', 'too many reports': '今日檢舉得太多，請聽日再試',
   'captcha failed': '真人驗證失敗，請重新再試', 'bad photos': '相片上載唔完整，請再試', 'login required': '請先登入', 'too many posts, try later': '放帖太密，請 10 分鐘後再試' };
 const auth = async () => { const t = await token(); return { apikey: SUPABASE_KEY, ...(t ? { Authorization: `Bearer ${t}` } : {}) }; };
 export async function api(path, body) {
@@ -58,8 +59,23 @@ export async function createListing(l) {
 }
 const keyOf = (id) => read('mykeys', {})[id] ?? null;
 export const updatePrice = (l, price) => api('rpc/update_listing', { p_id: l.id, p_key: keyOf(l.id), p_price: price, p_qty: l.qty, p_note: l.note });
-export const closeListing = (l) => api('rpc/close_listing', { p_id: l.id, p_key: keyOf(l.id) });
-export const reportListing = (l) => api('rpc/report_listing', { p_id: l.id });
+export const closeListing = (l) => api('rpc/close_listing', { p_id: l.id, p_key: keyOf(l.id) }).then(() => dropPhotos(l));
+export const reportListing = (l, reason) => api('rpc/report_listing', { p_id: l.id, p_reason: reason });
+// 電話、社交帳號唔會公開：登入之後逐個攞（資料庫：supabase/privacy.sql）
+export async function revealContact(l) { l.contact = await api('rpc/listing_contact', { p_id: l.id }); emit(); }
+const removePhotos = async (paths) => fetch(`${SUPABASE_URL}/storage/v1/object/listing-photos`, { method: 'DELETE', headers: { ...(await auth()), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: paths }) }).catch(() => {});
+// 落咗架：刪走自己上載嘅相（幾個帖可能共用同一批相，仲有其他帖用緊就留低）
+export async function dropPhotos(l) {
+  if (!l.mine || !l.photos?.length || (gameData(l.game)?.listings || []).some((x) => x.id !== l.id && x.photos?.some((p) => l.photos.includes(p)))) return;
+  await removePhotos(l.photos);
+}
+// 刪除帳戶：核對咗密碼、刪咗先刪相。回傳 false = 密碼唔啱
+export async function deleteAccount(password) {
+  const photos = ((await api('rpc/my_export', {})).listings || []).flatMap((l) => l.photos || []);
+  if (!(await api('rpc/delete_my_account', { p_password: password }))) return false;
+  for (let i = 0; i < photos.length; i += 100) await removePhotos(photos.slice(i, i + 100));
+  return true;
+}
 
 // 縮細（長邊 1600px）再轉 JPEG：順手清走 EXIF（GPS 位置），亦確保少過 1 MB
 async function shrink(p) {
