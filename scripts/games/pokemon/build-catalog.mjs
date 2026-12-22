@@ -83,7 +83,7 @@ async function buildJa() {
     const num = sub.replace(/<[^>]+>|&nbsp;/g, ' ').match(/([0-9A-Z-]+)\s*\/\s*([0-9A-Z-]+)/);
     const icon = sub.match(/rarity\/ic_rare_([a-z0-9_]+)\.gif/i)?.[1].toLowerCase() || ''; // MUR、ACE 嘅檔名係大寫
     icons.set(icon, (icons.get(icon) || 0) + 1);
-    const key = icon.replace(/_c$/, '');
+    const key = !icon && /ACE SPECのカードは/.test(html || '') ? 'ace' : icon.replace(/_c$/, ''); // ACE SPEC 官網冇稀有度圖示
     known.set(cid, {
       id: `ja-${cid}`, cid, lang: 'ja', set, setName: s.product.name, pg: s.product.pg,
       number: num ? `${set}-${num[1]}` : `${set}-${cid}`, localId: num?.[1] || '', total: num?.[2] || '',

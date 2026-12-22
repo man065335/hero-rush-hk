@@ -152,16 +152,21 @@ export function filterCards(f) {
 }
 
 // ---------- 原盒 ----------
+// 有啲系列官方冇出原盒，用「一包」價
+export const boxUnit = (s) => (s.box.length ? '一盒' : s.deck?.length ? '一副' : '一包');
 export const cheapestBox = (s) => {
-  const list = s.box.length ? s.box : s.deck || [];
+  const list = s.box.length ? s.box : s.deck?.length ? s.deck : s.pack;
   return list.find((o) => o.inStock && o.region !== 'overseas') || list.find((o) => o.inStock) || list[0];
 };
+// 日文、英文卡表分開嘅遊戲（寶可夢）：盒價都分語言，次序跟卡表（新系列排先）
+export const boxSets = () => (game().byLang ? S.g?.sealed?.byLang?.[S.lang] : S.g?.sealed?.sets) || {};
 export function sealedSets() {
-  const sets = S.g?.sealed?.sets || {}, order = game().setOrder;
+  const sets = boxSets(), order = game().setOrder;
+  if (game().byLang) return S.g.sets.filter(([id]) => sets[id]).map(([id]) => [id, sets[id]]);
   const rank = (x) => { const i = order.findIndex((p) => x.startsWith(p)); return i < 0 ? 99 : i; };
   return Object.keys(sets).filter((id) => sets[id].box.length || sets[id].deck?.length).sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1)).map((id) => [id, sets[id]]);
 }
-export const setTitle = (id) => S.g.sets.find(([s]) => s === id)?.[1] || '';
+export const setTitle = (id) => (S.g.sets.find(([s]) => s === id)?.[1] || '').replace(/^.*「(.+)」$/, '$1'); // 「拡張パック「…」」淨係要入面個名
 
 // ---------- 瀏覽紀錄同收藏（三隻遊戲一齊；只存喺手機）----------
 export const seen = () => read('seen', []);

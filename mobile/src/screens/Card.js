@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../config';
-import { best, card, cheapestBox, langLabel, loadEffect, markSeen, money, nameOf, offers, qtyOf, S, setQty, setTitle, shopName, toggleWatch, useS, watchDrop, wKey } from '../store';
+import { best, boxSets, card, cheapestBox, langLabel, loadEffect, markSeen, money, nameOf, offers, qtyOf, S, setQty, setTitle, shopName, toggleWatch, useS, watchDrop, wKey } from '../store';
 import { itemsOf } from '../market';
 import { addCart } from '../cart';
 import { Btn, CardImg, Empty, Hint, open, Pic, Qty, Rar, st, T, Tag } from '../ui';
@@ -108,7 +108,7 @@ export default function Card({ route, navigation }) {
 // 原盒／預組／單包價
 export function Box({ route }) {
   useS();
-  const { set } = route.params, s = S.g?.sealed.sets[set];
+  const { set } = route.params, s = boxSets()[set];
   if (!s) return <View style={{ flex: 1, backgroundColor: C.bg }}><Empty t="暫時未有資料" /></View>;
   const b = cheapestBox(s);
   const part = (title, list) => (list?.length ? (

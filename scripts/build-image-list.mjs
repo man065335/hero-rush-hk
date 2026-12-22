@@ -17,7 +17,8 @@ const list = new Map();
 const add = (u) => { if (u) list.set(imgKey(u), u); };
 for (const dir of ['data/', 'data/one-piece/', 'data/gundam/', 'data/pokemon/']) {
   for (const c of await readJson(dir + 'cards.json')) { add(c.imageUrl); add(c.imageUrlZh); }
-  for (const s of Object.values((await readJson(dir + 'sealed.json'))?.sets || {})) add(s.img);
+  const sealed = await readJson(dir + 'sealed.json');
+  for (const sets of [sealed?.sets, ...Object.values(sealed?.byLang || {})]) for (const s of Object.values(sets || {})) add(s.img);
 }
 // 每份係一段連續嘅檔名，worker 列一次 R2 就知邊張未有
 const sorted = [...list].sort(([a], [b]) => (a < b ? -1 : 1)), size = Math.ceil(sorted.length / 144);

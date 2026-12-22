@@ -1,7 +1,7 @@
 import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { C } from '../config';
-import { cheapestBox, emit, filterCards, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setQty, setTitle, switchGame, useS } from '../store';
+import { boxUnit, cheapestBox, emit, filterCards, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setQty, setTitle, switchGame, useS } from '../store';
 import { addCart } from '../cart';
 import { Btn, CardImg, Check, Empty, Hint, Icon, NO_OUTLINE, Pic, Price, Rar, Select, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
@@ -56,7 +56,7 @@ function Boxes({ nav }) {
             {s.img ? <Pic u={s.img} style={{ width: 50, height: 54, borderRadius: 5, backgroundColor: '#fff' }} contentFit="contain" /> : <Icon n="cube" s={40} c={C.muted} />}
             <View style={{ flex: 1 }}>
               <T s={13} b>{id}</T><Hint s={11} numberOfLines={1}>{setTitle(id)}</Hint>
-              <T s={12} b c={C.price} numberOfLines={1}>{s.box.length ? '一盒' : '一副'} {money(b.price)}{b.inStock ? '' : ' 缺貨'}</T>
+              <T s={12} b c={C.price} numberOfLines={1}>{boxUnit(s)} {money(b.price)}{b.region === 'overseas' ? ' 海外' : b.inStock ? '' : ' 缺貨'}</T>
               {s.packsPerBox ? <Hint s={11} numberOfLines={1}>每包約 {money(b.price / s.packsPerBox)}</Hint> : null}
             </View>
           </Pressable>

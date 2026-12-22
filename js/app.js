@@ -699,19 +699,23 @@ async function copy(text, msg) {
 }
 // ---------- 原盒／單包 ----------
 // 比價頁頂一列盒圖：最平有貨原盒（香港舖優先）同每包平均價；撳落去睇各舖詳細
+// 日文、英文卡表分開嘅遊戲（寶可夢）：盒價都分語言，次序跟卡表（新系列排先）
+const boxSets = () => (GAME.byLang ? S.sealed?.byLang?.[S.lang] : S.sealed?.sets) || {};
 function sealedSets() {
-  const sets = S.sealed?.sets || {};
+  const sets = boxSets();
+  if (GAME.byLang) return [...new Set(S.cards.map((c) => c.set))].filter((id) => sets[id]).map((id) => [id, sets[id]]);
   const rank = (x) => { const i = SET_ORDER.findIndex((p) => x.startsWith(p)); return i < 0 ? 99 : i; };
   return Object.keys(sets).filter((id) => sets[id].box.length || sets[id].deck?.length).sort((x, y) => rank(x) - rank(y) || x.localeCompare(y)).map((id) => [id, sets[id]]);
 }
-// 預組（SD）冇原盒，用「一副」價
+// 預組（SD）冇原盒，用「一副」價；有啲系列官方冇出原盒，用「一包」價
+const boxUnit = (s) => (s.box.length ? '一盒' : s.deck?.length ? '一副' : '一包');
 const cheapestBox = (s) => {
-  const list = s.box.length ? s.box : s.deck || [];
+  const list = s.box.length ? s.box : s.deck?.length ? s.deck : s.pack;
   return list.find((o) => o.inStock && o.region !== 'overseas') || list.find((o) => o.inStock) || list[0];
 };
 function setTitle(id) {
   const c = S.cards.find((x) => x.set === id);
-  return c ? (UI === 'zh' ? c.setNameZh || c.setName : c.setName) : '';
+  return c ? (UI === 'zh' ? c.setNameZh || c.setName : c.setName).replace(/^.*「(.+)」$/, '$1') : ''; // 「拡張パック「…」」淨係要入面個名
 }
 function renderBoxStrip() {
   const list = sealedSets();
@@ -722,12 +726,12 @@ function renderBoxStrip() {
     return `<button class="boxTile" data-set="${esc(id)}" title="${esc(T('撳入去睇各舖原盒／單包價'))}">
       ${s.img ? `<img src="${esc(HR_IMG(s.img))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="bsNoImg">📦</span>'}
       <span class="bsTxt"><b>${esc(id)}</b> <span data-noi18n>${esc(setTitle(id))}</span>
-      <span class="bsBox">${s.box.length ? T('一盒') : T('一副')} ${money(b.price)}${b.inStock ? '' : ` <small>${T('缺貨')}</small>`}</span>${per}</span>
+      <span class="bsBox">${T(boxUnit(s))} ${money(b.price)}${b.region === 'overseas' ? ` <small>${T('海外')}</small>` : b.inStock ? '' : ` <small>${T('缺貨')}</small>`}</span>${per}</span>
     </button>`;
   }).join('');
 }
 function openBox(id) {
-  const s = S.sealed.sets[id];
+  const s = boxSets()[id];
   const row = (o) => `<tr${o.inStock ? '' : ' class="oos"'}>
     <td>${o.region === 'overseas' ? `<span class="tag os">${esc(T(S.shops[o.shop]?.country || '海外'))}</span> ` : ''}<a href="${esc((S.sealed.shops?.[o.shop] || S.shops[o.shop])?.url || '#')}" target="_blank" rel="noopener">${esc(T(S.sealed.shops?.[o.shop]?.name || shopName(o.shop)))}</a>
       ${o.lang ? `<span class="tag">${LANG_LABEL[o.lang] || T('英文版')}</span>` : ''}</td>

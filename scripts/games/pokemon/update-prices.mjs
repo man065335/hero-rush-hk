@@ -7,6 +7,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { fetchFx } from '../../overseas.mjs';
 import { marketPrices } from '../../market-prices.mjs';
 import { shops as hkShops } from './shops.mjs';
+import { buildSealed } from './sealed.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const DIR = 'data/pokemon/';
@@ -141,6 +142,12 @@ await writeFile(new URL(DIR + 'prices.json', root), JSON.stringify({
   shops: SHOPS.map(({ heavy, fetchListings, ...s }) => ({ region: 'hk', country: '香港', currency: 'HKD', ...s })),
   prices,
 }));
+// ---------- 每個系列嘅原盒／單包價（失敗唔影響單卡價） ----------
+try {
+  const { data, report: rep } = await buildSealed(fx, await readJson(DIR + 'sealed.json', null), skipHeavy);
+  await writeFile(new URL(DIR + 'sealed.json', root), JSON.stringify(data));
+  report.push(...rep);
+} catch (e) { report.push(`sealed: FAILED (${e.message})`); }
 console.log(report.join('\n'));
 console.log(`cards with prices: ${Object.keys(prices).length}, unmatched listings: ${unmatched.length}`);
 if (process.env.UNMATCHED) await writeFile(process.env.UNMATCHED, unmatched.join('\n'));

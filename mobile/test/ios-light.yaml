@@ -188,6 +188,32 @@ appId: hk.cardprice.native.test
     timeout: 4000
 - takeScreenshot: "24-games"
 - tapOn:
+    text: "Pokémon TCG"
+- tapOn:
+    text: "比價, tab.*"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "24b-pokemon-ja"
+- tapOn:
+    text: "M.* 盒價"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "24c-pokemon-box"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "英文.*"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "24d-pokemon-en"
+- tapOn:
+    text: "轉遊戲.*"
+- tapOn:
     text: "GUNDAM CARD GAME"
 - tapOn:
     text: "比價, tab.*"

@@ -60,7 +60,12 @@ tap('^信箱'); find('登入之後先可以睇訊息'); shot('messages-logged-ou
 tap('^設定'); shot('settings')
 for t in ['米色', '深綠', '深藍', '純黑']: tap(f'^背景色 {t}$'); shot('theme')
 back(); tab('比價'); time.sleep(2); shot('black-market'); tab('我的'); tap('^設定'); tap('^背景色 跟手機設定$'); time.sleep(2); shot('theme-auto'); back()
-tap('^轉遊戲'); shot('games'); tap('^GUNDAM CARD GAME$', last=True); tab('比價'); find('張卡（', 60); time.sleep(5); shot('gundam')
+tap('^轉遊戲'); shot('games')
+# 寶可夢：日文、英文卡表同盒價各自分開
+tap('^Pokémon TCG$', last=True); tab('比價'); find('張卡（', 60); time.sleep(6); shot('pokemon-ja')
+tap(r'^M\S+ 盒價$'); time.sleep(3); shot('pokemon-box'); back(); tap(r'^M\S+-\d+ '); time.sleep(4); shot('pokemon-card'); back()
+tap('^英文'); time.sleep(6); shot('pokemon-en')
+tap('^轉遊戲'); tap('^GUNDAM CARD GAME$', last=True); tab('比價'); find('張卡（', 60); time.sleep(5); shot('gundam')
 tab('交易'); tap('^購物車 [1-9]'); time.sleep(2); find('Hero Rush'); shot('cart-from-gundam'); tab('比價')
 tap(r'^GD\d+-\d+ '); time.sleep(4); shot('gundam-card'); back()
 # 開住 App 即場轉暗黑模式，要即刻變色（之前全部係明亮模式）

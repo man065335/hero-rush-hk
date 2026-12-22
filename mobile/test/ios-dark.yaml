@@ -5,6 +5,7 @@ appId: hk.cardprice.native.test
 - takeScreenshot: "26-dark-market"
 - tapOn:
     text: "主頁, tab.*"
+    retryTapIfNoChange: true
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "27-dark-home"
