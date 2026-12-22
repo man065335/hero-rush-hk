@@ -10,7 +10,7 @@ import { buildSealed } from './sealed.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const DIR = 'data/gundam/';
-const LANGS = ['ja', 'tc', 'en'];
+const LANGS = ['ja', 'en']; // 官方冇出繁體中文版，香港賣嘅係日文版同英文版
 const readJson = async (p, fb) => { try { return JSON.parse(await readFile(new URL(p, root), 'utf8')); } catch { return fb; } };
 const cards = await readJson(DIR + 'cards.json', []);
 const old = await readJson(DIR + 'prices.json', { prices: {} });

@@ -38,7 +38,7 @@ async function load() {
 const SET_ORDER = GAME.setOrder;
 const RAR_ORDER = GAME.rarOrder;
 const img = (c) => HR_IMG(S.lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl);
-// 英文版顯示英文名，其他版本（簡中／繁中／日文）顯示中文名
+// 英文版顯示英文名，其他版本（簡中／日文）顯示中文名
 const name = (c) => (S.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id;
 const shopName = (id) => T(S.shops[id]?.name || id);
 // 顯示貨幣：所有價錢內部都係港幣，顯示時先換算。輸入（你的單價、放帖價錢）仍然係港幣。
@@ -774,7 +774,7 @@ function bind() {
     deck().prices = {}; saveDecks(); renderDeckAll();
   });
   // 版本掣、標題、版權字眼按遊戲設定
-  $('.edition').innerHTML = Object.keys(GAME.langs).map((k) => `<button data-lang="${k}" data-short="${{ ja: 'JP', tc: 'TC', zh: 'SC', en: 'EN' }[k]}">${esc(LANG_LABEL[k]).replace(/版$/, '<span class="edX">版</span>')}</button>`).join('');
+  $('.edition').innerHTML = Object.keys(GAME.langs).map((k) => `<button data-lang="${k}" data-short="${{ ja: 'JP', zh: 'SC', en: 'EN' }[k]}">${esc(LANG_LABEL[k]).replace(/版$/, '<span class="edX">版</span>')}</button>`).join('');
   $('#gameLogo').src = `/img/games/${GAME_ID}-bar.webp`; $('#gameLogo').alt = GAME.title;
   document.documentElement.dataset.game = GAME_ID;
   // 撳 logo 切換遊戲

@@ -469,7 +469,7 @@ const EN = {
   '），未計運費。資料每日自動更新。卡圖及卡名版權屬': '), shipping not included. Data updates automatically every day. Card images and names ©',
   '。本網站與任何卡店無關，價格只供參考。': '. This site is not affiliated with any shop; prices are for reference only.',
   '{g} 單卡格價網 & 組牌工具': '{g} Card Price Checker & Deck Builder',
-  '日文版': 'Japanese', '繁中版': 'T. Chinese',
+  '日文版': 'Japanese',
   '海外價已換算，未計運費。「每包約」= 盒價 ÷ 每盒包數。': 'Overseas prices are converted and exclude shipping. "Per pack" = box price ÷ packs per box.',
   '每包約 {p}': '≈ {p} / pack',
   '一盒': 'Box',

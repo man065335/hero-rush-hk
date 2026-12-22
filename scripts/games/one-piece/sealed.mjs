@@ -1,7 +1,7 @@
 // One Piece 每一彈嘅原盒（box）、單包（pack）同預組（deck）價錢 → data/one-piece/sealed.json
 // 由 update-prices.mjs 呼叫；單獨試：node scripts/games/one-piece/sealed.mjs（只印結果，唔寫檔）
 // 規則：
-//   1. 香港舖標題多數冇寫日文定繁中：冇寫就唔標語言，日文同繁中兩邊都顯示；有寫就只放喺嗰個語言。
+//   1. 官方冇出繁體中文版，香港賣嘅係日文版同英文版：標題冇寫英文就當日文版（同單卡做法一樣）。
 //   2. 英文版價錢差好遠，所以只放寫明英文嘅，另加 TCGCSV（TCGplayer 每日公開價）做海外參考。
 //   3. 唔收原箱、訂單、保單、卡套、鐵盒、禮盒、套裝、雜誌、Full set 同單卡。
 // sets = 日文版嗰份，俾 0.8.1 或之前嘅 App 用（佢哋唔識讀 byLang）。
@@ -10,8 +10,8 @@ import { pathToFileURL } from 'node:url';
 import { tcgcsv, shopage, shoplineCategory, shopifyCollection, overtimeSealed } from '../../shops.mjs';
 
 const root = new URL('../../../', import.meta.url);
-const LANGS = ['ja', 'tc', 'en'];
-const SKIP_RE = /箱|訂單|予訂|预订|預訂|預售|保單|pre-?order|卡套|sleeve|卡盒|鐵盒|迷你罐|\btin\b|禮盒|套裝|collection\s*(set|vol)|雜誌|magazine|full\s*set|卡墊|playmat|don!!|promo\s*pack|應募|空炮|吉盒|PSA|鑑定|single/i;
+const LANGS = ['ja', 'en'];
+const SKIP_RE = /中文版|簡中|简中|簡體|箱|訂單|予訂|预订|預訂|預售|保單|pre-?order|卡套|sleeve|卡盒|鐵盒|迷你罐|\btin\b|禮盒|套裝|collection\s*(set|vol)|雜誌|magazine|full\s*set|卡墊|playmat|don!!|promo\s*pack|應募|空炮|吉盒|PSA|鑑定|single/i;
 const CODE_RE = /(?<![A-Z0-9])(OP|EB|PRB|ST)\s*-?\s*(\d{2})(?!\d)(?!\s*-\s*\d{3})/i;
 const norm = (s) => String(s).replace(/[^\p{L}\p{N}]/gu, '').toUpperCase();
 
@@ -27,12 +27,7 @@ function setOf(title, decks) {
   const name = title.match(/起始牌組.*$/)?.[0];
   return (name && decks.get(norm(name))) || null;
 }
-function langOf(t) {
-  if (/日文|日版|日本版/.test(t)) return 'ja';
-  if (/繁中|中文版|繁體/.test(t)) return 'tc';
-  if (/英文|英版|\bEN\b|english/i.test(t)) return 'en';
-  return null;
-}
+const langOf = (t) => (/英文|英版|\bEN\b|english/i.test(t) && !/日文|日版/.test(t) ? 'en' : 'ja');
 // 盒同包價錢差成 20 倍，睇價錢最準；中間嗰段分唔到就唔要
 const typeOf = (set, lang, price) => (set.startsWith('ST') ? (price <= 1500 ? 'deck' : null)
   : lang === 'en' ? (price >= 600 ? 'box' : price <= 300 ? 'pack' : null) : price >= 200 ? 'box' : price <= 100 ? 'pack' : null);
@@ -80,7 +75,7 @@ export async function buildSealed(fx, old = null, skipHeavy = false) {
   const cards = JSON.parse(await readFile(new URL('data/one-piece/cards.json', root), 'utf8'));
   const sets = new Set(cards.map((c) => c.set));
   const decks = new Map(cards.filter((c) => c.set.startsWith('ST')).map((c) => [norm(c.setNameZh), c.set]));
-  let byLang = { ja: {}, tc: {}, en: {} };
+  let byLang = { ja: {}, en: {} };
   const report = [];
   const put = (lang, set, type, o) => { const s = (byLang[lang][set] ||= { box: [], pack: [], img: null }); (s[type] ||= []).push(o); };
   const keepOld = (shop, why) => {
@@ -97,7 +92,7 @@ export async function buildSealed(fx, old = null, skipHeavy = false) {
     const stamp = await tcgcsv('last-updated.txt');
     if (stamp === usAt) keepOld('tcgplayer', 'no update since last run');
     else { report.push(`sealed tcgplayer: ${await usPrices(sets, put, fx.USD)} prices`); usAt = stamp; }
-  } catch (e) { byLang = { ja: {}, tc: {}, en: {} }; keepOld('tcgplayer', `FAILED (${e.message})`); }
+  } catch (e) { byLang = { ja: {}, en: {} }; keepOld('tcgplayer', `FAILED (${e.message})`); }
 
   for (const shop of HK) {
     try {
@@ -108,7 +103,7 @@ export async function buildSealed(fx, old = null, skipHeavy = false) {
         if (SKIP_RE.test(title) || !(price > 0 && price < 99999) || price === 9999) continue;
         const set = setOf(title, decks), lang = langOf(title), type = set && sets.has(set) && typeOf(set, lang, price);
         if (!type) continue;
-        for (const l of lang ? [lang] : ['ja', 'tc']) put(l, set, type, { title, shop: shop.id, price, inStock: !!inStock, ...(lang ? { lang } : {}), img: imageUrl || null });
+        put(lang, set, type, { title, shop: shop.id, price, inStock: !!inStock, lang, img: imageUrl || null });
         n++;
       }
       report.push(`sealed ${shop.id}: ${rows.length} products, ${n} kept`);
@@ -116,8 +111,8 @@ export async function buildSealed(fx, old = null, skipHeavy = false) {
   }
   const clean = ({ img, ...o }) => o;
   for (const lang of LANGS) for (const [id, s] of Object.entries(byLang[lang])) {
-    // 官方規格：補充包同特殊補充包每盒 24 包；高級補充包（PRB）日文 10 包、英文 20 包，繁中未核實就唔計
-    s.packsPerBox = !s.box.length || id.startsWith('ST') ? null : id.startsWith('PRB') ? { ja: 10, en: 20 }[lang] ?? null : 24;
+    // 官方規格：補充包同特殊補充包每盒 24 包；高級補充包（PRB）日文 10 包、英文 20 包
+    s.packsPerBox = !s.box.length || id.startsWith('ST') ? null : id.startsWith('PRB') ? { ja: 10, en: 20 }[lang] : 24;
     s.img = [...s.box, ...(s.deck || []), ...s.pack].find((o) => o.img)?.img || null;
     for (const t of ['box', 'pack', 'deck']) if (s[t]) s[t] = s[t].map(clean).sort((a, b) => (b.inStock - a.inStock) || a.price - b.price);
   }

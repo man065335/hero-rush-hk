@@ -9,7 +9,7 @@ const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/
 
 // 標題冇講明就當日文版（香港卡舖散卡大部分係日版）
 export function guessLang(title) {
-  if (/繁中|中文版|繁體|\bTC\b|\(CN\)|簡中|简中/i.test(title)) return /簡中|简中/.test(title) ? null : 'tc';
+  if (/中文版|\(CN\)|簡中|简中|簡體/i.test(title)) return null; // 內地簡體中文版，唔收
   if (/英文|\bEN\b|english/i.test(title)) return 'en';
   return 'ja';
 }

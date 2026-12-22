@@ -6,8 +6,8 @@ const root = new URL('..', import.meta.url);
 const readJson = async (p) => JSON.parse(await readFile(new URL(p, root), 'utf8'));
 const GAMES = [
   { id: 'hero-rush', dir: 'data/', langs: ['en', 'zh'], img: (c, lang) => (lang === 'zh' && c.imageUrlZh) || c.imageUrl },
-  { id: 'one-piece', dir: 'data/one-piece/', langs: ['ja', 'tc', 'en'], img: (c) => c.imageUrl },
-  { id: 'gundam', dir: 'data/gundam/', langs: ['ja', 'tc', 'en'], img: (c) => c.imageUrl },
+  { id: 'one-piece', dir: 'data/one-piece/', langs: ['ja', 'en'], img: (c) => c.imageUrl },
+  { id: 'gundam', dir: 'data/gundam/', langs: ['ja', 'en'], img: (c) => c.imageUrl },
   { id: 'pokemon', dir: 'data/pokemon/', langs: ['ja', 'en'], img: (c) => c.imageUrl },
 ];
 const N = 12;

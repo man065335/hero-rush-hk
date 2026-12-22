@@ -6,13 +6,11 @@ import { get, sleep, shopifyCollection, shopage, beehive, setsOf } from '../../s
 const CARD_NO = /\b(GD|ST|EB|PR|EXB?R?P?)\d{2}-\d{3}\b|\bEX[A-Z]{1,3}-\d{3}\b/i;
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 
-// 標題冇講明就用 fallback（大部分舖係日文版；Players Club 用中文卡名，係繁中版）
-export function guessLang(title, fallback = 'ja') {
-  if (/繁中|中文版|繁體|\bTC\b|簡中|简中/i.test(title)) return /簡中|简中/.test(title) ? null : 'tc';
+// 標題冇講明就當日文版。Players Club 用中文寫卡名，但官方冇出繁體中文版，佢賣嘅一樣係日文版
+export function guessLang(title) {
+  if (/中文版|簡中|简中|簡體/i.test(title)) return null; // 內地簡體中文版，唔收
   if (/英文|\bEN\b|english/i.test(title)) return 'en';
-  // 有日文假名（唔計「・」）= 日文版
-  if (/日文|日版|[ぁ-ゖァ-ヺ]/.test(title)) return 'ja';
-  return fallback;
+  return 'ja';
 }
 
 // ---------- OverTime TCG（Storeberry，伺服器出 HTML，每頁 24 件） ----------
@@ -83,7 +81,7 @@ export const shops = [
           out.push({
             title, price: Number(v.price), inStock: !!v.available,
             url: `https://${host}/products/${p.handle}`, imageUrl: p.images?.[0]?.src || null,
-            lang: guessLang(title, 'tc'),
+            lang: guessLang(title),
           });
         }
       }

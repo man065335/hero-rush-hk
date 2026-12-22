@@ -14,7 +14,7 @@ const SET_NAMES = [
   [/freedom ascension/i, 'GD05'], [/stardust trails/i, 'GD06'], [/eternal nexus|SD高達G世代永恆/i, 'EB01'],
 ];
 const SET_RE = /\b(GD|EB|ST)\s*-?\s*(\d{2})\b(?!\s*-\s*\d{3})/i;
-const SKIP_RE = /訂單|预订|預訂|pre-?order|保單|空炮|吉盒|full\s*set|卡套|sleeve|playmat|卡墊|カードケース|ケースセット|收納盒|客製牌組盒|custom deck|\bcase\b|能源卡|EXリソース|EXベース|ASSEMBLE|原箱|イベント|各一|参加|記念/i;
+const SKIP_RE = /中文版|簡中|简中|簡體|訂單|预订|預訂|pre-?order|保單|空炮|吉盒|full\s*set|卡套|sleeve|playmat|卡墊|カードケース|ケースセット|收納盒|客製牌組盒|custom deck|\bcase\b|能源卡|EXリソース|EXベース|ASSEMBLE|原箱|イベント|各一|参加|記念/i;
 const PACK_RE = /\bpack\b(?!.*\bbox\b)|單包|单包|(?<!擴充|补充|補充)\b1\s*包/i;
 const BOX_RE = /\bbox\b|原盒|盒裝|一盒|\(\s*\d+\s*包\s*\)/i;
 
@@ -30,9 +30,8 @@ function typeOf(title, set) {
   if (PACK_RE.test(title)) return 'pack';
   return 'box';
 }
-// 標題冇講就唔標語言（香港舖原盒有日版、繁中版、英文版，估錯會誤導）
+// 標題冇講就唔標語言（香港舖原盒有日版同英文版，估錯會誤導）
 function langOf(title) {
-  if (/繁中|中文版|繁體/.test(title)) return 'tc';
   if (/日文|日版|日本版/.test(title)) return 'ja';
   if (/英文|英版|\bEN\b|english/i.test(title)) return 'en';
   return null;
