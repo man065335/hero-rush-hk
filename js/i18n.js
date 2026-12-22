@@ -532,6 +532,14 @@ const EN = {
   '其他玩家最低 {p}': 'lowest player price {p}',
   '{c}減 {n}%': '{c} −{n}%',
 
+  // ---- 交易區改善 ----
+  '最新放帖': 'Newest', '價錢低至高': 'Price: low to high', '價錢高至低': 'Price: high to low', '最抵：平過卡舖最多': 'Best deals vs shops',
+  '地區': 'Area', '全部地區': 'All areas', '全部卡況': 'Any condition',
+  '平過卡舖 {n}%': '{n}% below shops', '仲有 {n} 日過期': 'Expires in {n} days', '續期 30 日': 'Renew for 30 days',
+  '出價': 'Make an offer', '你好，{x} 我出 HK${p}，得唔得？': 'Hi, would you take HK${p} for {x}?', '你想出幾錢？（HK$）': 'Your offer (HK$)', '請填 1 至 100000': 'Enter 1 to 100000',
+  '有 {n} 個帖徵求你卡冊入面嘅卡': '{n} post(s) want cards you own', '你收藏嘅卡有 {n} 個放售帖': '{n} post(s) selling cards you saved',
+  '搵唔到符合條件嘅帖子': 'No posts match', '修改帖子': 'Edit post', '儲存之後，有效期會重新計 30 日。': 'Saving restarts the 30-day period.',
+
   // ---- 會員編號、水印 ----
   '會員編號': 'Member no.',
   '攞唔到你嘅會員編號，請檢查網絡再試': 'Could not get your member number. Check your connection and try again',

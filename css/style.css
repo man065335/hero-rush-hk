@@ -560,3 +560,12 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .reasons { display: grid; gap: 8px; }
 .reasons button { min-height: 44px; text-align: left; padding: 0 14px; }
 #delForm { margin-top: 10px; }
+
+/* ---------- 交易區：最抵標籤、配對、排序 ---------- */
+.deal-tag { display: inline-block; padding: 1px 7px; border-radius: 9px; background: var(--ok); color: var(--onOk); font-size: 12px; font-weight: 700; white-space: nowrap; vertical-align: middle; }
+.mkMore select { flex: 1 1 140px; min-width: 0; }
+.mkMatch { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.mkMatch:empty { display: none; }
+.mkMatch button { min-height: 38px; border-color: var(--ok); color: var(--ok); font-weight: 700; }
+.mkMatch button[aria-pressed=true] { background: var(--ok); color: var(--onOk); }
+[hidden].editOne { display: none; }

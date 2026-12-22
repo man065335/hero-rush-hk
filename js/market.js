@@ -151,7 +151,7 @@ const Market = !GAME.trade ? undefined : (() => {
   const fromRow = (r) => ({
     id: r.id, createdAt: r.created_at, type: r.type, card: r.card_id, lang: r.lang, price: r.price == null ? null : Number(r.price),
     qty: r.qty, condition: r.condition, area: r.area, contactType: r.contact_type, contact: r.contact, nickname: r.nickname, note: r.note,
-    items: r.items || null, photos: r.photos || null, mine: !!r.mine, seller: r.seller || null, no: r.member_no || null,
+    items: r.items || null, photos: r.photos || null, mine: !!r.mine, expiresAt: r.expires_at || null, seller: r.seller || null, no: r.member_no || null,
   });
 
   const db = {
@@ -247,16 +247,28 @@ const Market = !GAME.trade ? undefined : (() => {
     }));
   }
 
+  // 平過卡舖幾多（%）；冇卡舖價、寶可夢海外參考價或者平少過 5% 就唔顯示
+  function dealOf(l, it) {
+    const q = l.type === 'sell' && it.p && Own.quote(GAME_ID, it.c, l.lang);
+    return q && !q.os && it.p <= q.p * 0.95 ? Math.round((1 - it.p / q.p) * 100) : 0;
+  }
+  const dealTag = (l, it) => { const d = dealOf(l, it); return d ? ` <span class="deal-tag">${T('平過卡舖 {n}%', { n: d })}</span>` : ''; };
+  // 自己嘅帖：幾時過期；最後 7 日可以續期
+  function expiryHTML(l) {
+    if (!isMine(l.id) || !l.expiresAt) return '';
+    const d = Math.max(0, Math.ceil((new Date(l.expiresAt) - Date.now()) / 864e5));
+    return `<div class="hint">${T('仲有 {n} 日過期', { n: d })}${d <= 7 ? ` <button type="button" data-mk-renew="${esc(l.id)}">${T('續期 30 日')}</button>` : ''}</div>`;
+  }
   // 聯絡賣家：站內私訊，加埋賣家自己填嘅 WhatsApp 等。card = 喺邊張卡嘅詳情撳
   const contactHTML = (l, card = '') => {
     const link = contactLink(l.contactType, l.contact), dm = l.seller && !isMine(l.id);
-    return (dm ? `<button type="button" class="btn primary" data-dm="${esc(l.id)}" data-dm-card="${esc(card)}">${T(l.type === 'sell' ? '私訊賣家' : '私訊買家')}</button>` : '')
+    return (dm ? `<button type="button" class="btn primary" data-dm="${esc(l.id)}" data-dm-card="${esc(card)}">${T(l.type === 'sell' ? '私訊賣家' : '私訊買家')}</button>${l.type === 'sell' ? `<button type="button" data-offer="${esc(l.id)}" data-dm-card="${esc(card)}">${T('出價')}</button>` : ''}` : '')
       + (link ? `<a class="btn${dm ? '' : ' primary'}" href="${esc(link)}" target="_blank" rel="noopener nofollow">${T('聯絡 {c}', { c: CONTACT[l.contactType] })}</a>` : l.contactType === 'dm' ? '' : l.contact ? `<span class="hint">${CONTACT[l.contactType]}：${esc(l.contact)}</span>` : revealBtn(l));
   };
-  function dmDraft(l, card) {
+  function dmDraft(l, card, offer) {
     const its = itemsOf(l), it = its.find((x) => x.c === card) || (its.length === 1 ? its[0] : null), c = it && S.byId.get(it.c);
     const x = c ? `${c.number} ${c.rarity || ''} ${name(c)}（${LANG_LABEL[l.lang]}${it.p ? '，' + money(it.p) : ''}）` : T('你個多卡帖（{k} 款）', { k: its.length });
-    return T(l.type === 'sell' ? '你好，想問下 {x} 仲有冇？' : '你好，見到你徵求 {x}，我有。', { x });
+    return offer ? T('你好，{x} 我出 HK${p}，得唔得？', { x, p: offer }) : T(l.type === 'sell' ? '你好，想問下 {x} 仲有冇？' : '你好，見到你徵求 {x}，我有。', { x });
   }
 
   // ---------- render ----------
@@ -268,7 +280,7 @@ const Market = !GAME.trade ? undefined : (() => {
     const total = its.reduce((a, it) => a + (it.p || 0) * it.q, 0);
     const thumbs = its.slice(0, 8).map((it) => `<img src="${esc(img(S.byId.get(it.c)))}" alt="" loading="lazy" data-open="${esc(it.c)}">`).join('')
       + (its.length > 8 ? `<span class="more">+${its.length - 8}</span>` : '');
-    const rows = its.map((it) => { const c = S.byId.get(it.c); return `<li data-open="${esc(c.id)}"><span>${it.q}× ${esc(c.number)} ${rarTag(c.rarity)} ${esc(name(c))}</span><b>${it.p ? money(it.p) : (l.type === 'want' ? T('可議') : '—')}</b>${pickBtn(l, [it.c])}</li>`; }).join('');
+    const rows = its.map((it) => { const c = S.byId.get(it.c); return `<li data-open="${esc(c.id)}"><span>${it.q}× ${esc(c.number)} ${rarTag(c.rarity)} ${esc(name(c))}</span><b>${it.p ? money(it.p) : (l.type === 'want' ? T('可議') : '—')}</b>${dealTag(l, it)}${pickBtn(l, [it.c])}</li>`; }).join('');
     return `<div class="mkItem multi ${l.type}" data-lid="${esc(l.id)}">
       <div class="mkBody">
         <div class="mkTop"><span class="mkType">${T(l.type === 'sell' ? '出售' : '徵求')}</span><span class="tag">${T('多卡')}</span><span class="tag">${LANG_LABEL[l.lang]}</span></div>
@@ -278,11 +290,11 @@ const Market = !GAME.trade ? undefined : (() => {
         ${photosHTML(l)}
         <details class="mkDetails"><summary>${T('睇晒卡牌清單')}</summary><ul>${rows}</ul></details>
         <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), l.no && 'M' + l.no, ago(l.createdAt)].filter(Boolean).join(' · ')} ${Deals.repHTML(l)}</div>
-        ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}
+        ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}${expiryHTML(l)}
         <div class="mkActions">
           ${contactHTML(l)}
           ${pickBtn(l, its.map((it) => it.c))}
-          ${own ? `<button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>` : `<button class="ghost" data-mk-report="${esc(l.id)}">${T('檢舉')}</button>`}
+          ${own ? `<button data-mk-edit="${esc(l.id)}">${T('修改')}</button><button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>` : `<button class="ghost" data-mk-report="${esc(l.id)}">${T('檢舉')}</button>`}
         </div>
       </div></div>`;
   }
@@ -298,20 +310,41 @@ const Market = !GAME.trade ? undefined : (() => {
         <div class="mkTop"><span class="mkType">${T(l.type === 'sell' ? '出售' : '徵求')}</span>
           <span class="num">${esc(c.number)}</span>${rarTag(c.rarity)}<span class="tag">${LANG_LABEL[l.lang]}</span></div>
         <div class="mkName" data-open="${esc(c.id)}">${esc(name(c))}</div>
-        <div class="mkPrice">${l.price ? money(l.price) : (l.type === 'want' ? T('價錢可議') : '—')} <small>${T('× {n} 張', { n: l.qty })}</small></div>
+        <div class="mkPrice">${l.price ? money(l.price) : (l.type === 'want' ? T('價錢可議') : '—')} <small>${T('× {n} 張', { n: l.qty })}</small>${dealTag(l, { c: l.card, p: l.price })}</div>
         ${photosHTML(l)}
         <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), l.no && 'M' + l.no, ago(l.createdAt)].filter(Boolean).join(' · ')} ${Deals.repHTML(l)}</div>
-        ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}
+        ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}${expiryHTML(l)}
         <div class="mkActions">
           ${contactHTML(l)}
           ${pickBtn(l, [c.id])}
-          ${own ? `<button data-mk-edit="${esc(l.id)}">${T('改價')}</button><button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>`
+          ${own ? `<button data-mk-edit="${esc(l.id)}">${T('修改')}</button><button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>`
                 : `<button class="ghost" data-mk-report="${esc(l.id)}" title="${T('檢舉')}">${T('檢舉')}</button>`}
         </div>
       </div></div>`;
   }
 
+  // 配對：有人徵求我卡冊有嘅卡；有人放售我收藏咗嘅卡
+  let match = '';
+  const MATCH = {
+    want: { t: '有 {n} 個帖徵求你卡冊入面嘅卡', hit: (l) => l.type === 'want' && !isMine(l.id) && itemsOf(l).some((it) => Owned.load().some((r) => r.g === GAME_ID && r.c === it.c && r.l === l.lang)) },
+    fav: { t: '你收藏嘅卡有 {n} 個放售帖', hit: (l) => l.type === 'sell' && !isMine(l.id) && itemsOf(l).some((it) => S.watch[`${it.c}|${l.lang}`]) },
+  };
+  function renderMatch() {
+    const n = Object.fromEntries(Object.entries(MATCH).map(([k, m]) => [k, all.filter(m.hit).length]));
+    if (match && !n[match]) match = '';
+    $('#mkMatch').innerHTML = Object.entries(MATCH).filter(([k]) => n[k]).map(([k, m]) => `<button type="button" data-match="${k}" aria-pressed="${match === k}">${T(m.t, { n: n[k] })}</button>`).join('');
+    const areas = [...new Set(all.map((l) => l.area).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-HK')), sel = $('#mkArea'), was = areas.includes(sel.value) ? sel.value : '';
+    sel.innerHTML = `<option value="">${T('全部地區')}</option>` + areas.map((a) => `<option>${esc(a)}</option>`).join(''); sel.value = was;
+  }
+  const lowOf = (l) => Math.min(...itemsOf(l).map((it) => it.p || Infinity));
+  const SORTS = { new: null, low: (a, b) => lowOf(a) - lowOf(b), high: (a, b) => (lowOf(b) === Infinity ? -1 : lowOf(b)) - (lowOf(a) === Infinity ? -1 : lowOf(a)), deal: (a, b) => bestDeal(b) - bestDeal(a) };
+  const bestDeal = (l) => Math.max(0, ...itemsOf(l).map((it) => dealOf(l, it)));
   function filteredList() {
+    const area = $('#mkArea').value, cond = $('#mkCond').value, sort = SORTS[$('#mkSort').value];
+    const list = filterBase().filter((l) => (!area || l.area === area) && (!cond || l.condition === cond) && (!match || MATCH[match].hit(l)));
+    return sort ? list.sort(sort) : list;
+  }
+  function filterBase() {
     const q = $('#mkQ').value.trim().toLowerCase();
     const deckOnly = $('#mkDeck').checked;
     const lang = $('#mkLang').value;
@@ -329,8 +362,9 @@ const Market = !GAME.trade ? undefined : (() => {
     });
   }
   function render() {
+    renderMatch();
     const list = filteredList();
-    $('#mkList').innerHTML = list.map(itemHTML).join('') || `<p class="empty">${T('暫時未有帖子。做第一個放帖嘅人啦！')}</p>`;
+    $('#mkList').innerHTML = list.map(itemHTML).join('') || `<p class="empty">${T(all.length ? '搵唔到符合條件嘅帖子' : '暫時未有帖子。做第一個放帖嘅人啦！')}</p>`;
     $('#mkCount').textContent = T('{n} 個帖子', { n: list.length });
     const mineList = all.filter((l) => isMine(l.id));
     $('#mkMine').innerHTML = mineList.map(itemHTML).join('') || `<p class="empty">${T('你未有帖子。撳「放帖」，或者用「購物車」一次過放多張。')}</p>`;
@@ -351,7 +385,7 @@ const Market = !GAME.trade ? undefined : (() => {
     const own = isMine(l.id);
     const meta = [l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), l.no && 'M' + l.no, ago(l.createdAt)].filter(Boolean).join(' · ');
     return `<div class="pmRow ${l.type}">
-      <div class="pmPrice">${it.p ? money(it.p) : T(l.type === 'want' ? '可議' : '—')}<small>${T('× {n} 張', { n: it.q })}</small></div>
+      <div class="pmPrice">${it.p ? money(it.p) : T(l.type === 'want' ? '可議' : '—')}<small>${T('× {n} 張', { n: it.q })}</small>${dealTag(l, it)}</div>
       <div class="pmInfo">
         <div><span class="mkType">${T(l.type === 'sell' ? '出售' : '徵求')}</span> <span class="tag">${LANG_LABEL[l.lang]}</span>${isMulti(l) ? ` <span class="tag">${T('多卡帖（共 {k} 款）', { k: itemsOf(l).length })}</span>` : ''}</div>
         <div class="hint">${meta} ${Deals.repHTML(l)}</div>
@@ -361,7 +395,7 @@ const Market = !GAME.trade ? undefined : (() => {
       <div class="pmAct">
         ${pickBtn(l, [id])}
         ${contactHTML(l, id)}
-        ${own ? `${isMulti(l) ? '' : `<button data-mk-edit="${esc(l.id)}">${T('改價')}</button>`}<button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>` : `<button class="ghost" data-mk-report="${esc(l.id)}">${T('檢舉')}</button>`}
+        ${own ? `<button data-mk-edit="${esc(l.id)}">${T('修改')}</button><button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>` : `<button class="ghost" data-mk-report="${esc(l.id)}">${T('檢舉')}</button>`}
       </div></div>`;
   }
   function renderCard(id) {
@@ -785,7 +819,26 @@ const Market = !GAME.trade ? undefined : (() => {
       document.querySelectorAll('[data-mk-type]').forEach((x) => x.classList.toggle('active', x === b));
       render();
     }));
-    ['#mkQ', '#mkDeck', '#mkLang'].forEach((s) => $(s).addEventListener('input', render));
+    ['#mkQ', '#mkDeck', '#mkLang', '#mkSort', '#mkArea', '#mkCond'].forEach((s) => $(s).addEventListener('input', render));
+    $('#mkMatch').addEventListener('click', (e) => { const b = e.target.closest('[data-match]'); if (b) { match = match === b.dataset.match ? '' : b.dataset.match; render(); } });
+    // 出價：寫好訊息，用戶睇過先撳傳送
+    document.body.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-offer]'), l = b && all.find((x) => x.id === b.dataset.offer); if (!l) return;
+      if (!Auth.user()) return Auth.open(T('私訊要先登入。'));
+      const p = prompt(T('你想出幾錢？（HK$）'), ''); if (p === null) return;
+      if (!(Number(p) >= 1 && Number(p) <= 100000)) return toast(T('請填 1 至 100000'));
+      Chat.start(l.id, dmDraft(l, b.dataset.dmCard, Number(p)));
+    });
+    $('#edCancel').addEventListener('click', () => $('#editDlg').close());
+    $('#editForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const l = all.find((x) => x.id === $('#editDlg').dataset.id), one = !isMulti(l), p = $('#edPrice').value, b = $('#edGo');
+      b.disabled = true;
+      try {
+        await db.update(l.id, { price: one ? (p === '' ? null : Number(p)) : null, qty: one ? Math.min(99, Math.max(1, Math.round(Number($('#edQty').value)) || 1)) : l.qty, note: $('#edNote').value.trim() || null });
+        $('#editDlg').close(); toast(T('已更新，有效期重新計 30 日')); await afterChange();
+      } catch (err) { toast(T('操作失敗：') + err.message); } finally { b.disabled = false; }
+    });
     document.querySelectorAll('.mkNew').forEach((b) => b.addEventListener('click', () => openPost(null)));
     $('#mkRefresh').addEventListener('click', refresh);
     $('#pfType').addEventListener('change', typeChanged);
@@ -864,14 +917,19 @@ const Market = !GAME.trade ? undefined : (() => {
     $('#dlgWant').addEventListener('click', () => { $('#cardDlg').close(); openPost(S.dlgCard, 'want'); });
 
     document.body.addEventListener('click', async (e) => {
-      const t = e.target.closest('[data-mk-edit],[data-mk-close],[data-mk-report]');
+      const t = e.target.closest('[data-mk-edit],[data-mk-close],[data-mk-report],[data-mk-renew]');
       if (!t) return;
       try {
         if (t.dataset.mkEdit) {
-          const l = all.find((x) => x.id === t.dataset.mkEdit);
-          const p = prompt(T('新價錢（HK$），留空即價錢可議：'), l.price ?? '');
-          if (p === null) return;
-          await db.update(l.id, { price: p === '' ? null : Number(p), qty: l.qty, note: l.note });
+          const l = all.find((x) => x.id === t.dataset.mkEdit), one = !isMulti(l);
+          document.querySelector('.editOne').hidden = !one;
+          $('#edPriceLabel').textContent = T(l.type === 'want' ? '預算 HK$（可留空）' : '售價 HK$');
+          $('#edPrice').required = one && l.type === 'sell'; $('#edPrice').value = l.price ?? ''; $('#edQty').value = l.qty; $('#edNote').value = l.note || '';
+          $('#editDlg').dataset.id = l.id; $('#editDlg').showModal();
+          return;
+        } else if (t.dataset.mkRenew) {
+          const l = all.find((x) => x.id === t.dataset.mkRenew);
+          await db.update(l.id, { price: l.price, qty: l.qty, note: l.note });
           toast(T('已更新，有效期重新計 30 日'));
         } else if (t.dataset.mkClose) {
           const l = all.find((x) => x.id === t.dataset.mkClose);
