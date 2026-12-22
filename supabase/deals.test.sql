@@ -1,0 +1,51 @@
+-- deals.sql 嘅自動測試（測試場用，要有 test1–test3 帳戶）。最後一定 raise exception 還原，唔會留低資料。全部 true 先算過
+do $$
+declare u1 uuid; u2 uuid; u3 uuid; l1 uuid; l2 uuid; c uuid; d uuid; d2 uuid; r jsonb; log text := '';
+begin
+  select user_id into u1 from profiles where login_id='test1'; select user_id into u2 from profiles where login_id='test2'; select user_id into u3 from profiles where login_id='test3';
+  insert into listings (type, card_id, lang, price, qty, contact_type, contact, key_hash, user_id, game) values ('sell','TST-001','ja',100,3,'dm','dm','x',u1,'one-piece') returning id into l1;
+  insert into listings (type, card_id, lang, qty, contact_type, contact, key_hash, user_id, game, items) values ('sell','TST-001','ja',3,'dm','dm','x',u1,'one-piece','[{"c":"TST-001","q":2,"p":90},{"c":"TST-002","q":1,"p":50}]') returning id into l2;
+  delete from chats where least(a,b)=least(u1,u2) and greatest(a,b)=greatest(u1,u2);
+  perform set_config('request.jwt.claims', json_build_object('sub',u2)::text, true);
+  c := chat_send(null,l1,'hi');
+  begin perform deal_create(c,l1,'[{"c":"TST-001","q":1,"p":95}]'); log := log||' notowner:false'; exception when others then log := log||' notowner:'||(sqlerrm='not your listing'); end;
+  perform set_config('request.jwt.claims', json_build_object('sub',u1)::text, true);
+  begin perform deal_create(c,l1,'[{"c":"TST-001","q":1,"p":95}]'); log := log||' noreply:false'; exception when others then log := log||' noreply:'||(sqlerrm='no reply yet'); end;
+  perform chat_send(c,null,'ok');
+  begin perform deal_create(c,l1,'[{"c":"TST-001","q":9,"p":95}]'); log := log||' qty:false'; exception when others then log := log||' qty:'||(sqlerrm='bad items'); end;
+  begin perform deal_create(c,l1,'[{"c":"OTHER-1","q":1,"p":95}]'); log := log||' card:false'; exception when others then log := log||' card:'||(sqlerrm='bad items'); end;
+  d := deal_create(c,l1,'[{"c":"TST-001","q":2,"p":95}]');
+  log := log || ' closed:' || (select status='done' from listings where id=l1);
+  r := chat_deals(c); log := log || ' mineview:' || (r->0->>'status'='pending' and r->0->>'sell'='true' and r->0->>'ask'='false');
+  log := log || ' notpublic:' || (card_deals('one-piece','TST-001','ja')='[]');
+  begin perform deal_answer(d,true); log := log||' selfok:false'; exception when others then log := log||' selfok:'||(sqlerrm='no deal'); end;
+  begin perform deal_rate(d,true,'x'); log := log||' early:false'; exception when others then log := log||' early:'||(sqlerrm='no deal'); end;
+  perform set_config('request.jwt.claims', json_build_object('sub',u3)::text, true);
+  begin perform deal_answer(d,true); log := log||' stranger:false'; exception when others then log := log||' stranger:'||(sqlerrm='no deal'); end;
+  begin perform chat_deals(c); log := log||' spy:false'; exception when others then log := log||' spy:'||(sqlerrm='no chat'); end;
+  perform set_config('request.jwt.claims', json_build_object('sub',u2)::text, true);
+  r := chat_deals(c); log := log || ' ask:' || (r->0->>'ask'='true' and r->0->>'sell'='false');
+  log := log || ' msg:' || ((chat_read(c)->'msgs'->-1->>'t') like '【成交】%2× TST-001 HK$95%');
+  perform deal_answer(d,true);
+  r := card_deals('one-piece','TST-001','ja'); log := log || ' public:' || (jsonb_array_length(r)=1 and (r->0->>'p')::numeric=95 and r->0->>'q'='2' and r->0->>'d' ~ '^\d{4}-\d\d-\d\d$' and card_deals('one-piece','TST-001','en')='[]');
+  perform deal_rate(d,true,'  好快手  ');
+  perform set_config('request.jwt.claims', json_build_object('sub',u1)::text, true);
+  log := log || ' hiddengot:' || (chat_deals(c)->0->>'got' is null);
+  perform deal_rate(d,false,null);
+  log := log || ' got:' || (chat_deals(c)->0->'got'->>'note'='好快手' and chat_deals(c)->0->'mine'->>'good'='false');
+  r := market_rep(); log := log || ' rep:' || (r->seller_code(u1)->>0='1' and r->seller_code(u1)->>1='0' and r->seller_code(u2)->>1='1');
+  log := log || ' code:' || (select seller=seller_code(u1) from public_listings where id=l2);
+  log := log || ' notes:' || (seller_notes(seller_code(u1))->0->>'note'='好快手');
+  -- 第二單（多卡帖，唔落架）：同一個人再俾評價只計最新
+  d2 := deal_create(c,l2,'[{"c":"TST-001","q":1,"p":88},{"c":"TST-002","q":1,"p":50}]',false);
+  log := log || ' keep:' || (select status='active' from listings where id=l2);
+  begin perform deal_create(c,l2,'[{"c":"TST-002","q":1,"p":50}]',false); log := log||' dup:false'; exception when others then log := log||' dup:'||(sqlerrm='already pending'); end;
+  perform set_config('request.jwt.claims', json_build_object('sub',u2)::text, true);
+  perform deal_answer(d2,true); update deal_ratings set created_at = created_at - interval '1 hour'; perform deal_rate(d2,false,'遲到');
+  r := market_rep(); log := log || ' latest:' || (r->seller_code(u1)->>0='0' and r->seller_code(u1)->>1='1');
+  log := log || ' multi:' || (jsonb_array_length(card_deals('one-piece','TST-001','ja'))=2 and (card_deals('one-piece','TST-002','ja')->0->>'p')::numeric=50);
+  perform set_config('request.jwt.claims','{}',true);
+  begin perform deal_create(c,l2,'[]'); log := log||' anon:false'; exception when others then log := log||' anon:'||(sqlerrm='login required'); end;
+  log := log || ' priv:' || (not has_table_privilege('authenticated','deals','select') and not has_table_privilege('anon','deal_ratings','select') and not has_function_privilege('anon','deal_create(uuid,uuid,jsonb,boolean)','execute') and has_function_privilege('anon','card_deals(text,text,text)','execute') and not has_function_privilege('authenticated','seller_code(uuid)','execute'));
+  raise exception 'RESULT%', log;
+end $$;
