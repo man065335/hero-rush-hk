@@ -129,8 +129,10 @@ export function money(n) {
 }
 export const shopName = (id) => S.g.shops[id]?.name || S.g.sealed.shops?.[id]?.name || id;
 export function offers(id, stockOnly = S.stock, includeOverseas = S.overseas, game = S.gameId) {
-  const g = game === S.gameId ? S.g : cache[game], lang = langOf(game);
-  const all = (g?.prices[id] || []).concat(g?.market[id] || []).filter((o) => (o.lang || 'en') === lang && (!stockOnly || o.inStock));
+  const g = game === S.gameId ? S.g : cache[game];
+  if (!g?.prices[id] && !g?.market[id]) return []; // 幾萬張卡入面好多都冇報價，行快啲
+  const lang = langOf(game);
+  const all = (g.prices[id] || []).concat(g.market[id] || []).filter((o) => (o.lang || 'en') === lang && (!stockOnly || o.inStock));
   const hk = all.filter((o) => o.region !== 'overseas');
   // 寶可夢（overseasFallback）：張卡冇香港報價就顯示海外參考價
   return (includeOverseas || (GAMES[game].overseasFallback && !hk.length) ? all : hk).sort((a, b) => a.price - b.price);
