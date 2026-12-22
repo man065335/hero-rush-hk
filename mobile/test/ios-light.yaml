@@ -42,7 +42,7 @@ appId: hk.cardprice.native.test
     timeout: 6000
 - takeScreenshot: "02d-share-sheet"
 - tapOn:
-    point: "50%,6%"
+    text: "關閉彈出式視窗|dismiss popup"
 - waitForAnimationToEnd:
     timeout: 4000
 - tapOn:
@@ -140,6 +140,26 @@ appId: hk.cardprice.native.test
 - extendedWaitUntil:
     visible: "我有 1 張"
     timeout: 30000
+- tapOn:
+    text: "減價通知"
+- tapOn:
+    text: "跌到呢個價.*"
+    index: 1
+- eraseText: 8
+- inputText: "999"
+- takeScreenshot: "07c-alert-sheet"
+- tapOn:
+    text: "儲存"
+    retryTapIfNoChange: true
+- tapOn:
+    text: "Allow|允許"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "07d-alert-banner"
+- extendedWaitUntil:
+    visible: "減價通知 HK.*"
+    timeout: 30000
 - swipe:
     start: 50%, 78%
     end: 50%, 25%
@@ -151,6 +171,9 @@ appId: hk.cardprice.native.test
     start: 50%, 78%
     end: 50%, 25%
     duration: 900
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "08b-card-sell"
 - swipe:
     start: 50%, 78%
     end: 50%, 25%
@@ -246,6 +269,25 @@ appId: hk.cardprice.native.test
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "18-settings"
+- scrollUntilVisible:
+    element:
+      text: "睇下相片水印效果"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "睇下相片水印效果"
+- extendedWaitUntil:
+    visible: "水印示範圖"
+    timeout: 40000
+- takeScreenshot: "18b-watermark"
+- tapOn:
+    text: "關閉"
+    index: 1
+- scrollUntilVisible:
+    element:
+      text: "背景色 米色"
+    direction: UP
+    timeout: 20000
 - tapOn:
     text: "背景色 米色"
 - waitForAnimationToEnd:

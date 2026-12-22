@@ -10,7 +10,7 @@ import { setCart } from '../cart';
 import { suggest } from '../own';
 import { COND, CONTACT, createListing, refreshMarket, uploadPhotos } from '../market';
 import { user } from '../auth';
-import { CH } from '../chat';
+import { CH, loadInfo } from '../chat';
 import { afterSheet, Btn, CardImg, Check, Empty, Field, Hint, Qty, Rar, Seg, Select, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
 import { confirm } from './Listing';
@@ -83,6 +83,7 @@ export default function Post({ route, navigation }) {
   };
   const addPhoto = async (camera) => {
     if (photos.length >= 4) return toast('每個帖最多 4 張相');
+    if (!CH.info.no) { await loadInfo().catch(() => {}); if (!CH.info.no) return toast('攞唔到你嘅會員編號，請檢查網絡再試'); } // 冇編號就印唔到水印
     if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return toast('未有相機權限，可以喺手機設定開返');
     const opt = { mediaTypes: ['images'], quality: 1, exif: false };
     const r = camera ? await ImagePicker.launchCameraAsync(opt) : await ImagePicker.launchImageLibraryAsync({ ...opt, allowsMultipleSelection: true, selectionLimit: 4 - photos.length });
@@ -100,7 +101,7 @@ export default function Post({ route, navigation }) {
     save('contact', { type: f.ct, contact, nickname: f.nick.trim(), area: f.area.trim() });
     setBusy(true);
     try {
-      const base = { type: f.type, lang: f.lang, condition: sell ? f.cond : null, area: f.area.trim(), contactType: f.ct, contact, nickname: f.nick.trim(), note: f.note.trim(), photos: await uploadPhotos(photos) };
+      const base = { type: f.type, lang: f.lang, condition: sell ? f.cond : null, area: f.area.trim(), contactType: f.ct, contact, nickname: f.nick.trim(), note: f.note.trim(), photos: await uploadPhotos(photos, CH.info.no) };
       if (each || !many) for (const it of its) await createListing({ ...base, card: it.c, qty: it.q, price: it.p });
       else await createListing({ ...base, card: its[0].c, qty: Math.min(99, its.reduce((a, r) => a + r.q, 0)), price: null, items: its });
       if (route.params.from === 'list') { const done = new Set(its.map((r) => r.c)); setCart(S.cart.filter((r) => r.l || r.g !== S.gameId || !done.has(r.c))); }
@@ -155,7 +156,7 @@ export default function Post({ route, navigation }) {
             ))}
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}><Btn icon="camera" t="影相" style={{ flex: 1 }} onPress={() => addPhoto(true)} /><Btn icon="images" t="揀相" style={{ flex: 1 }} onPress={() => addPhoto(false)} /></View>
-          <Hint style={{ lineHeight: 18 }}>會自動縮細同清走位置資料。請只影卡牌，唔好影到人樣、地址等私人資料。</Hint>
+          <Hint style={{ lineHeight: 18 }}>會自動縮細、清走位置資料，並且印上你嘅會員編號做水印，防止俾人偷相。請只影卡牌，唔好影到人樣、地址等私人資料。</Hint>
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Select style={{ flex: 1 }} label="聯絡方式" value={f.ct} onChange={setCt} opts={[['dm', CONTACT.dm], ...Object.entries(CONTACT).filter(([k]) => k !== 'dm')]} />
@@ -166,7 +167,7 @@ export default function Post({ route, navigation }) {
           <Field style={{ flex: 1 }} label="暱稱（可留空）" value={f.nick} onChangeText={set('nick')} maxLength={30} />
         </View>
         <Field label="備註（可留空）" value={f.note} onChangeText={set('note')} maxLength={200} multiline placeholder="例如 可換卡、多買有優惠" />
-        <Hint style={{ lineHeight: 18 }}>買家可以喺站內私訊你。如果揀其他聯絡方式，資料會公開顯示，請只填你願意公開嘅。帖子 30 日後自動過期。</Hint>
+        <Hint style={{ lineHeight: 18 }}>買家可以喺站內私訊你。如果揀其他聯絡方式，登入咗嘅會員先可以睇到。帖子 30 日後自動過期。</Hint>
       </ScrollView>
       <View style={{ padding: 12, paddingBottom: ins.bottom + 12, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bar }}><Btn kind="primary" t="放帖" busy={busy} onPress={submit} /></View>
       <PickCard onGame={onGame} visible={pick} onClose={() => setPick(false)} onPick={(id) => (items.some((r) => r.c === id) ? toast('呢張卡已經揀咗') : setItems((l) => [...l, { c: id, q: 1, p: '' }]))} />

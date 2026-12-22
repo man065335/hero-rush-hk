@@ -79,7 +79,7 @@ function CardList({ navigation, rows, empty, fav }) {
             <CardImg c={c} lang={r.l} style={{ width: 54 }} />
             <View style={{ flex: 1, gap: 3 }}>
               <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} /><Hint>{GAMES[r.g].langs[r.l]}</Hint></View>
-              <T b s={13} numberOfLines={1}>{(r.l === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || r.c}</T><Hint>{GAMES[r.g].short}</Hint>
+              <T b s={13} numberOfLines={1}>{(r.l === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || r.c}</T><Hint>{GAMES[r.g].short}{fav && r.a ? ` · 跌到 HK$${r.a} 通知` : ''}</Hint>
             </View>
             <View style={{ alignItems: 'flex-end', gap: 3 }}>{b ? <T b c={C.price}>{money(b.price)}</T> : null}<Hint>{day(r.t)}</Hint></View>
             {fav ? <Pressable onPress={() => unfav(r)} accessibilityRole="button" accessibilityLabel={`取消收藏 ${c.number}`} hitSlop={6} style={{ padding: 8 }}><Icon n="star" c={C.price} /></Pressable> : null}
@@ -131,6 +131,7 @@ export function Login({ navigation }) {
         <Field label="密碼" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete={up ? 'new-password' : 'current-password'} />
         {up ? <Field label="再輸入密碼" value={pw2} onChangeText={setPw2} secureTextEntry autoCapitalize="none" autoComplete="new-password" /> : null}
         {up ? <Field label="電郵（用嚟收確認信）" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" /> : null}
+        {up ? <Pressable onPress={() => open(`${SITE}/privacy/`)} accessibilityRole="link"><Hint>註冊即表示你同意<Hint c={C.info}>私隱政策</Hint>。</Hint></Pressable> : null}
         {err ? <T c={C.up} accessibilityLiveRegion="polite">{err}</T> : null}
         <Btn kind="primary" t={up ? '註冊' : '登入'} busy={busy} onPress={go} />
         <Hint style={{ lineHeight: 18 }}>同網站用同一個帳戶。登入資料會加密存喺呢部手機。</Hint>

@@ -1,5 +1,5 @@
 // 登入（Supabase Auth REST API，同網站 js/auth.js 一樣）。登入資料加密存喺手機（SecureStore）。
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SITE, SUPABASE_KEY, SUPABASE_URL } from './config';
@@ -8,7 +8,7 @@ import { toast } from './toast';
 
 const box = Platform.OS === 'web'
   ? { get: () => AsyncStorage.getItem('session'), set: (v) => AsyncStorage.setItem('session', v), del: () => AsyncStorage.removeItem('session') }
-  : { get: () => SecureStore.getItemAsync('session'), set: (v) => SecureStore.setItemAsync('session', v), del: () => SecureStore.deleteItemAsync('session') };
+  : { get: () => SecureStore.getItemAsync('session'), set: (v) => SecureStore.setItemAsync('session', v, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY }), del: () => SecureStore.deleteItemAsync('session') };
 const ERR = { invalid_credentials: '登入 ID 或密碼唔啱', user_already_exists: '呢個電郵已經註冊咗', email_exists: '呢個電郵已經註冊咗', email_not_confirmed: '電郵未確認：請先撳確認信入面嘅連結', email_address_invalid: '電郵地址唔啱', weak_password: '密碼太弱，請用最少 8 個字', same_password: '新密碼同舊密碼一樣', reauthentication_needed: '登入咗太耐，請登出再登入先改密碼', over_request_rate_limit: '試得太多次，請等一陣再試', over_email_send_rate_limit: '寄信太多次，請等一陣再試' };
 let session = null, refreshing = null;
 const listeners = [];
@@ -44,6 +44,8 @@ export async function initAuth() {
   try { session = JSON.parse(await box.get()) || null; } catch { session = null; }
   if (session) emit();
 }
+// iPhone 鎖住嗰陣，系統可能喺背景開咗個 App（查價）而讀唔到登入資料；用戶返嚟再讀一次，唔好當佢登出咗
+AppState.addEventListener('change', async (s) => { if (s === 'active' && !session) { await initAuth(); if (session) listeners.forEach((f) => f()); } });
 async function refresh() {
   try { await save(toSession(await call('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh_token }))); }
   catch (e) {
@@ -71,8 +73,8 @@ export async function signUp(id, pw, email) {
   return !j?.access_token;
 }
 export const setPassword = async (password) => call('/auth/v1/user', { password }, await token(), 'PUT');
-export async function signOut() {
-  await Promise.all(beforeOut.map((f) => f()));
+export async function signOut(gone) { // gone：帳戶已經刪除，唔好再同步
+  if (!gone) await Promise.all(beforeOut.map((f) => f()));
   const tok = session?.access_token;
   await save(null);
   if (tok) call('/auth/v1/logout', {}, tok).catch(() => {});

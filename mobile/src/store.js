@@ -58,7 +58,7 @@ function setPrices(g, p) {
   g.prices = p.prices || {};
   g.shops = Object.fromEntries((p.shops || []).map((s) => [s.id, s]));
   g.shops.market = { id: 'market', name: '本站交易區' };
-  g.chg = p.chg || {}; g.fx = p.fx || { HKD: 1 }; g.updatedAt = p.updatedAt;
+  g.buy = p.buy; g.chg = p.chg || {}; g.fx = p.fx || { HKD: 1 }; g.updatedAt = p.updatedAt;
 }
 async function loadGame(id) {
   const base = GAMES[id].data;
@@ -129,6 +129,13 @@ export function offers(id, stockOnly = S.stock, includeOverseas = S.overseas, ga
   // 寶可夢（overseasFallback）：張卡冇香港報價就顯示海外參考價
   return (includeOverseas || (GAMES[game].overseasFallback && !hk.length) ? all : hk).sort((a, b) => a.price - b.price);
 }
+// 卡舖收卡價（scripts/buy-prices.mjs），由高至低。left = 仲收幾多張，null = 冇講（同網站 js/own.js 一致）
+export function buys(id, lang = S.lang, game = S.gameId) {
+  const b = (game === S.gameId ? S.g : cache[game])?.buy;
+  return (b?.p[`${id}|${lang}`] || []).map(([i, p, left, ref]) => { const s = b.shops[i]; return { id: s.id, name: s.name, p, left, url: ref && s.item ? s.item.replace('{id}', ref) : s.url }; });
+}
+// 揀咗邊間收卡店就用嗰間嘅收價，否則用最高嗰個
+export const buyPrice = (id, shop) => buys(id).find((x) => !shop || shop === '*' || x.id === shop)?.p;
 export function range(id) {
   const o = offers(id);
   return o.length ? { min: o[0].price, max: o[o.length - 1].price, n: o.length, shop: o[0].shop, shops: new Set(o.map((x) => x.shop)).size } : null;
@@ -145,8 +152,10 @@ export function filterCards(f) {
   const r = new Map(list.map((c) => [c.id, range(c.id)]));
   if (f.shop) list = list.filter((c) => offers(c.id).some((o) => o.shop === f.shop));
   if (f.priced) list = list.filter((c) => r.get(c.id));
+  if (f.buy) list = list.filter((c) => buyPrice(c.id, f.buy));
   if (f.sort === 'low') list.sort((a, b) => (r.get(a.id)?.min ?? 1e9) - (r.get(b.id)?.min ?? 1e9));
   if (f.sort === 'high') list.sort((a, b) => (r.get(b.id)?.min ?? -1) - (r.get(a.id)?.min ?? -1));
+  if (f.sort === 'buy') list.sort((a, b) => (buyPrice(b.id, f.buy) ?? -1) - (buyPrice(a.id, f.buy) ?? -1));
   if (f.sort === 'sources') list.sort((a, b) => (r.get(b.id)?.n ?? 0) - (r.get(a.id)?.n ?? 0));
   return { list, priced: list.filter((c) => r.get(c.id)).length };
 }
@@ -173,7 +182,7 @@ export const seen = () => read('seen', []);
 export function markSeen(c) { save('seen', [{ g: S.gameId, c, l: S.lang, t: Date.now() }, ...seen().filter((r) => !(r.g === S.gameId && r.c === c && r.l === S.lang))].slice(0, 100)); emit(); }
 export function clearSeen() { save('seen', []); emit(); }
 const watchOf = (g) => (g === S.gameId ? S.watch : read(`${g}:watch`, {}));
-export const favs = () => Object.keys(GAMES).flatMap((g) => Object.entries(watchOf(g)).map(([k, w]) => { const [c, l] = k.split('|'); return { g, c, l, t: w.t || 0 }; })).sort((a, b) => b.t - a.t);
+export const favs = () => Object.keys(GAMES).flatMap((g) => Object.entries(watchOf(g)).map(([k, w]) => { const [c, l] = k.split('|'); return { g, c, l, t: w.t || 0, a: w.a }; })).sort((a, b) => b.t - a.t);
 export function unfav({ g, c, l }) {
   const w = { ...watchOf(g) };
   delete w[`${c}|${l}`];
@@ -186,6 +195,12 @@ export function toggleWatch(id) {
   if (w[k]) delete w[k]; else w[k] = { p: best(id)?.price ?? null, t: Date.now() };
   S.watch = w; save(K('watch'), w); emit();
   return !!w[k];
+}
+// 目標價（減價通知）：未收藏就順手收藏。a = null 取消。n = 通知上面顯示嘅卡名
+export function setWatchAlert(id, a) {
+  const k = wKey(id), w = { ...S.watch }, c = card(id);
+  w[k] = { ...(w[k] || { p: best(id)?.price ?? null, t: Date.now() }), a, n: `${c.number} ${nameOf(c)}` };
+  S.watch = w; save(K('watch'), w); emit();
 }
 export function watchDrop(id) {
   const w = S.watch[wKey(id)], now = best(id)?.price;

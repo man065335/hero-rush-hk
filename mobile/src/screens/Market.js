@@ -1,17 +1,18 @@
 import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { C } from '../config';
-import { boxUnit, cheapestBox, emit, filterCards, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setQty, setTitle, switchGame, useS } from '../store';
+import { boxUnit, buyPrice, cheapestBox, emit, filterCards, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setQty, setTitle, switchGame, useS } from '../store';
 import { addCart } from '../cart';
 import { Btn, CardImg, Check, Empty, Hint, Icon, NO_OUTLINE, Pic, Price, Rar, Select, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
 import Header from './Header';
 
-const F0 = { q: '', set: '', rar: '', shop: '', sort: 'num', priced: false, watch: false };
+const F0 = { q: '', set: '', rar: '', shop: '', sort: 'num', buy: '', priced: false, watch: false };
 const addDeck = (c) => { setQty(c.id, qtyOf(c.id) + 1); toast(`已加入牌組：${nameOf(c)}`); };
 
 // v（狀態版本）只係用嚟令價錢、收藏改咗之後重畫
-const GridCard = memo(function GridCard({ c, w, nav, q }) {
+const Buy = ({ p }) => (p ? <T s={12} b c={C.ok}>卡舖收 {money(p)}</T> : null);
+const GridCard = memo(function GridCard({ c, w, nav, q, buy }) {
   const round = { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' };
   return (
     <View style={{ width: w, backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: q ? C.gold : C.line, overflow: 'hidden' }}>
@@ -20,7 +21,7 @@ const GridCard = memo(function GridCard({ c, w, nav, q }) {
         <View style={{ padding: 9, gap: 3, minHeight: 104 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Hint>{c.number}</Hint><Rar r={c.rarity} /></View>
           <T s={13} b numberOfLines={2}>{nameOf(c)}</T>
-          <Price id={c.id} />
+          <Price id={c.id} /><Buy p={buy} />
         </View>
       </Pressable>
       <View style={{ position: 'absolute', top: 6, right: 6, gap: 6 }}>
@@ -31,13 +32,13 @@ const GridCard = memo(function GridCard({ c, w, nav, q }) {
     </View>
   );
 });
-const ListCard = memo(function ListCard({ c, nav, q }) {
+const ListCard = memo(function ListCard({ c, nav, q, buy }) {
   return (
     <Pressable onPress={() => nav.navigate('Card', { id: c.id })} accessibilityRole="button" accessibilityLabel={`${c.number} ${nameOf(c)}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line }}>
       <CardImg c={c} style={{ width: 52 }} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} />{q ? <T s={12} b c={C.price}>×{q}</T> : null}</View>
-        <T s={13} b numberOfLines={1}>{nameOf(c)}</T><Price id={c.id} s={15} />
+        <T s={13} b numberOfLines={1}>{nameOf(c)}</T><Price id={c.id} s={15} /><Buy p={buy} />
       </View>
       <Btn icon="add" kind="primary" label="加入牌組" onPress={() => addDeck(c)} />
     </Pressable>
@@ -77,7 +78,8 @@ export default function Market({ navigation }) {
   const rows = S.mode === 'list';
   const cols = rows ? 1 : Math.max(2, Math.floor((width - 14) / 200));
   const w = (width - 24 - (cols - 1) * 10) / cols;
-  const on = [f.set, f.rar, f.shop, f.sort !== 'num', f.priced, f.watch, S.stock, S.overseas].filter(Boolean).length;
+  const showBuy = (id) => (df.buy || df.sort === 'buy' ? buyPrice(id, df.buy) : 0), buyers = S.g?.buy?.shops || [];
+  const on = [f.set, f.rar, f.shop, f.buy, f.sort !== 'num', f.priced, f.watch, S.stock, S.overseas].filter(Boolean).length;
   const reset = () => { setF({ ...F0, q: f.q }); S.stock = S.overseas = false; emit(); };
   const shops = S.g ? Object.values(S.g.shops) : [];
   return (
@@ -95,7 +97,7 @@ export default function Market({ navigation }) {
       {!S.g ? <Empty busy={S.loading} t={S.loading ? '載入緊卡表同價錢…' : S.error} retry={S.error ? () => switchGame(S.gameId, true) : null} /> : (
         <FlatList key={cols + S.mode + S.gameId} data={res.list} extraData={v} numColumns={cols} keyExtractor={(c) => c.id} columnWrapperStyle={cols > 1 ? { gap: 10 } : undefined}
           contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 20, gap: rows ? 0 : 10 }}
-          renderItem={({ item }) => (rows ? <ListCard c={item} nav={navigation} q={qtyOf(item.id)} v={v} /> : <GridCard c={item} w={w} nav={navigation} q={qtyOf(item.id)} v={v} />)}
+          renderItem={({ item }) => (rows ? <ListCard c={item} nav={navigation} q={qtyOf(item.id)} buy={showBuy(item.id)} v={v} /> : <GridCard c={item} w={w} nav={navigation} q={qtyOf(item.id)} buy={showBuy(item.id)} v={v} />)}
           initialNumToRender={6} maxToRenderPerBatch={8} windowSize={7} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           ListHeaderComponent={<View><Boxes nav={navigation} /><Hint style={{ marginBottom: 2 }}>{res.list.length} 張卡（{res.priced} 張有{langLabel(S.lang)}報價）</Hint></View>}
           ListEmptyComponent={<Empty t="搵唔到符合條件嘅卡" />} />
@@ -105,9 +107,10 @@ export default function Market({ navigation }) {
         <Select label="系列" value={f.set} onChange={(x) => set({ set: x })} opts={[['', '全部系列'], ...(S.g?.sets || []).map(([s, n]) => [s, n && n !== s ? `${s} ${n}` : s])]} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Select style={{ flex: 1 }} label="稀有度" value={f.rar} onChange={(x) => set({ rar: x })} opts={[['', '全部稀有度'], ...(S.g?.rars || []).map((r) => [r, r])]} />
-          <Select style={{ flex: 1 }} label="排序" value={f.sort} onChange={(x) => set({ sort: x })} opts={[['num', '按編號'], ['low', '價錢：平至貴'], ['high', '價錢：貴至平'], ['sources', '最多報價']]} />
+          <Select style={{ flex: 1 }} label="排序" value={f.sort} onChange={(x) => set({ sort: x })} opts={[['num', '按編號'], ['low', '價錢：平至貴'], ['high', '價錢：貴至平'], ['sources', '最多報價'], ...(buyers.length ? [['buy', '卡舖收價：貴至平']] : [])]} />
         </View>
         <Select label="卡店" value={f.shop} onChange={(x) => { if (S.g.shops[x]?.region === 'overseas') S.overseas = true; set({ shop: x }); emit(); }} opts={[['', '全部卡店'], ...shops.map((s) => [s.id, s.region === 'overseas' ? `${s.name}（${s.country || '海外'}）` : s.name])]} />
+        {buyers.length ? <Select label="卡舖收卡價" value={f.buy} onChange={(x) => set({ buy: x, sort: x ? 'buy' : f.sort === 'buy' ? 'num' : f.sort })} opts={[['', '唔理有冇舖收'], ['*', '有卡舖收'], ...buyers.map((s) => [s.id, `${s.name} 收緊`])]} /> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
           <Check t="只顯示有報價" value={f.priced} onChange={(x) => set({ priced: x })} />
           <Check t="只計有貨" value={S.stock} onChange={(x) => { S.stock = x; emit(); }} />

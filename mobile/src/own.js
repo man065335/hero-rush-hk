@@ -1,7 +1,7 @@
 // 我的卡冊（規則同網站 js/own.js 一致；資料庫：supabase/collection.sql）同放售建議價
 // 一行 = { g: 遊戲, c: 卡, l: 語言, q: 張數, p: 每張買入價（冇填 = null）, t: 加入時間 }
 import { GAMES } from './config';
-import { gameData, loadHistory, S } from './store';
+import { buys, gameData, loadHistory, money, S } from './store';
 import { COND, isMine, itemsOf } from './market';
 import { syncList } from './sync';
 import { toast } from './toast';
@@ -42,6 +42,17 @@ export async function totals(rows) {
   return { days, sum };
 }
 
+// 平過卡舖幾多（%）；冇香港卡舖價或者平少過 5% 就係 0（同網站 js/market.js 一致）
+export function dealOf(l, it) {
+  const q = l.type === 'sell' && it.p && quote(l.game, it.c, l.lang);
+  return q && !q.os && it.p <= q.p * 0.95 ? Math.round((1 - it.p / q.p) * 100) : 0;
+}
+// 配對：有人徵求我卡冊有嘅卡；有人放售我收藏咗嘅卡
+export const MATCH = {
+  want: ['有 # 個帖徵求你卡冊入面嘅卡', (l) => l.type === 'want' && !isMine(l) && itemsOf(l).some((it) => findOwn(l.game, it.c, l.lang))],
+  fav: ['你收藏嘅卡有 # 個放售帖', (l) => l.type === 'sell' && !isMine(l) && itemsOf(l).some((it) => S.watch[`${it.c}|${l.lang}`])],
+};
+
 // 放售建議價：卡舖最低價同其他玩家最低價，揀平嗰個；唔係全新就再減（同網站 js/market.js 一致）
 const COND_RATE = { near: 0.9, played: 0.7 };
 export function suggest(id, lang, cond) {
@@ -49,9 +60,20 @@ export function suggest(id, lang, cond) {
   const ps = S.g.listings.filter((l) => l.type === 'sell' && l.lang === lang && !isMine(l)).flatMap(itemsOf).filter((it) => it.c === id && it.p && !(shop && it.p < shop / 2)).map((it) => it.p); // 平過卡舖一半：當佢亂開價
   const player = ps.length ? Math.min(...ps) : null;
   if (!shop && !player) return null;
-  const p = Math.min(shop || Infinity, player || Infinity) * (COND_RATE[cond] || 1);
+  const v = Math.min(shop || Infinity, player || Infinity) * (COND_RATE[cond] || 1), p = Math.max(1, v >= 20 ? Math.round(v) : Math.round(v * 2) / 2), buy = buys(id, lang)[0]?.p;
   return {
-    p: Math.max(1, p >= 20 ? Math.round(p) : Math.round(p * 2) / 2),
-    why: [shop && `${q.os ? '海外參考價' : '卡舖最低'} HK$${shop}`, player && `其他玩家最低 HK$${player}`, COND_RATE[cond] && `${COND[cond]}減 ${Math.round((1 - COND_RATE[cond]) * 100)}%`].filter(Boolean).join(' · '),
+    p, os: q?.os && !player,
+    why: [shop && `${q.os ? '海外參考價' : '卡舖最低'} HK$${shop}`, player && `其他玩家最低 HK$${player}`, buy && (buy > p && !COND_RATE[cond] ? `卡舖收 HK$${buy}，高過建議價，可以考慮直接賣俾卡舖` : `卡舖收 HK$${buy}`), COND_RATE[cond] && `${COND[cond]}減 ${Math.round((1 - COND_RATE[cond]) * 100)}%`].filter(Boolean).join(' · '),
   };
+}
+
+// 賣俾卡舖定賣俾玩家：卡舖最高收價，對放售建議價同其他玩家嘅徵求價（同網站 js/market.js 一致）→ [邊邊着數, 一句講晒]
+export function sellAdvice(shop, player, want) {
+  const p = Math.max(player || 0, want || 0), d = p - shop, n = Math.round((d / shop) * 100);
+  if (want > shop) return ['player', `有玩家出 ${money(want)} 徵求緊，高過卡舖 ${money(want - shop)}，可以直接搵佢。`];
+  if (!p) return ['shop', '未有售價可以比較，暫時知道賣俾卡舖有呢個價。'];
+  if (d <= 0) return ['shop', '卡舖收得唔低過市面售價，賣俾卡舖着數。'];
+  if (d < 5) return ['shop', `只係差 ${money(d)}，夾埋幾張一齊賣俾卡舖會慳時間。`];
+  if (n <= 20) return ['', `放俾玩家大約多收 ${money(d)}（多 ${n}%）。想即刻收錢就賣俾卡舖，唔急就放售。`];
+  return ['player', `放俾玩家大約多收 ${money(d)}${n > 200 ? '' : `（多 ${n}%）`}，不過要等到買家先收到錢。`];
 }

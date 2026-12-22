@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { C, GAMES } from '../config';
-import { ensureGame, gameData, money, S, setLang, switchGame, useS } from '../store';
+import { buys, ensureGame, gameData, money, S, setLang, switchGame, useS } from '../store';
 import { delOwn, findOwn, ownKey, ownRows, saveOwn, totals, value } from '../own';
 import { Btn, CardImg, Empty, Field, Hint, Rar, Select, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
@@ -50,7 +50,9 @@ export default function Own({ navigation }) {
   const need = games.filter((g) => !gameData(g)).join();
   useEffect(() => { if (need) need.split(',').forEach((g) => ensureGame(g).catch(() => {})); }, [need]);
 
-  const list = all.filter((r) => !was || r.g === was).map((r) => ({ r, c: gameData(r.g)?.byId?.get(r.c), v: value(r.g, r.c, r.l) }));
+  const list = all.filter((r) => !was || r.g === was).map((r) => ({ r, c: gameData(r.g)?.byId?.get(r.c), v: value(r.g, r.c, r.l), b: buys(r.c, r.l, r.g)[0] }));
+  // 賣晒俾卡舖值幾多：每款用收得最高嗰間，張數唔超過佢仲收幾多張
+  const sold = list.filter((x) => x.b), cash = sold.reduce((a, x) => a + x.b.p * Math.min(x.r.q, x.b.left ?? x.r.q), 0);
   const priced = list.filter((x) => x.v), known = priced.filter((x) => x.r.p != null);
   const sum = (l, f) => l.reduce((a, x) => a + f(x) * x.r.q, 0);
   const total = sum(priced, (x) => x.v), cost = sum(known, (x) => x.r.p), missing = list.length - priced.length;
@@ -76,6 +78,7 @@ export default function Own({ navigation }) {
         <T s={34} b c={C.price} accessibilityLabel={`總值 ${money(total)}`}>{need ? '計算緊…' : money(total)}</T>
         {known.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}><Gain cost={cost} now={sum(known, (x) => x.v)} s={15} /><Hint>成本 {money(cost)}{known.length < list.length ? `（只計有填買入價嘅 ${known.length} 款）` : ''}</Hint></View> : <Hint>填咗買入價就會計賺蝕</Hint>}
         <Hint>{list.length} 款 · {list.reduce((a, x) => a + x.r.q, 0)} 張{missing && !need ? ` · ${missing} 款未有價，冇計入總值` : ''}</Hint>
+        {sold.length && !need ? <T>賣俾卡舖大約 <T b c={C.ok}>{money(cash)}</T> <Hint>（{sold.length} 款有卡舖收緊，每款計收價最高嗰間）</Hint></T> : null}
         {y ? <View style={{ marginTop: 6 }}>{at != null && chart.days[at] ? <Hint c={C.text}>{chart.days[at]} {money(y[at])}</Hint> : <Hint>總值走勢（撳住睇當日數字）</Hint>}<Lines days={chart.days} ser={[{ name: '總值', color: C.series[0], data: y }]} at={at} setAt={setAt} /></View> : chart?.key === key ? <Hint>總值走勢會由今日開始逐日累積。</Hint> : null}
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -88,7 +91,7 @@ export default function Own({ navigation }) {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <FlatList data={list} extraData={S.g} keyExtractor={(x) => ownKey(x.r)} contentContainerStyle={{ padding: 14, paddingBottom: 30 }} ListHeaderComponent={head}
         ListFooterComponent={<Hint style={{ marginTop: 12, lineHeight: 18 }}>總值用香港卡舖最低價計；寶可夢冇香港價就用海外參考價。價格只供參考，唔代表一定賣得到呢個價。</Hint>}
-        renderItem={({ item: { r, c, v } }) => (
+        renderItem={({ item: { r, c, v, b } }) => (
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderColor: C.line }}>
             <Pressable onPress={() => c && go(r, 'Card', { id: r.c })} accessibilityRole="button" style={{ flex: 1, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
               {c ? <CardImg c={c} lang={r.l} style={{ width: 54 }} /> : <View style={{ width: 54, aspectRatio: 5 / 7, borderRadius: 6, backgroundColor: C.panel2 }} />}
@@ -96,7 +99,7 @@ export default function Own({ navigation }) {
                 <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint numberOfLines={1} style={{ flexShrink: 1 }}>{c?.number || r.c}</Hint><Rar r={c?.rarity} /></View>
                 <T b s={13} numberOfLines={1}>{c || !need ? titleOf(r) : '載入緊…'}</T>
                 <Hint numberOfLines={1}>{GAMES[r.g].short} · {GAMES[r.g].langs[r.l]}</Hint>
-                <Hint numberOfLines={2}>{r.q} 張{v ? ` × ${money(v)}` : ''}{r.p != null ? ` · 買入 ${money(r.p)}` : ''}</Hint>
+                <Hint numberOfLines={2}>{r.q} 張{v ? ` × ${money(v)}` : ''}{r.p != null ? ` · 買入 ${money(r.p)}` : ''}{b ? ` · 卡舖收 ${money(b.p)}` : ''}</Hint>
               </View>
             </Pressable>
             <View style={{ alignItems: 'flex-end', gap: 4 }}>

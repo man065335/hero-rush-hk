@@ -6,11 +6,13 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
 import { card, emit, gameData, onGameLoaded, qtyOf, read, S, save } from './store';
 import { onAuth, token, user } from './auth';
+import { stampPhoto } from './stamp';
 
 export const COND = { new: '全新', near: '近全新', played: '有使用痕跡' };
 export const CONTACT = { whatsapp: 'WhatsApp', ig: 'Instagram', fb: 'Facebook', telegram: 'Telegram', other: '其他', dm: '只用站內私訊' };
 const MSG = {
   'no owner': '呢個帖已經落架，私訊唔到', 'own listing': '呢個係你自己嘅帖', 'too many messages': '傳得太密，請等一陣再試', blocked: '呢個對話已經封鎖，傳唔到訊息', 'bad message': '訊息要有內容，最多 1000 字',
+  'too many contacts': '今日睇得太多聯絡方法，請聽日再試，或者用站內私訊', 'too many reports': '今日檢舉得太多，請聽日再試',
   'captcha failed': '真人驗證失敗，請重新再試', 'bad photos': '相片上載唔完整，請再試', 'login required': '請先登入', 'too many posts, try later': '放帖太密，請 10 分鐘後再試' };
 const auth = async () => { const t = await token(); return { apikey: SUPABASE_KEY, ...(t ? { Authorization: `Bearer ${t}` } : {}) }; };
 export async function api(path, body) {
@@ -22,7 +24,7 @@ export async function api(path, body) {
 const hex = (n) => [...Crypto.getRandomBytes(n)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const fromRow = (r) => ({
   id: r.id, game: r.game, createdAt: r.created_at, type: r.type, card: r.card_id, lang: r.lang, price: r.price == null ? null : Number(r.price), qty: r.qty,
-  condition: r.condition, area: r.area, contactType: r.contact_type, contact: r.contact, nickname: r.nickname, note: r.note, items: r.items, photos: r.photos, mine: !!r.mine, seller: r.seller || null,
+  condition: r.condition, area: r.area, contactType: r.contact_type, contact: r.contact, nickname: r.nickname, note: r.note, items: r.items, photos: r.photos, mine: !!r.mine, expiresAt: r.expires_at || null, no: r.member_no || null, seller: r.seller || null,
 });
 export const rawItems = (l) => (l.items?.length ? l.items : [{ c: l.card, q: l.qty, p: l.price }]);
 export const itemsOf = (l) => rawItems(l).filter((it) => card(it.c));
@@ -57,27 +59,43 @@ export async function createListing(l) {
   save('mykeys', { ...read('mykeys', {}), [id]: key });
 }
 const keyOf = (id) => read('mykeys', {})[id] ?? null;
-export const updatePrice = (l, price) => api('rpc/update_listing', { p_id: l.id, p_key: keyOf(l.id), p_price: price, p_qty: l.qty, p_note: l.note });
-export const closeListing = (l) => api('rpc/close_listing', { p_id: l.id, p_key: keyOf(l.id) });
-export const reportListing = (l) => api('rpc/report_listing', { p_id: l.id });
+export const updateListing = (l, v = {}) => api('rpc/update_listing', { p_id: l.id, p_key: keyOf(l.id), p_price: l.price, p_qty: l.qty, p_note: l.note, ...v });
+export const closeListing = (l) => api('rpc/close_listing', { p_id: l.id, p_key: keyOf(l.id) }).then(() => dropPhotos(l));
+export const reportListing = (l, reason) => api('rpc/report_listing', { p_id: l.id, p_reason: reason });
+// 電話、社交帳號唔會公開：登入之後逐個攞（資料庫：supabase/privacy.sql）
+export async function revealContact(l) { l.contact = await api('rpc/listing_contact', { p_id: l.id }); emit(); }
+const removePhotos = async (paths) => fetch(`${SUPABASE_URL}/storage/v1/object/listing-photos`, { method: 'DELETE', headers: { ...(await auth()), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: paths }) }).catch(() => {});
+// 落咗架：刪走自己上載嘅相（幾個帖可能共用同一批相，仲有其他帖用緊就留低）
+export async function dropPhotos(l) {
+  if (!l.mine || !l.photos?.length || (gameData(l.game)?.listings || []).some((x) => x.id !== l.id && x.photos?.some((p) => l.photos.includes(p)))) return;
+  await removePhotos(l.photos);
+}
+// 刪除帳戶：核對咗密碼、刪咗先刪相。回傳 false = 密碼唔啱
+export async function deleteAccount(password) {
+  const photos = ((await api('rpc/my_export', {})).listings || []).flatMap((l) => l.photos || []);
+  if (!(await api('rpc/delete_my_account', { p_password: password }))) return false;
+  for (let i = 0; i < photos.length; i += 100) await removePhotos(photos.slice(i, i + 100));
+  return true;
+}
 
-// 縮細（長邊 1600px）再轉 JPEG：順手清走 EXIF（GPS 位置），亦確保少過 1 MB
-async function shrink(p) {
+// 縮細（長邊 1600px）、印會員編號水印，再轉 JPEG：順手清走 EXIF（GPS 位置），亦確保少過 1 MB
+async function shrink(p, no) {
   let max = 1600, q = 0.82, uri = p.uri;
   for (let i = 0; i < 5; i++) {
     const ctx = ImageManipulator.manipulate(p.uri);
     if (Math.max(p.width, p.height) > max) ctx.resize(p.width >= p.height ? { width: max } : { height: max });
-    uri = (await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: q })).uri;
+    const r = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: Platform.OS === 'web' ? q : 0.95 });
+    uri = Platform.OS === 'web' ? r.uri : await stampPhoto(r.uri, r.width, r.height, no, q);
     if (Platform.OS === 'web' || new File(uri).size < 950e3) break;
     max = Math.round(max * 0.8); q = Math.max(0.6, q - 0.08);
   }
   return uri;
 }
-export async function uploadPhotos(photos) {
+export async function uploadPhotos(photos, no) { // no = 會員編號
   if (!photos.length) return null;
   const dir = hex(16), names = [];
   for (const [i, p] of photos.entries()) {
-    const name = `${dir}/${i}.jpg`, uri = await shrink(p), url = `${SUPABASE_URL}/storage/v1/object/listing-photos/${name}`;
+    const name = `${dir}/${i}.jpg`, uri = await shrink(p, no), url = `${SUPABASE_URL}/storage/v1/object/listing-photos/${name}`;
     const headers = { ...(await auth()), 'Content-Type': 'image/jpeg', 'x-upsert': 'false' };
     const res = Platform.OS === 'web'
       ? await fetch(url, { method: 'POST', headers, body: await (await fetch(uri)).blob() })

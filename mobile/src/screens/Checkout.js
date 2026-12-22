@@ -4,7 +4,8 @@ import { ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, GAMES } from '../config';
 import { money, S, switchGame, useS } from '../store';
-import { CONTACT, contactLink } from '../market';
+import { CONTACT, contactLink, revealContact } from '../market';
+import { needUser } from './Listing';
 import { cardOf, cartRows, cartSum, delCart, marketOk, needGames, plain, priceOf, sellerOf, titleOf } from '../cart';
 import { startChat } from '../chat';
 import { Btn, Empty, Hint, open, Rar, st, T, Tag } from '../ui';
@@ -21,7 +22,7 @@ export default function Checkout({ route, navigation }) {
   if (!sell) l.filter((r) => r.l).forEach((r) => {
     const s = sellerOf(r);
     if (!s) return gone.push(r);
-    const k = s.post.seller || s.post.contactType + '|' + s.post.contact;
+    const k = s.post.seller || s.post.id;
     if (!by.has(k)) by.set(k, { k, post: s.post, rows: [] });
     by.get(k).rows.push(r);
   });
@@ -64,10 +65,10 @@ export default function Checkout({ route, navigation }) {
           <View key={g.k} style={st.panel}>
             {head(`賣家：${g.post.nickname || '匿名'}`, g.post.area && `📍${g.post.area}`, g.rows)}
             <View>{g.rows.map(line)}</View>
-            {link || g.post.contactType === 'dm' ? null : <T s={13} selectable>{CONTACT[g.post.contactType]}：{g.post.contact}</T>}
+            {link || g.post.contactType === 'dm' || !g.post.contact ? null : <T s={13} selectable>{CONTACT[g.post.contactType]}：{g.post.contact}</T>}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {g.post.seller ? <Btn kind="primary" icon="chatbubble-ellipses" t="私訊賣家" onPress={() => startChat(navigation, g.post, msg(g.rows).slice(0, 1000))} /> : null}
-              {link ? <Btn kind={g.post.seller ? undefined : 'primary'} t={`聯絡 ${CONTACT[g.post.contactType]}`} onPress={() => talk(g)} /> : null}
+              {link ? <Btn kind={g.post.seller ? undefined : 'primary'} t={`聯絡 ${CONTACT[g.post.contactType]}`} onPress={() => talk(g)} /> : g.post.contactType !== 'dm' && !g.post.contact ? <Btn t={`顯示 ${CONTACT[g.post.contactType]}`} onPress={() => needUser('睇聯絡方法要先登入', navigation, () => revealContact(g.post).catch((e) => toast(e.message)))} /> : null}
               <Btn icon="share-outline" t="分享訊息" onPress={() => Share.share({ message: msg(g.rows) }).catch(() => {})} />
               <Btn kind="ghost" t="已聯絡，移出購物車" onPress={() => delCart(g.rows)} />
             </View>

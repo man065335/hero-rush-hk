@@ -8,6 +8,7 @@ import { user } from '../auth';
 import { blockChat, CH, loadChats, readChat, sendChat } from '../chat';
 import { afterSheet, Btn, Empty, Hint, NO_OUTLINE, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
+import { ChatDeals } from '../deals';
 import { confirm } from './Listing';
 
 const p2 = (n) => String(n).padStart(2, '0');
@@ -36,9 +37,9 @@ export default function Chats({ navigation }) {
 export function Chat({ route, navigation }) {
   useS();
   const ins = useSafeAreaInsets();
-  const [id, setId] = useState(route.params.id), [name, setName] = useState(route.params.name), [msgs, setMsgs] = useState(route.params.id ? null : []), [blocked, setBlocked] = useState(false);
+  const [id, setId] = useState(route.params.id), [name, setName] = useState(route.params.name), [no, setNo] = useState(route.params.no), [msgs, setMsgs] = useState(route.params.id ? null : []), [blocked, setBlocked] = useState(false);
   const [text, setText] = useState(route.params.draft || ''), [busy, setBusy] = useState(false), [menu, setMenu] = useState(false), [err, setErr] = useState('');
-  const load = async (c = id) => { const r = await readChat(c); setMsgs(r.msgs); setBlocked(r.blocked); setName(r.name); setErr(''); };
+  const load = async (c = id) => { const r = await readChat(c); setMsgs(r.msgs); setBlocked(r.blocked); setName(r.name); setNo(r.no); setErr(''); };
   // 開住就每 5 秒更新
   useEffect(() => {
     if (!id) return;
@@ -46,7 +47,7 @@ export function Chat({ route, navigation }) {
     const t = setInterval(() => { if (AppState.currentState === 'active') load().catch(() => {}); }, 5000);
     return () => { clearInterval(t); loadChats().catch(() => {}); };
   }, [id]);
-  useEffect(() => { navigation.setOptions({ title: name, headerRight: () => (id ? <Btn kind="ghost" icon="ellipsis-vertical" label="更多" onPress={() => setMenu(true)} /> : null) }); }, [name, id, C.bg]);
+  useEffect(() => { navigation.setOptions({ title: no ? `${name} · M${no}` : name, headerRight: () => (id ? <Btn kind="ghost" icon="ellipsis-vertical" label="更多" onPress={() => setMenu(true)} /> : null) }); }, [name, no, id, C.bg]);
   const send = async () => {
     const body = text.trim();
     if (!body || busy) return;
@@ -65,6 +66,7 @@ export function Chat({ route, navigation }) {
   };
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding" keyboardVerticalOffset={ins.top + 56}>
+      <ChatDeals chat={id} tick={msgs?.at(-1)?.id} />
       {!msgs ? <View style={{ flex: 1 }}><Empty busy={!err} t={err ? `載入唔到訊息：${err}` : '載入緊…'} retry={err ? () => load().catch((e) => setErr(e.message)) : null} /></View>
         : !msgs.length ? <View style={{ flex: 1 }}><Empty t="傳第一個訊息，問下對方仲有冇貨、點樣交收。" /></View>
           : <FlatList inverted style={{ flex: 1 }} data={[...msgs].reverse()} keyExtractor={(m) => String(m.id)} contentContainerStyle={{ padding: 14, gap: 10 }} keyboardShouldPersistTaps="handled"

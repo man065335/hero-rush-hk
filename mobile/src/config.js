@@ -37,20 +37,20 @@ export const GAMES = {
     copyright: 'Marvel / Jason Entertainment',
   },
   'one-piece': {
-    title: 'One Piece Card Game', logo: 'ONE PIECE CARD GAME', short: 'One Piece', zh: '航海王卡牌遊戲', color: '#1d5fc4', data: '/data/one-piece/',
+    title: 'One Piece Card Game', logo: 'ONE PIECE CARD GAME', short: 'One Piece', zh: '航海王卡牌遊戲', color: '#1d5fc4', data: '/data/one-piece/', yuyu: 'opc',
     langs: { ja: '日文版' }, setOrder: ['OP', 'ST', 'EB', 'PRB', 'FAMILY', 'P', 'LTD'],
     rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SEC', 'SP卡', 'TR', 'P'], effectsFile: true,
     copyright: '尾田栄一郎／集英社・フジテレビ・東映アニメーション / BANDAI',
   },
   gundam: {
-    title: 'GUNDAM CARD GAME', logo: 'GUNDAM CARD GAME', short: 'Gundam', zh: '高達卡牌遊戲', color: '#22335c', data: '/data/gundam/',
+    title: 'GUNDAM CARD GAME', logo: 'GUNDAM CARD GAME', short: 'Gundam', zh: '高達卡牌遊戲', color: '#22335c', data: '/data/gundam/', yuyu: 'gcg',
     langs: { ja: '日文版', en: '英文版' }, setOrder: ['GD', 'ST', 'EB', 'SC', 'LTD', 'BETA', 'BASIC', 'P'],
     rarOrder: ['C', 'U', 'R', 'LR', 'P'], effectsFile: true,
     copyright: '創通・サンライズ / BANDAI',
   },
   // 寶可夢：日文同英文係兩套唔同嘅卡（卡號、系列都唔同），每張卡有 lang，淨係顯示揀咗嗰個語言
   pokemon: {
-    title: 'Pokémon TCG', logo: 'POKÉMON TCG', short: 'Pokémon', zh: '寶可夢集換式卡牌', color: '#d6a400', data: '/data/pokemon/',
+    title: 'Pokémon TCG', logo: 'POKÉMON TCG', short: 'Pokémon', zh: '寶可夢集換式卡牌', color: '#d6a400', data: '/data/pokemon/', yuyu: 'poc',
     langs: { ja: '日文版', en: '英文版' }, setOrder: [], byLang: true, overseasFallback: true,
     rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'DR', 'TR', 'AR', 'IR', 'SR', 'SAR', 'SIR', 'UR', 'HR', 'MUR', 'MHR', 'ACE', 'S', 'SSR', 'BWR', 'FUR', 'MA', 'PR'], effectsFile: false,
     copyright: 'Pokémon / Nintendo / Creatures / GAME FREAK',
