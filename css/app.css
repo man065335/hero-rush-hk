@@ -161,12 +161,13 @@
   .home .sub { font-size: 12px; }
   .home main { padding: 4px 12px 8px; }
   .home h2 { margin: 16px 0 10px; }
-  .home .games { display: flex; gap: 10px; margin: 0 -12px; padding: 0 12px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 12px; scrollbar-width: none; }
+  .home .games { display: grid; grid-auto-flow: column; grid-template: repeat(2, auto) / none; grid-auto-columns: 158px; gap: 10px; margin: 0 -12px; padding: 0 12px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 12px; scrollbar-width: none; }
   .home .games::-webkit-scrollbar { display: none; }
-  .home .game { flex: 0 0 176px; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 0; padding: 12px; scroll-snap-align: start; }
-  .home .game p, .home .game .go { display: none; }
-  .home .game .stats { margin-top: 8px; font-size: 11px; color: var(--muted); }
-  .home .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .home .game { align-items: flex-start; gap: 6px; min-height: 0; padding: 8px; scroll-snap-align: start; }
+  .home .game p { display: none; }
+  .home .game b { font-size: 14px; }
+  .home .game .stats { margin-top: 2px; font-size: 11px; color: var(--muted); }
+  .home .seg { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .home .seg button { min-height: 36px; white-space: nowrap; }
 }
 @media (max-width: 600px) { .grid { grid-template-columns: repeat(2, 1fr); } }

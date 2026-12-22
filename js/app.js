@@ -16,14 +16,14 @@ const S = {
 // ---------- data ----------
 async function load() {
   const [cards, prices] = await Promise.all([
-    fetch(GAME.data + 'cards.json').then((r) => r.json()),
-    fetch(GAME.data + 'prices.json').then((r) => (r.ok ? r.json() : { prices: {}, shops: [] })).catch(() => ({ prices: {}, shops: [] })),
+    fetch(GAME.data + 'cards.json').then((r) => r.json()).then(Pack.cards),
+    fetch(GAME.data + 'prices.json').then((r) => (r.ok ? r.json() : { prices: {}, shops: [] })).then(Pack.prices).catch(() => ({ prices: {}, shops: [] })),
   ]);
   S.sealed = await fetch(GAME.data + 'sealed.json').then((r) => (r.ok ? r.json() : { sets: {} })).catch(() => ({ sets: {} }));
   // order: boosters first, then starters, then promos; within a set by number then rarity
   const setRank = (s) => { const i = SET_ORDER.findIndex((p) => s.startsWith(p)); return i < 0 ? 99 : i; };
   const rarRank = (r) => { const i = RAR_ORDER.indexOf(r); return i < 0 ? 99 : i; };
-  if (!GAME.byLang) cards.sort((a, b) => setRank(a.set) - setRank(b.set) || a.set.localeCompare(b.set) || a.number.localeCompare(b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
+  if (!GAME.byLang && !GAME.sorted) cards.sort((a, b) => setRank(a.set) - setRank(b.set) || a.set.localeCompare(b.set) || a.number.localeCompare(b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
   // 寶可夢：日文同英文係兩套唔同嘅卡，S.all 係全部，S.cards 淨係而家揀咗嘅語言
   S.all = cards;
   S.cards = GAME.byLang ? cards.filter((c) => c.lang === S.lang) : cards;
@@ -61,11 +61,13 @@ const money = (n) => {
 
 // 海外報價（未計運費）預設唔計入最平價；剔「計埋海外報價」先計。卡牌詳情（includeOverseas）永遠顯示。
 // 寶可夢（overseasFallback）：張卡冇香港報價就顯示海外參考價，唔係成版「暫無公開報價」
-function offers(id, stockOnly = $('#fStock').checked, includeOverseas = $('#fOverseas').checked) {
+function offers(id, stockOnly = opt.stock, includeOverseas = opt.overseas) {
   const all = (S.prices[id] || []).concat(S.market[id] || []).filter((o) => (o.lang || 'en') === S.lang && (!stockOnly || o.inStock));
   const hk = all.filter((o) => o.region !== 'overseas');
   return (includeOverseas || (GAME.overseasFallback && !hk.length) ? all : hk).sort((a, b) => a.price - b.price);
 }
+// 篩選掣嘅狀態（讀一次就夠，幾萬張卡逐張問 DOM 會好慢）
+const opt = { get stock() { return $('#fStock').checked; }, get overseas() { return $('#fOverseas').checked; } };
 function range(id) {
   const o = offers(id);
   if (!o.length) return null;
@@ -171,23 +173,22 @@ function filtered() {
   const q = $('#q').value.trim().toLowerCase();
   const set = $('#fSet').value, rar = $('#fRarity').value, shop = $('#fShop').value;
   const priced = $('#fPriced').checked;
-  let list = S.cards.filter((c) => {
+  const watch = $('#fWatch').checked, buy = $('#fBuy').value, st = opt.stock, os = opt.overseas;
+  const list = S.cards.filter((c) => {
     if (set && c.set !== set) return false;
     if (rar && c.rarity !== rar) return false;
-    if (q && !`${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''}`.toLowerCase().includes(q)) return false;
-    if (shop && !offers(c.id).some((o) => o.shop === shop)) return false;
-    if (priced && !range(c.id)) return false;
-    if ($('#fWatch').checked && !isWatched(c.id)) return false;
-    if ($('#fBuy').value && buyOf(c.id) == null) return false;
+    if (q && !(c._q ||= `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''}`.toLowerCase()).includes(q)) return false;
+    if (shop && !offers(c.id, st, os).some((o) => o.shop === shop)) return false;
+    if (priced && !offers(c.id, st, os).length) return false;
+    if (watch && !isWatched(c.id)) return false;
+    if (buy && buyOf(c.id) == null) return false;
     return true;
   });
-  const sort = $('#sort').value;
-  const key = (c) => range(c.id);
-  if (sort === 'low') list.sort((a, b) => (key(a)?.min ?? 1e9) - (key(b)?.min ?? 1e9));
-  if (sort === 'high') list.sort((a, b) => (key(b)?.min ?? -1) - (key(a)?.min ?? -1));
-  if (sort === 'buy') list.sort((a, b) => (buyOf(b.id) ?? -1) - (buyOf(a.id) ?? -1));
-  if (sort === 'sources') list.sort((a, b) => (key(b)?.n ?? 0) - (key(a)?.n ?? 0));
-  return list;
+  // 排序用嘅數每張卡只計一次
+  const by = { low: (id) => -(offers(id, st, os)[0]?.price ?? 1e9), high: (id) => offers(id, st, os)[0]?.price ?? -1, buy: (id) => buyOf(id) ?? -1, sources: (id) => offers(id, st, os).length }[$('#sort').value];
+  if (!by) return list;
+  const v = new Map(list.map((c) => [c, by(c.id)]));
+  return list.sort((a, b) => v.get(b) - v.get(a));
 }
 
 // 同上一個記錄日比較香港最低價（▲ 升／▼ 跌，唔淨係靠顏色）
@@ -793,9 +794,8 @@ function bind() {
   $('#gameLogo').src = `/img/games/${GAME_ID}-bar.webp`; $('#gameLogo').alt = GAME.title;
   document.documentElement.dataset.game = GAME_ID;
   // 撳 logo 切換遊戲
-  const DESC = { 'hero-rush': '漫威超英擊戰', 'one-piece': '航海王卡牌遊戲', gundam: '高達卡牌遊戲', pokemon: '寶可夢集換式卡牌' };
   $('#gameMenu').innerHTML = `<div class="gmHead">${T('切換遊戲')}</div>`
-    + Object.entries(GAMES).map(([k, g]) => `<a href="/${k}/" class="gmItem g-${k}${k === GAME_ID ? ' on' : ''}"><img class="gameLogo" src="/img/games/${k}-bar.webp" alt="${esc(g.title)}" height="40"><span class="hint">${T(DESC[k] || '')}</span>${k === GAME_ID ? '<span class="gmNow">✓</span>' : ''}</a>`).join('')
+    + Object.entries(GAMES).map(([k, g]) => `<a href="/${k}/" class="gmItem g-${k}${k === GAME_ID ? ' on' : ''}"><img class="gameLogo" src="/img/games/${k}-bar.webp" alt="${esc(g.title)}" height="40"><span class="hint">${T(g.zh)}</span>${k === GAME_ID ? '<span class="gmNow">✓</span>' : ''}</a>`).join('')
     + `<a href="/" class="gmHome">🏠 ${T('主頁：熱門單卡')}</a>`;
   const gm = (open) => { $('#gameMenu').hidden = !open; $('#gamePick').setAttribute('aria-expanded', open); };
   $('#gamePick').addEventListener('click', (e) => { e.stopPropagation(); gm($('#gameMenu').hidden); });
@@ -876,6 +876,8 @@ function bind() {
 }
 
 (async function main() {
+  // 等晒後面嘅程式檔載入先開始：細卡表會快過佢哋載入完
+  if (document.readyState === 'loading') await new Promise((ok) => document.addEventListener('DOMContentLoaded', ok, { once: true }));
   bind();
   await Auth.init(); // 要喺讀分享連結之前：登入連結返嚟會帶住 #access_token
   try { await load(); } catch (e) {

@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, THEMES } from './config';
 import { toast } from './toast';
-import { abs, change, imgOf, money, r2, range, S, shopName, watchDrop, wKey } from './store';
+import { change, imgOf, imgSources, money, range, S, shopName, watchDrop, wKey } from './store';
 
 export const NO_OUTLINE = Platform.OS === 'web' ? { outlineStyle: 'none' } : null;
 export const open = (u) => u && Linking.openURL(u).catch(() => toast('開唔到連結'));
@@ -26,15 +26,18 @@ export function Btn({ t, icon, onPress, kind, busy, disabled, style, label }) {
 }
 // 分段掣：opts = [[值, 字]]
 export function Seg({ opts, value, onChange, scroll, style }) {
-  return (
-    <View style={[st.segs, scroll && { alignSelf: 'flex-start' }, style]}>
+  const many = opts.length > 6, ref = useRef(null); // 太多掣（揀遊戲）：可以左右掃，一開始掃到揀咗嗰個
+  const row = (
+    <View style={[st.segs, (scroll || many) && { alignSelf: 'flex-start' }, !many && style]}>
       {opts.map(([v, t]) => (
-        <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="button" accessibilityState={{ selected: v === value }} style={[st.seg, !scroll && { flex: 1 }, v === value && { backgroundColor: C.accent }]}>
+        <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="button" accessibilityState={{ selected: v === value }} onLayout={many && v === value ? (e) => ref.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 60), animated: false }) : undefined}
+          style={[st.seg, !scroll && !many && { flex: 1 }, v === value && { backgroundColor: C.accent }]}>
           <T s={13} b={v === value} c={v === value ? '#fff' : C.muted} numberOfLines={1}>{t}</T>
         </Pressable>
       ))}
     </View>
   );
+  return many ? <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={[{ flexGrow: 0 }, style]}>{row}</ScrollView> : row;
 }
 export const Empty = ({ t, busy, retry }) => (
   <View style={{ padding: 40, alignItems: 'center', gap: 14 }}>
@@ -51,11 +54,12 @@ export function Rar({ r }) {
   return <View style={[st.tag, { backgroundColor: RAR[k] || '#444b5e' }]}><T s={10} b c={['UR', 'HR', 'TR', 'LR'].includes(k) ? '#000' : '#fff'}>{r}</T></View>;
 }
 export const Tag = ({ t, c }) => <View style={[st.tag, { borderWidth: 1, borderColor: c || C.line }]}><T s={10} c={c || C.muted}>{t}</T></View>;
-// 先用 R2 嘅圖；未有（新卡，最遲一日內會補上）就用原本網址
-const bad = new Set();
+// 逐個來源試（R2 → 縮圖 → 原圖）；記低邊個唔得，之後唔再試
+const bad = new Map();
 export function Pic({ u, ...p }) {
   const [, again] = useState(0);
-  return <Image source={bad.has(u) ? abs(u) : r2(u)} onError={() => { if (u && !bad.has(u)) { bad.add(u); again((n) => n + 1); } }} cachePolicy="disk" {...p} />;
+  const src = imgSources(u), at = Math.min(bad.get(u) || 0, src.length - 1);
+  return <Image source={src[at]} onError={() => { if (u && at < src.length - 1) { bad.set(u, at + 1); again((n) => n + 1); } }} cachePolicy="disk" {...p} />;
 }
 export const CardImg = ({ c, lang, style }) => (
   <Pic u={imgOf(c, lang)} style={[{ aspectRatio: 5 / 7, borderRadius: 6, backgroundColor: C.panel2 }, style]} contentFit="cover" recyclingKey={c.id} transition={120} accessibilityLabel={c.nameZh || c.nameEn} />

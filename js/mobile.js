@@ -1,14 +1,14 @@
 'use strict';
 // App 版面（手機）：底部導航、「我的」頁、篩選彈出、返回鍵。主頁（index.html）同遊戲頁（app.html）共用。
 (() => {
-  const inGame = typeof GAME_ID !== 'undefined';
+  const inGame = typeof S !== 'undefined';
   const mq = matchMedia('(max-width: 860px)');
   const tr = (s) => (typeof T === 'function' ? T(s) : s);
   const q = (s) => document.querySelector(s);
   // 主頁撳「比價／交易／牌組」就去返上次睇嗰款遊戲
   if (inGame) localStorage.setItem('hr_last_game', GAME_ID);
   const saved = localStorage.getItem('hr_last_game');
-  const game = ['hero-rush', 'one-piece', 'gundam', 'pokemon'].includes(saved) ? saved : 'hero-rush';
+  const game = Object.hasOwn(GAMES, saved || '') ? saved : 'hero-rush';
 
   const ICON = {
     home: '<path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/>',

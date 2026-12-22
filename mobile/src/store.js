@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GAMES, IMG_BASE, SITE, THEME_NAME } from './config';
 import { getJson } from './files';
+import { shardOf, unpackCards, unpackHist, unpackPrices } from './pack';
 
 export const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', CNY: '¥' };
 export const S = {
@@ -32,18 +33,21 @@ export const r2 = (u) => {
   for (let i = 0; i < u.length; i++) { const c = u.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
   return `${IMG_BASE}/x/${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
 };
+// R2 未有嗰張圖：先用縮圖服務嘅細圖（有啲官網唔准直接嵌圖），再唔得先用原本網址（同網站 js/config.js 一致）
+export const imgSources = (u) => [...new Set([r2(u), /^https?:/.test(u || '') ? `https://wsrv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//, ''))}&w=400&output=webp&q=70` : abs(u), abs(u)])];
 export const imgOf = (c, lang = S.lang) => (lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl);
 export const nameOf = (c) => (S.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id;
 export const card = (id) => S.g?.byId.get(id);
 
 // ---------- 載入遊戲 ----------
 const cache = {};
-function setCards(g, id, cards) {
-  const { setOrder, rarOrder, byLang } = GAMES[id];
+function setCards(g, id, data) {
+  const cards = unpackCards(data);
+  const { setOrder, rarOrder, byLang, sorted } = GAMES[id];
   const setRank = (s) => { const i = setOrder.findIndex((p) => s.startsWith(p)); return i < 0 ? 99 : i; };
   const rarRank = (r) => { const i = rarOrder.indexOf(r); return i < 0 ? 99 : i; };
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-  if (!byLang) cards.sort((a, b) => setRank(a.set) - setRank(b.set) || cmp(a.set, b.set) || cmp(a.number, b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
+  if (!byLang && !sorted) cards.sort((a, b) => setRank(a.set) - setRank(b.set) || cmp(a.set, b.set) || cmp(a.number, b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
   g.cards = cards;
   g.byId = new Map(cards.map((c, i) => { c._i = i; c._q = `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''}`.toLowerCase(); return [c.id, c]; }));
   g.sets = [...new Map(cards.map((c) => [c.set, c.setNameZh || c.setName])).entries()];
@@ -54,7 +58,8 @@ function setCards(g, id, cards) {
   }
   g.rars = [...new Set(cards.map((c) => c.rarity).filter(Boolean))];
 }
-function setPrices(g, p) {
+function setPrices(g, data) {
+  const p = unpackPrices(data);
   g.prices = p.prices || {};
   g.shops = Object.fromEntries((p.shops || []).map((s) => [s.id, s]));
   g.shops.market = { id: 'market', name: '本站交易區' };
@@ -251,8 +256,8 @@ export async function loadEffect(c) {
   const e = (await g.effects)[c.id];
   return e && (S.lang === 'en' ? e[1] || e[0] : e[0] || e[1]);
 }
-export function loadHistory(id = S.gameId) {
-  const g = cache[id];
-  g.history ||= getJson(GAMES[id].data + 'history.json', (d) => { g.history = Promise.resolve(d); }).catch(() => { g.history = null; return { days: [], s: {} }; });
-  return g.history;
+// 大遊戲嘅走勢分 64 份（GAMES 嘅 shards），開一張卡只攞一份
+export function loadHistory(cardId, id = S.gameId) {
+  const h = (cache[id].history ||= {}), f = GAMES[id].shards ? `history/${shardOf(cardId)}.json` : 'history.json';
+  return (h[f] ||= getJson(GAMES[id].data + f, (d) => { h[f] = Promise.resolve(unpackHist(d)); }).then(unpackHist).catch(() => { delete h[f]; return { days: [], s: {} }; }));
 }

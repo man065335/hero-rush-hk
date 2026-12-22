@@ -22,14 +22,13 @@ main{padding:18px 16px 8px}
 h2{font-size:18px;margin:26px 0 10px;display:flex;align-items:center;gap:8px}
 h2 small{font-size:12px;color:var(--muted);font-weight:400}
 /* 遊戲 */
-.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.game{position:relative;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-decoration:none;overflow:hidden;transition:border-color .15s,transform .15s}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.game{position:relative;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);text-decoration:none;overflow:hidden;transition:border-color .15s,transform .15s}
 .game:hover,.game:focus-visible{border-color:var(--accent2);transform:translateY(-2px)}
 .game .art{width:100%;height:auto;border-radius:8px}
-.game b{font-size:16px;color:var(--text)}
-.game p{margin:4px 0 6px;color:var(--muted);font-size:13px}
+.game b{font-size:15px;color:var(--text)}
+.game p{margin:2px 0 4px;color:var(--muted);font-size:13px}
 .game .stats{font-size:12px;color:var(--text)}
-.game .go{position:absolute;right:14px;bottom:10px;color:var(--price);font-size:13px;font-weight:700}
 /* 行情入口 */
 .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
 .quick a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-decoration:none;font-weight:700;font-size:15px}
@@ -37,7 +36,7 @@ h2 small{font-size:12px;color:var(--muted);font-weight:400}
 .quick svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--price);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* 熱門 */
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px}
 .seg button{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;padding:6px 12px;border-radius:6px;cursor:pointer}
 .seg button.on{background:var(--accent);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -55,7 +54,7 @@ h2 small{font-size:12px;color:var(--muted);font-weight:400}
 .tag{display:inline-block;font-size:10px;padding:0 5px;border-radius:3px;background:var(--panel2);border:1px solid var(--line);margin-left:4px;color:var(--text)}
 .empty{grid-column:1/-1;color:var(--muted);padding:24px 0;text-align:center}
 footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
-@media (max-width:520px){.quick{gap:8px}.quick a{flex-direction:column;gap:4px;min-height:66px;font-size:13px}h1{font-size:20px}.games{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.seg button{padding:6px 9px}}
+@media (max-width:520px){.quick{gap:8px}.quick a{flex-direction:column;gap:4px;min-height:66px;font-size:13px}h1{font-size:20px}.games{grid-template-columns:repeat(2,1fr);gap:10px}.grid{grid-template-columns:repeat(2,1fr)}.seg button{padding:6px 9px}}
 </style>
 <link rel="stylesheet" href="/css/theme.css">
 <link rel="stylesheet" href="/css/app.css">
@@ -72,10 +71,19 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
 <main class="wrap">
   <h2>揀卡牌遊戲</h2>
   <div class="games">
-    <a class="game" href="/hero-rush/"><img class="art" src="/img/games/hero-rush.webp" width="752" height="400" alt="Marvel Hero Rush"><div><b>漫威超英擊戰</b><p>比價、組牌、交易區</p><div class="stats" data-stats="hero-rush"></div></div><span class="go">入去睇 →</span></a>
-    <a class="game" href="/gundam/"><img class="art" src="/img/games/gundam.webp" width="752" height="400" alt="GUNDAM CARD GAME"><div><b>高達卡牌遊戲</b><p>比價、組牌、交易區</p><div class="stats" data-stats="gundam"></div></div><span class="go">入去睇 →</span></a>
-    <a class="game" href="/one-piece/"><img class="art" src="/img/games/one-piece.webp" width="752" height="400" alt="One Piece Card Game"><div><b>航海王卡牌遊戲</b><p>比價、組牌、交易區</p><div class="stats" data-stats="one-piece"></div></div><span class="go">入去睇 →</span></a>
-    <a class="game" href="/pokemon/"><img class="art" src="/img/games/pokemon.webp" width="752" height="400" alt="Pokémon TCG"><div><b>寶可夢集換式卡牌</b><p>比價、組牌、交易區 · 日文／英文版</p><div class="stats" data-stats="pokemon"></div></div><span class="go">入去睇 →</span></a>
+    <a class="game" href="/hero-rush/"><img class="art" src="/img/games/hero-rush.webp" width="752" height="400" alt="Marvel Hero Rush"><div><b>漫威超英擊戰</b><p>英文／簡中版</p><div class="stats" data-stats="hero-rush"></div></div></a>
+    <a class="game" href="/gundam/"><img class="art" src="/img/games/gundam.webp" width="752" height="400" alt="GUNDAM CARD GAME"><div><b>高達卡牌遊戲</b><p>日文／英文版</p><div class="stats" data-stats="gundam"></div></div></a>
+    <a class="game" href="/one-piece/"><img class="art" src="/img/games/one-piece.webp" width="752" height="400" alt="One Piece Card Game"><div><b>航海王卡牌遊戲</b><p>日文版</p><div class="stats" data-stats="one-piece"></div></div></a>
+    <a class="game" href="/pokemon/"><img class="art" src="/img/games/pokemon.webp" width="752" height="400" alt="Pokémon TCG"><div><b>寶可夢集換式卡牌</b><p>日文／英文版</p><div class="stats" data-stats="pokemon"></div></div></a>
+    <a class="game" href="/yugioh/"><img class="art" src="/img/games/yugioh.webp" width="752" height="400" loading="lazy" alt="Yu-Gi-Oh! OCG"><div><b>遊戲王 OCG</b><p>日文版</p><div class="stats" data-stats="yugioh"></div></div></a>
+    <a class="game" href="/weiss-schwarz/"><img class="art" src="/img/games/weiss-schwarz.webp" width="752" height="400" loading="lazy" alt="Weiß Schwarz"><div><b>黑白雙翼 WS</b><p>日文版</p><div class="stats" data-stats="weiss-schwarz"></div></div></a>
+    <a class="game" href="/digimon/"><img class="art" src="/img/games/digimon.webp" width="752" height="400" loading="lazy" alt="Digimon Card Game"><div><b>數碼暴龍卡牌遊戲</b><p>日文版</p><div class="stats" data-stats="digimon"></div></div></a>
+    <a class="game" href="/union-arena/"><img class="art" src="/img/games/union-arena.webp" width="752" height="400" loading="lazy" alt="UNION ARENA"><div><b>Union Arena</b><p>日文版</p><div class="stats" data-stats="union-arena"></div></div></a>
+    <a class="game" href="/fusion-world/"><img class="art" src="/img/games/fusion-world.webp" width="752" height="400" loading="lazy" alt="Dragon Ball Super Card Game Fusion World"><div><b>龍珠超 Fusion World</b><p>日文版</p><div class="stats" data-stats="fusion-world"></div></div></a>
+    <a class="game" href="/riftbound/"><img class="art" src="/img/games/riftbound.webp" width="752" height="400" loading="lazy" alt="Riftbound"><div><b>符文戰場</b><p>英文版</p><div class="stats" data-stats="riftbound"></div></div></a>
+    <a class="game" href="/lorcana/"><img class="art" src="/img/games/lorcana.webp" width="752" height="400" loading="lazy" alt="Disney Lorcana"><div><b>迪士尼 Lorcana</b><p>英文版</p><div class="stats" data-stats="lorcana"></div></div></a>
+    <a class="game" href="/nikke/"><img class="art" src="/img/games/nikke.webp" width="752" height="400" loading="lazy" alt="NIKKE Nivel Arena"><div><b>勝利女神：妮姬</b><p>日文版</p><div class="stats" data-stats="nikke"></div></div></a>
+    <a class="game" href="/ultraman/"><img class="art" src="/img/games/ultraman.webp" width="752" height="400" loading="lazy" alt="Ultraman Card Game"><div><b>超人 Ultraman 卡牌遊戲</b><p>日文版</p><div class="stats" data-stats="ultraman"></div></div></a>
   </div>
 
   <nav class="quick" aria-label="行情">
@@ -92,18 +100,15 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
       <button data-k="mk">玩家最新放售</button>
     </div>
     <div class="seg" id="game">
-      <button data-g="" class="on">全部</button>
-      <button data-g="hero-rush">Hero Rush</button>
-      <button data-g="one-piece">One Piece</button>
-      <button data-g="gundam">Gundam</button>
-      <button data-g="pokemon">Pokémon</button>
     </div>
   </div>
   <div class="grid" id="hot"></div>
 </main>
 <footer><a href="/privacy/">私隱政策</a> · 價格為香港卡舖有貨最低價，只供參考；本網站與任何卡店無關。卡圖及卡名版權屬各遊戲版權持有人。</footer>
+<script src="/js/games.js"></script>
 <script src="/js/config.js"></script>
 <script src="/js/mobile.js"></script>
+<script src="/js/pack.js"></script>
 <script src="/js/home.js"></script>
 </body>
 </html>

@@ -134,9 +134,13 @@ appId: hk.cardprice.native.test
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "07b-own-sheet"
-- tapOn:
-    text: "儲存"
-    retryTapIfNoChange: true
+# 唔用 retryTapIfNoChange：多撳一下會撳中後面嘅卡
+- tapOn: "儲存"
+- runFlow:
+    when:
+      visible: "儲存"
+    commands:
+      - tapOn: "儲存"
 - extendedWaitUntil:
     visible: "我有 1 張"
     timeout: 30000
@@ -148,9 +152,13 @@ appId: hk.cardprice.native.test
 - eraseText: 8
 - inputText: "999"
 - takeScreenshot: "07c-alert-sheet"
-- tapOn:
-    text: "儲存"
-    retryTapIfNoChange: true
+# 唔用 retryTapIfNoChange：多撳一下會撳中後面嘅卡
+- tapOn: "儲存"
+- runFlow:
+    when:
+      visible: "儲存"
+    commands:
+      - tapOn: "儲存"
 - tapOn:
     text: "Allow|允許"
     optional: true

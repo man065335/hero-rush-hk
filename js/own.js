@@ -24,13 +24,11 @@ const Own = (() => {
   }
 
   // 總值走勢：用而家有嘅卡乘每日價錢。某日冇價就用前一個價，記錄開始之前用第一個價，免得假升假跌
-  const hist = {};
-  const loadHist = (g) => (hist[g] ||= (g === GAME_ID ? History.load() : fetch(GAMES[g].data + 'history.json').then((r) => r.json())).catch(() => { delete hist[g]; return { days: [], s: {} }; }));
   async function totals(list) {
-    const hs = Object.fromEntries(await Promise.all([...new Set(list.map((x) => x.r.g))].map(async (g) => [g, await loadHist(g)])));
-    const days = [...new Set(Object.values(hs).flatMap((h) => h.days))].sort(), sum = days.map(() => 0);
-    for (const { r } of list) {
-      const h = hs[r.g], ser = h.s[`${r.c}|${r.l}`];
+    const hs = await Promise.all(list.map(({ r }) => Pack.history(GAMES[r.g], r.c)));
+    const days = [...new Set([...new Set(hs)].flatMap((h) => h.days))].sort(), sum = days.map(() => 0);
+    for (const [i, { r }] of list.entries()) {
+      const h = hs[i], ser = h.s[`${r.c}|${r.l}`];
       const src = !ser ? [] : ser[0].some((v) => v != null) ? ser[0] : ser[2];
       const at = new Map(h.days.map((d, i) => [d, src[i]]));
       let v = src.find((x) => x != null) ?? value(r.g, r.c, r.l);

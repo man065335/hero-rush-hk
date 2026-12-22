@@ -30,10 +30,10 @@ export const value = (g, id, lang) => quote(g, id, lang)?.p ?? null;
 
 // 總值走勢：用而家有嘅卡乘每日價錢。某日冇價就用前一個價，記錄開始之前用第一個價，免得假升假跌
 export async function totals(rows) {
-  const hs = Object.fromEntries(await Promise.all([...new Set(rows.map((r) => r.g))].map(async (g) => [g, await loadHistory(g)])));
-  const days = [...new Set(Object.values(hs).flatMap((h) => h.days))].sort(), sum = days.map(() => 0);
-  for (const r of rows) {
-    const h = hs[r.g], ser = h.s[`${r.c}|${r.l}`];
+  const hs = await Promise.all(rows.map((r) => loadHistory(r.c, r.g)));
+  const days = [...new Set([...new Set(hs)].flatMap((h) => h.days))].sort(), sum = days.map(() => 0);
+  for (const [i, r] of rows.entries()) {
+    const h = hs[i], ser = h.s[`${r.c}|${r.l}`];
     const src = !ser ? [] : ser[0].some((v) => v != null) ? ser[0] : ser[2];
     const at = new Map(h.days.map((d, i) => [d, src[i]]));
     let v = src.find((x) => x != null) ?? value(r.g, r.c, r.l);

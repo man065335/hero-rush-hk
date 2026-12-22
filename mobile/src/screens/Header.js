@@ -12,6 +12,15 @@ const LOGO = {
   'one-piece': [require('../../assets/games/one-piece-bar.webp'), 431 / 160],
   gundam: [require('../../assets/games/gundam-bar.webp'), 335 / 160],
   pokemon: [require('../../assets/games/pokemon-bar.webp'), 431 / 160],
+  riftbound: [require('../../assets/games/riftbound-bar.webp'), 431 / 160],
+  digimon: [require('../../assets/games/digimon-bar.webp'), 431 / 160],
+  'union-arena': [require('../../assets/games/union-arena-bar.webp'), 431 / 160],
+  'weiss-schwarz': [require('../../assets/games/weiss-schwarz-bar.webp'), 431 / 160],
+  yugioh: [require('../../assets/games/yugioh-bar.webp'), 431 / 160],
+  lorcana: [require('../../assets/games/lorcana-bar.webp'), 431 / 160],
+  ultraman: [require('../../assets/games/ultraman-bar.webp'), 431 / 160],
+  nikke: [require('../../assets/games/nikke-bar.webp'), 431 / 160],
+  'fusion-world': [require('../../assets/games/fusion-world-bar.webp'), 431 / 160],
 };
 const Logo = ({ id, h }) => <Image source={LOGO[id][0]} style={{ height: h, width: h * LOGO[id][1], borderRadius: 6 }} />;
 

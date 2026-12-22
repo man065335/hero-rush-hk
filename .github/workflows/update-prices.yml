@@ -79,9 +79,40 @@ jobs:
         run: |
           git config user.name "price-bot"
           git config user.email "price-bot@users.noreply.github.com"
-          git add data/cards.json data/prices.json data/history.json data/sealed.json data/one-piece/prices.json data/one-piece/history.json data/one-piece/sealed.json data/gundam/prices.json data/gundam/history.json data/gundam/sealed.json data/pokemon/prices.json data/pokemon/history.json data/pokemon/sealed.json data/shop-days.json data/one-piece/shop-days.json data/gundam/shop-days.json data/pokemon/shop-days.json data/lows.json data/one-piece/lows.json data/gundam/lows.json data/pokemon/lows.json data/releases.json data/home.json data/img-sync hero-rush/card sitemap.xml
+          git add data hero-rush/card sitemap.xml
           git diff --cached --quiet || git commit -m "Update prices $(date -u +%Y-%m-%dT%H:%MZ)"
           # 跑緊期間呢條分支可能有新 commit：先 rebase 再 push，最多試 3 次（手動喺 staging 行都會推返去 staging）
+          for i in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          exit 1
+
+  # 共用引擎嘅遊戲（scripts/games/<遊戲>/game.mjs）：卡表同價錢一日更新一次。獨立一個 job，慢或者出錯都唔會阻到上面嘅遊戲
+  more-games:
+    needs: update
+    if: ${{ !cancelled() && (github.event.schedule == '0 23 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.light)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    concurrency: prices
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - name: Update card lists and prices
+        continue-on-error: true
+        run: node scripts/games/run.mjs all
+      - name: Build homepage data and image list
+        run: node scripts/build-home.mjs && node scripts/build-image-list.mjs
+      - name: Commit if changed
+        run: |
+          git config user.name "price-bot"
+          git config user.email "price-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Update prices (more games) $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3; do
             git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
             sleep 5

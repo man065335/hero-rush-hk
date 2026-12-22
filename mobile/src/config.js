@@ -55,4 +55,50 @@ export const GAMES = {
     rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'DR', 'TR', 'AR', 'IR', 'SR', 'SAR', 'SIR', 'UR', 'HR', 'MUR', 'MHR', 'ACE', 'S', 'SSR', 'BWR', 'FUR', 'MA', 'PR'], effectsFile: false,
     copyright: 'Pokémon / Nintendo / Creatures / GAME FREAK',
   },
+  // ---- 以下遊戲嘅卡表已經排好次序（sorted），走勢分 64 份（shards）----
+  riftbound: {
+    title: 'Riftbound', logo: 'RIFTBOUND', short: 'Riftbound', zh: '符文戰場', color: '#14202b', data: '/data/riftbound/',
+    langs: { en: '英文版' }, setOrder: [], sorted: true, shards: true, overseasFallback: true, rarOrder: ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'], effectsFile: false,
+    copyright: 'Riot Games',
+  },
+  digimon: {
+    title: 'Digimon Card Game', logo: 'DIGIMON CARD GAME', short: 'Digimon', zh: '數碼暴龍卡牌遊戲', color: '#1766b5', data: '/data/digimon/', yuyu: 'digi',
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['C', 'U', 'R', 'SR', 'UR', 'SEC', 'P'], effectsFile: false,
+    copyright: '本郷あきよし・東映アニメーション / BANDAI',
+  },
+  'union-arena': {
+    title: 'UNION ARENA', logo: 'UNION ARENA', short: 'Union Arena', zh: 'Union Arena 動漫對戰卡牌', color: '#e60012', data: '/data/union-arena/', yuyu: 'ua',
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['C', 'U', 'R', 'SR', 'UR', 'SP', 'OBC', 'PcC', 'PcR', 'PcSR', 'PR'], effectsFile: false,
+    copyright: '各作品版權持有人 / BANDAI',
+  },
+  'weiss-schwarz': {
+    title: 'Weiß Schwarz', logo: 'WEIẞ SCHWARZ', short: 'WS 黑白雙翼', zh: '黑白雙翼', color: '#5b6f8f', data: '/data/weiss-schwarz/', yuyu: 'ws',
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['C', 'CC', 'CR', 'U', 'R', 'RR', 'RRR', 'SR', 'SP', 'SSP', 'SEC', 'TD', 'PR'], effectsFile: false,
+    copyright: '各作品版權持有人 / bushiroad',
+  },
+  yugioh: {
+    title: 'Yu-Gi-Oh! OCG', logo: 'YU-GI-OH! OCG', short: '遊戲王', zh: '遊戲王 OCG', color: '#a8322a', data: '/data/yugioh/', yuyu: 'ygo',
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['N', 'NR', 'R', 'SR', 'UR', 'UL', 'SE', 'EXSE', 'CR', 'PSE', '20SE', 'QSE', 'HR'], effectsFile: false,
+    copyright: '高橋和希 スタジオ・ダイス／集英社 / KONAMI',
+  },
+  lorcana: {
+    title: 'Disney Lorcana TCG', logo: 'DISNEY LORCANA', short: 'Lorcana', zh: '迪士尼 Lorcana', color: '#1d1440', data: '/data/lorcana/',
+    langs: { en: '英文版' }, setOrder: [], sorted: true, shards: true, overseasFallback: true, rarOrder: ['Common', 'Uncommon', 'Rare', 'Super rare', 'Legendary', 'Epic', 'Enchanted', 'Iconic', 'Promo'], effectsFile: false,
+    copyright: 'Disney / Ravensburger',
+  },
+  ultraman: {
+    title: 'ULTRAMAN CARD GAME', logo: 'ULTRAMAN CARD GAME', short: 'Ultraman', zh: '超人 Ultraman 卡牌遊戲', color: '#d8272c', data: '/data/ultraman/',
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, noShops: true, rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'SP', 'SSSP', 'UR'], effectsFile: false,
+    copyright: '円谷プロ',
+  },
+  nikke: {
+    title: 'NIKKE × NIVEL ARENA', logo: 'NIKKE NIVEL ARENA', short: 'NIKKE', zh: '勝利女神：妮姬', color: '#3a3a3a', data: '/data/nikke/',
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, noShops: true, rarOrder: ['C', 'U', 'R', 'SR', 'P'], effectsFile: false,
+    copyright: 'SHIFT UP / Mint Games',
+  },
+  'fusion-world': {
+    title: 'Dragon Ball Super Card Game Fusion World', logo: 'DRAGON BALL FUSION WORLD', short: 'Dragon Ball', zh: '龍珠超 Fusion World', color: '#e8731a', data: '/data/fusion-world/', yuyu: 'dbf',
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SCR', 'PR'], effectsFile: false,
+    copyright: 'バードスタジオ／集英社・東映アニメーション / BANDAI',
+  },
 };

@@ -31,7 +31,7 @@ const EN = {
   '載入資料失敗：請用網頁伺服器開啟（例如 npx serve）': 'Failed to load data: open via a web server (e.g. npx serve)',
 
   // ---- 卡牌比價 ----
-  '搜尋卡名或編號，例如 Iron Man / BP01-001': 'Search card name or number, e.g. Iron Man / BP01-001',
+  '搜尋卡名或編號': 'Search card name or number',
   '顯示方式': 'View',
   '格仔': 'Grid',
   '▦ 格仔': '▦ Grid',

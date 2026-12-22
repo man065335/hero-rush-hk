@@ -64,7 +64,7 @@ export function Lines({ days, ser, at, setAt }) {
 export default function Chart({ id }) {
   const [h, setH] = useState(null), [n, setN] = useState(30), [at, setAt] = useState(null), [table, setTable] = useState(false);
   const lang = S.lang;
-  useEffect(() => { let live = true; loadHistory().then((d) => live && setH(d)); return () => { live = false; }; }, [id]);
+  useEffect(() => { let live = true; loadHistory(id).then((d) => live && setH(d)); return () => { live = false; }; }, [id]);
   useEffect(() => { setAt(null); }, [id, n, lang]);
   const head = <T s={16} b>價格走勢</T>;
   if (!h) return <View style={{ gap: 6 }}>{head}<Hint>載入緊…</Hint></View>;

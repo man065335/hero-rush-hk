@@ -1,7 +1,8 @@
-// 每款遊戲嘅設定。網址第一段決定遊戲：/hero-rush/、/one-piece/
+// 每款遊戲嘅設定（全站共用一份，主頁、行情頁、遊戲頁都讀呢度）。網址第一段決定遊戲：/hero-rush/、/one-piece/
+// short = 細標籤用嘅名，zh = 中文名
 const GAMES = {
   'hero-rush': {
-    title: 'Marvel Hero Rush', logo: 'MARVEL HERO RUSH',
+    title: 'Marvel Hero Rush', short: 'Hero Rush', zh: '漫威超英擊戰', logo: 'MARVEL HERO RUSH',
     data: '/data/', store: 'hr_', pngKey: 'herorush-deck',
     langs: { en: '英文版', zh: '簡中版' },
     setOrder: ['BP', 'SP', 'LP', 'SD', 'CB', 'EB', 'TB', 'PB'],
@@ -10,7 +11,7 @@ const GAMES = {
     copyright: 'Marvel / Jason Entertainment',
   },
   'one-piece': {
-    title: 'One Piece Card Game', logo: 'ONE PIECE CARD GAME',
+    title: 'One Piece Card Game', short: 'One Piece', zh: '航海王卡牌遊戲', logo: 'ONE PIECE CARD GAME',
     data: '/data/one-piece/', store: 'op_', pngKey: 'onepiece-deck', yuyu: 'opc',
     langs: { ja: '日文版' },
     setOrder: ['OP', 'ST', 'EB', 'PRB', 'FAMILY', 'P', 'LTD'],
@@ -19,7 +20,7 @@ const GAMES = {
     copyright: '尾田栄一郎／集英社・フジテレビ・東映アニメーション / BANDAI',
   },
   gundam: {
-    title: 'GUNDAM CARD GAME', logo: 'GUNDAM CARD GAME',
+    title: 'GUNDAM CARD GAME', short: 'Gundam', zh: '高達卡牌遊戲', logo: 'GUNDAM CARD GAME',
     data: '/data/gundam/', store: 'gd_', pngKey: 'gundam-deck', yuyu: 'gcg',
     langs: { ja: '日文版', en: '英文版' },
     setOrder: ['GD', 'ST', 'EB', 'SC', 'LTD', 'BETA', 'BASIC', 'P'],
@@ -28,12 +29,58 @@ const GAMES = {
     copyright: '創通・サンライズ / BANDAI',
   },
   pokemon: {
-    title: 'Pokémon TCG', logo: 'POKÉMON TCG',
+    title: 'Pokémon TCG', short: 'Pokémon', zh: '寶可夢集換式卡牌', logo: 'POKÉMON TCG',
     data: '/data/pokemon/', store: 'pk_', pngKey: 'pokemon-deck', yuyu: 'poc',
     langs: { ja: '日文版', en: '英文版' },
     setOrder: [], rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'DR', 'TR', 'AR', 'IR', 'SR', 'SAR', 'SIR', 'UR', 'HR', 'MUR', 'MHR', 'ACE', 'S', 'SSR', 'BWR', 'FUR', 'MA', 'PR'],
     cardPages: false, trade: true, effectsFile: false, byLang: true, overseasFallback: true,
     copyright: 'Pokémon / Nintendo / Creatures / GAME FREAK',
+  },
+  // ---- 以下遊戲用共用引擎（scripts/games/engine.mjs）：卡表已經排好次序（sorted），走勢分 64 份（shards）----
+  riftbound: {
+    title: 'Riftbound', short: 'Riftbound', zh: '符文戰場', logo: 'RIFTBOUND',
+    data: '/data/riftbound/', store: 'rb_', pngKey: 'riftbound-deck', langs: { en: '英文版' }, setOrder: [], rarOrder: ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'],
+    trade: true, sorted: true, shards: true, overseasFallback: true, copyright: 'Riot Games',
+  },
+  digimon: {
+    title: 'Digimon Card Game', short: 'Digimon', zh: '數碼暴龍卡牌遊戲', logo: 'DIGIMON CARD GAME',
+    data: '/data/digimon/', store: 'dg_', pngKey: 'digimon-deck', yuyu: 'digi', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['C', 'U', 'R', 'SR', 'UR', 'SEC', 'P'],
+    trade: true, sorted: true, shards: true, copyright: '本郷あきよし・東映アニメーション / BANDAI',
+  },
+  'union-arena': {
+    title: 'UNION ARENA', short: 'Union Arena', zh: 'Union Arena 動漫對戰卡牌', logo: 'UNION ARENA',
+    data: '/data/union-arena/', store: 'ua_', pngKey: 'unionarena-deck', yuyu: 'ua', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['C', 'U', 'R', 'SR', 'UR', 'SP', 'OBC', 'PcC', 'PcR', 'PcSR', 'PR'],
+    trade: true, sorted: true, shards: true, copyright: '各作品版權持有人 / BANDAI',
+  },
+  'weiss-schwarz': {
+    title: 'Weiß Schwarz', short: 'WS 黑白雙翼', zh: '黑白雙翼', logo: 'WEIẞ SCHWARZ',
+    data: '/data/weiss-schwarz/', store: 'ws_', pngKey: 'ws-deck', yuyu: 'ws', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['C', 'CC', 'CR', 'U', 'R', 'RR', 'RRR', 'SR', 'SP', 'SSP', 'SEC', 'TD', 'PR'],
+    trade: true, sorted: true, shards: true, copyright: '各作品版權持有人 / bushiroad',
+  },
+  yugioh: {
+    title: 'Yu-Gi-Oh! OCG', short: '遊戲王', zh: '遊戲王 OCG', logo: 'YU-GI-OH! OCG',
+    data: '/data/yugioh/', store: 'yg_', pngKey: 'yugioh-deck', yuyu: 'ygo', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['N', 'NR', 'R', 'SR', 'UR', 'UL', 'SE', 'EXSE', 'CR', 'PSE', '20SE', 'QSE', 'HR'],
+    trade: true, sorted: true, shards: true, copyright: '高橋和希 スタジオ・ダイス／集英社 / KONAMI',
+  },
+  lorcana: {
+    title: 'Disney Lorcana TCG', short: 'Lorcana', zh: '迪士尼 Lorcana', logo: 'DISNEY LORCANA',
+    data: '/data/lorcana/', store: 'lc_', pngKey: 'lorcana-deck', langs: { en: '英文版' }, setOrder: [], rarOrder: ['Common', 'Uncommon', 'Rare', 'Super rare', 'Legendary', 'Epic', 'Enchanted', 'Iconic', 'Promo'],
+    trade: true, sorted: true, shards: true, overseasFallback: true, copyright: 'Disney / Ravensburger',
+  },
+  ultraman: {
+    title: 'ULTRAMAN CARD GAME', short: 'Ultraman', zh: '超人 Ultraman 卡牌遊戲', logo: 'ULTRAMAN CARD GAME',
+    data: '/data/ultraman/', store: 'um_', pngKey: 'ultraman-deck', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'SP', 'SSSP', 'UR'],
+    trade: true, sorted: true, shards: true, noShops: true, copyright: '円谷プロ',
+  },
+  nikke: {
+    title: 'NIKKE × NIVEL ARENA', short: 'NIKKE', zh: '勝利女神：妮姬', logo: 'NIKKE NIVEL ARENA',
+    data: '/data/nikke/', store: 'nk_', pngKey: 'nikke-deck', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['C', 'U', 'R', 'SR', 'P'],
+    trade: true, sorted: true, shards: true, noShops: true, copyright: 'SHIFT UP / Mint Games',
+  },
+  'fusion-world': {
+    title: 'Dragon Ball Super Card Game Fusion World', short: 'Dragon Ball', zh: '龍珠超 Fusion World', logo: 'DRAGON BALL FUSION WORLD',
+    data: '/data/fusion-world/', store: 'db_', pngKey: 'fusionworld-deck', yuyu: 'dbf', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SCR', 'PR'],
+    trade: true, sorted: true, shards: true, copyright: 'バードスタジオ／集英社・東映アニメーション / BANDAI',
   },
 };
 const GAME_ID = Object.hasOwn(GAMES, location.pathname.split('/')[1]) ? location.pathname.split('/')[1] : 'hero-rush';
