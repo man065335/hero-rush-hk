@@ -41,6 +41,11 @@ export function parseList(wt) {
 // 卡嘅編號：淨係用英數同「-」，最長 30 個字（資料庫上限），撞咗先加 ~2
 const clean = (s) => s.replace(/[^\w/.]+/g, '-').replace(/^-|-$/g, '');
 export const idOf = (base, rar, ids) => { const r = clean(rar), b = `${clean(base).slice(0, 26 - r.length)}-${r}`; let id = b; for (let i = 2; ids.has(id); i++) id = `${b}~${i}`; ids.add(id); return id; };
+// 官方名用全形英數，轉返半形先好睇同搵得到；圖款說明轉中文
+const half = (s) => s.replace(/[Ａ-Ｚａ-ｚ０-９．，＋＆：／－＃＠％＿]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\u3000/g, ' ').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').trim();
+const ALT = { 'alternate artwork': '新繪', 'alternate art': '新繪', 'new artwork': '新繪', 'extended art': '擴圖', 'extended alternate artwork': '新繪擴圖', 'international artwork': '國際版繪圖', 'edited artwork': '修改繪圖', 'Manga-Style': '漫畫風', 'Manga-Style Monochrome Version': '漫畫風黑白', 'Manga-Style Color Version': '漫畫風彩色', 'Asian-English': '亞英', Chinese: '中文' };
+export const altOf = (a) => ALT[a] || half(a.replace(/^(\d+)(?:st|nd|rd|th) artwork$/, '第 $1 款繪圖'));
+export const jaOf = half;
 const RUSH = /^RD\//; // Rush Duel 係另一隻遊戲
 
 export default {
@@ -84,8 +89,8 @@ export default {
         const p = info(c.name), img = p?.['Card image name']?.[0] || c.name.replace(/[^\p{L}\p{N}]/gu, ''), pre = c.number.split('-')[0], f = files.get(`${img}-${pre}`) || {};
         const any = Object.values(f)[0] || byName.get(img) || '';
         return c.rars.map((r) => {
-          const id = idOf(c.number || `${set}-${img}`, rarOf(r), ids), nameJa = (plain(p?.['Japanese name']?.[0]) || c.name) + (c.alt ? `（${c.alt === 'alternate artwork' ? '新繪' : c.alt}）` : '');
-          return { id, number: c.number || set, lang: 'ja', src: s.name, set, setName: s.ja, rarity: rarOf(r), nameJa, nameZh: nameJa, nameEn: c.name, imageUrl: any };
+          const id = idOf(c.number || `${set}-${img}`, rarOf(r), ids), nameJa = half(plain(p?.['Japanese name']?.[0]) || c.name) + (c.alt ? `（${altOf(c.alt)}）` : '');
+          return { id, number: c.number || set.replace(/~\d+$/, ''), lang: 'ja', src: s.name, set, setName: half(s.ja), rarity: rarOf(r), nameJa, nameZh: nameJa, nameEn: c.name, imageUrl: any };
         });
       }));
     }

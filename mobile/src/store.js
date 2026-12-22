@@ -184,6 +184,7 @@ export function sealedSets() {
   const rank = (x) => { const i = order.findIndex((p) => x.startsWith(p)); return i < 0 ? 99 : i; };
   return Object.keys(sets).filter((id) => sets[id].box.length || sets[id].deck?.length).sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1)).map((id) => [id, sets[id]]);
 }
+export const setCode = (s) => s.replace(/~\d+$/, ''); // 遊戲王有同代號嘅系列，內部用 ~2 分開，唔使俾人見到
 export const setTitle = (id) => (S.g.sets.find(([s]) => s === id)?.[1] || '').replace(/^.*「(.+)」$/, '$1'); // 「拡張パック「…」」淨係要入面個名
 
 // ---------- 瀏覽紀錄同收藏（三隻遊戲一齊；只存喺手機）----------

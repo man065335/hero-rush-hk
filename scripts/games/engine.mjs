@@ -24,7 +24,7 @@ export async function page(url, { json = false, headers = {}, tries = 4 } = {}) 
   }
 }
 const SUIT = { hearts: '♥', clubs: '♣', spades: '♠', diams: '♦' };
-export const text = (s) => String(s ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&(hearts|clubs|spades|diams);/g, (_, n) => SUIT[n]).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+export const text = (s) => String(s ?? '').replace(/<\/?[a-z!][^>]*>/gi, '').replace(/&amp;/g, '&').replace(/&(hearts|clubs|spades|diams);/g, (_, n) => SUIT[n]).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
   .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
 // 全形英數、各款橫線、星星統一寫法
 export const norm = (s) => String(s ?? '').replace(/[－–—‐−]/g, '-').replace(/[Ａ-Ｚａ-ｚ０-９＋／]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/☆/g, '★').replace(/\s+/g, ' ').trim();

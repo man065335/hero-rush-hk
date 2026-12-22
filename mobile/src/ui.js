@@ -61,7 +61,7 @@ export function Pic({ u, ...p }) {
   const src = imgSources(u), at = Math.min(bad.get(u) || 0, src.length - 1);
   return <Image source={src[at]} onError={() => { if (u && at < src.length - 1) { bad.set(u, at + 1); again((n) => n + 1); } }} cachePolicy="disk" {...p} />;
 }
-export const CardImg = ({ c, lang, style }) => (
+export const CardImg = ({ c, lang, style }) => (!imgOf(c, lang) ? <View style={[{ aspectRatio: 5 / 7, borderRadius: 6, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' }, style]}><Hint s={10}>未有卡圖</Hint></View> :
   <Pic u={imgOf(c, lang)} style={[{ aspectRatio: 5 / 7, borderRadius: 6, backgroundColor: C.panel2 }, style]} contentFit="cover" recyclingKey={c.id} transition={120} accessibilityLabel={c.nameZh || c.nameEn} />
 );
 export function Chg({ id }) {

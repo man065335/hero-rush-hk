@@ -1,7 +1,7 @@
 import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { C } from '../config';
-import { boxUnit, buyPrice, cheapestBox, emit, filterCards, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setQty, setTitle, switchGame, useS } from '../store';
+import { boxUnit, buyPrice, cheapestBox, emit, filterCards, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setCode, setQty, setTitle, switchGame, useS } from '../store';
 import { addCart } from '../cart';
 import { Btn, CardImg, Check, Empty, Hint, Icon, NO_OUTLINE, Pic, Price, Rar, Select, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
@@ -56,7 +56,7 @@ function Boxes({ nav }) {
           <Pressable key={id} onPress={() => nav.navigate('Box', { set: id })} accessibilityRole="button" accessibilityLabel={`${id} 盒價`} style={{ width: 188, flexDirection: 'row', gap: 9, backgroundColor: C.panel, borderRadius: 11, borderWidth: 1, borderColor: C.line, padding: 8 }}>
             {s.img ? <Pic u={s.img} style={{ width: 50, height: 54, borderRadius: 5, backgroundColor: '#fff' }} contentFit="contain" /> : <Icon n="cube" s={40} c={C.muted} />}
             <View style={{ flex: 1 }}>
-              <T s={13} b>{id}{b.region === 'overseas' ? <Hint s={11}>  海外</Hint> : b.inStock ? null : <Hint s={11}>  缺貨</Hint>}</T><Hint s={11} numberOfLines={1}>{setTitle(id)}</Hint>
+              <T s={13} b>{setCode(id)}{b.region === 'overseas' ? <Hint s={11}>  海外</Hint> : b.inStock ? null : <Hint s={11}>  缺貨</Hint>}</T><Hint s={11} numberOfLines={1}>{setTitle(id)}</Hint>
               <T s={12} b c={C.price} numberOfLines={1}>{boxUnit(s)} {money(b.price)}</T>
               {s.packsPerBox ? <Hint s={11} numberOfLines={1}>每包約 {money(b.price / s.packsPerBox)}</Hint> : null}
             </View>
@@ -104,7 +104,7 @@ export default function Market({ navigation }) {
       )}
       <Sheet visible={sheet} onClose={() => setSheet(false)} title="篩選"
         footer={<View style={{ flexDirection: 'row', gap: 10 }}><Btn t="重設" onPress={reset} style={{ flex: 1 }} /><Btn t={`睇 ${res.list.length} 張卡`} kind="primary" onPress={() => setSheet(false)} style={{ flex: 2 }} /></View>}>
-        <Select label="系列" value={f.set} onChange={(x) => set({ set: x })} opts={[['', '全部系列'], ...(S.g?.sets || []).map(([s, n]) => [s, n && n !== s ? `${s} ${n}` : s])]} />
+        <Select label="系列" value={f.set} onChange={(x) => set({ set: x })} opts={[['', '全部系列'], ...(S.g?.sets || []).map(([s, n]) => [s, n && n !== s ? `${setCode(s)} ${n}` : s])]} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Select style={{ flex: 1 }} label="稀有度" value={f.rar} onChange={(x) => set({ rar: x })} opts={[['', '全部稀有度'], ...(S.g?.rars || []).map((r) => [r, r])]} />
           <Select style={{ flex: 1 }} label="排序" value={f.sort} onChange={(x) => set({ sort: x })} opts={[['num', '按編號'], ['low', '價錢：平至貴'], ['high', '價錢：貴至平'], ['sources', '最多報價'], ...(buyers.length ? [['buy', '卡舖收價：貴至平']] : [])]} />

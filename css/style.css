@@ -30,6 +30,7 @@ main { padding: 12px 16px; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .filters input[type=search] { flex: 1 1 240px; }
+.filters select { min-width: 0; max-width: min(100%, 320px); }
 .chk { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
 .resultInfo { color: var(--muted); margin: 0 0 8px; }
 

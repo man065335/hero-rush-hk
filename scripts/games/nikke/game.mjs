@@ -29,6 +29,7 @@ export default {
         c = { id: '', number: t[0], lang: 'ja', src: x.wr, set: code || 'PROMO', setName: code ? pack.replace(/NivelArena/, ' ').replace(/\s+/g, ' ').trim() : 'プロモーション', rarity: text(h.match(/レアリティ\s*<\/td>\s*<td>([\s\S]*?)<\/td>/)?.[1]), nameJa: name, nameZh: name, nameEn: '', imageUrl: `${SITE}/data/file/cardlists/${x.img}` };
       } catch (e) { down = true; console.log(`  nikke: stopped at ${out.length} (${e.message}), rest next time`); } // 中途斷咗：已攞到嘅照存，下次再補
       if (!c) continue;
+      if (x.wr === '563') c.number = 'BT01-013'; // 官網漏咗編號，卡面印住 BT01-013
       const k = (n.get(c.number) || 0) + 1; n.set(c.number, k);
       out.push({ ...c, id: k > 1 ? `${c.number}_${k}` : c.number, variant: k });
       if (out.length % 100 === 0) console.log(`  ${out.length}/${uniq.length}`);

@@ -3,7 +3,7 @@ import { bySet, hk, page, text } from '../engine.mjs';
 import { sleep } from '../../shops.mjs';
 
 const LIST = 'https://www.unionarena-tcg.com/jp/cardlist/', RARS = ['SR', 'R', 'U', 'C', 'UR', 'SP', 'PcSR', 'PcR', 'PcC', 'OBC', 'PR'];
-const cardsIn = (html) => [...html.matchAll(/detail_iframe\.php\?card_no=([^"&]+)[^>]*><img[^>]*data-src="([^"]+)" alt="([^"]*)"/g)].map(([, id, img, alt]) => ({ id: text(id), img: img.split('?')[0], name: text(alt).replace(/^\S+\s*/, '') }));
+const cardsIn = (html) => [...html.matchAll(/detail_iframe\.php\?card_no=([^"&]+)[^>]*><img[^>]*data-src="([^"]+)" alt="([^>]*?)"\s*(?:\/?>|[\w-]+=)/g)].map(([, id, img, alt]) => ({ id: text(id), img: img.split('?')[0], name: text(alt).replace(/^\S+\s*/, '') }));
 
 export default {
   id: 'union-arena', dir: 'data/union-arena/', langs: ['ja'],

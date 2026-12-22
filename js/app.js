@@ -38,7 +38,7 @@ async function load() {
 
 const SET_ORDER = GAME.setOrder;
 const RAR_ORDER = GAME.rarOrder;
-const img = (c) => HR_IMG(S.lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl);
+const img = (c) => { const u = S.lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl; return u ? HR_IMG(u) : '/img/no-card.svg'; };
 // 英文版顯示英文名，其他版本（簡中／日文）顯示中文名
 const name = (c) => (S.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id;
 const shopName = (id) => T(S.shops[id]?.name || id);
@@ -151,10 +151,11 @@ function deckRows() {
 }
 
 // ---------- market view ----------
+const setCode = (s) => s.replace(/~\d+$/, ''); // 遊戲王有同代號嘅系列，內部用 ~2 分開，唔使俾人見到
 function fillFilters() {
   for (const id of ['#fSet', '#fRarity', '#fShop']) $(id).innerHTML = $(id).options[0].outerHTML;
   const sets = [...new Map(S.cards.map((c) => [c.set, c.setName])).entries()];
-  $('#fSet').innerHTML += sets.map(([s, n]) => `<option value="${esc(s)}">${esc(s)}${n ? ' ' + esc(n) : ''}</option>`).join('');
+  $('#fSet').innerHTML += sets.map(([s, n]) => `<option value="${esc(s)}">${esc(setCode(s))}${n ? ' ' + esc(n) : ''}</option>`).join('');
   const rars = [...new Set(S.cards.map((c) => c.rarity).filter(Boolean))];
   $('#fRarity').innerHTML += rars.map((r) => `<option>${esc(r)}</option>`).join('');
   const group = (label, list) => (list.length ? `<optgroup label="${label}">${list.map((s) => `<option value="${esc(s.id)}">${esc(T(s.name))}${s.country && s.region === 'overseas' ? T('（{c}）', { c: esc(T(s.country)) }) : ''}</option>`).join('')}</optgroup>` : '');
@@ -282,7 +283,7 @@ function openCard(id) {
   Mine.seen(id);
   $('#dlgImg').src = img(c);
   $('#dlgTitle').textContent = name(c);
-  $('#dlgMeta').textContent = [c.number, c.rarity, c.setName || c.set, S.lang === 'zh' ? c.nameEn : c.nameZh].filter(Boolean).join(' · ');
+  $('#dlgMeta').textContent = [c.number, c.rarity, c.setName || c.set, (S.lang === 'zh' ? [c.nameEn] : [c.nameZh, c.nameEn]).find((n) => n && n !== name(c))].filter(Boolean).join(' · ');
   if (c.unofficial) $('#dlgMeta').textContent += ' · ' + T('官方卡表未收錄此版本，圖片暫用普通版');
   $('#dlgPage').parentElement.hidden = !GAME.cardPages;
   $('#dlgPage').href = `/${GAME_ID}/card/` + encodeURIComponent(id);
@@ -743,7 +744,7 @@ function renderBoxStrip() {
     const per = s.packsPerBox ? `<span class="bsPer">${T('每包約 {p}', { p: money(b.price / s.packsPerBox) })}</span>` : '';
     return `<button class="boxTile" data-set="${esc(id)}" title="${esc(T('撳入去睇各舖原盒／單包價'))}">
       ${s.img ? `<img src="${esc(HR_IMG(s.img))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="bsNoImg">📦</span>'}
-      <span class="bsTxt"><b>${esc(id)}</b> <span data-noi18n>${esc(setTitle(id))}</span>
+      <span class="bsTxt"><b>${esc(setCode(id))}</b> <span data-noi18n>${esc(setTitle(id))}</span>
       <span class="bsBox">${T(boxUnit(s))} ${money(b.price)}${b.region === 'overseas' ? ` <small>${T('海外')}</small>` : b.inStock ? '' : ` <small>${T('缺貨')}</small>`}</span>${per}</span>
     </button>`;
   }).join('');
@@ -759,7 +760,7 @@ function openBox(id) {
   const b = cheapestBox(s);
   const per = s.packsPerBox ? `<p class="bsSum">${T('每盒 {n} 包，最平有貨原盒每包約 {p}', { n: s.packsPerBox, p: money(b.price / s.packsPerBox) })}</p>` : '';
   $('#sealedList').innerHTML = `<div class="bsHead">${s.img ? `<img src="${esc(HR_IMG(s.img))}" alt="" referrerpolicy="no-referrer">` : ''}
-    <div><h3>${esc(id)} <span data-noi18n>${esc(setTitle(id))}</span></h3>${per}</div></div>
+    <div><h3>${esc(setCode(id))} <span data-noi18n>${esc(setTitle(id))}</span></h3>${per}</div></div>
     ${table(T('原盒'), s.box)}${table(T('預組（一副）'), s.deck || [])}${table(T('單包'), s.pack)}${!GAME.byLang && [...s.box, ...(s.deck || []), ...s.pack].some((o) => !o.lang && o.region !== 'overseas') ? `<p class="hint">${T('有啲卡店冇寫明係邊個語言版本，買之前記得問清楚。')}</p>` : ''}`;
   $('#boxDlg').showModal();
 }

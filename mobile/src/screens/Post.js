@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, GAMES } from '../config';
-import { best, card, deckRows, ensureGame, game, money, nameOf, read, S, save, switchGame, useS } from '../store';
+import { best, card, deckRows, ensureGame, game, money, nameOf, read, S, save, setCode, switchGame, useS } from '../store';
 import { setCart } from '../cart';
 import { suggest } from '../own';
 import { COND, CONTACT, createListing, refreshMarket, uploadPhotos } from '../market';
@@ -34,7 +34,7 @@ function PickCard({ visible, onClose, onPick, onGame }) {
     <Sheet visible={visible} onClose={onClose} title="揀卡牌">
       <Select label="遊戲" value={S.gameId} onChange={change} disabled={busy} opts={Object.entries(GAMES).map(([g, x]) => [g, `${x.short}（${x.zh}）`])} />
       {busy ? <Hint>載入緊…</Hint> : null}
-      <Select label="系列" value={set} onChange={setSet} disabled={busy} placeholder="揀系列" opts={S.g.sets.map(([id, n]) => [id, n && n !== id ? `${id} ${n}` : id])} />
+      <Select label="系列" value={set} onChange={setSet} disabled={busy} placeholder="揀系列" opts={S.g.sets.map(([id, n]) => [id, n && n !== id ? `${setCode(id)} ${n}` : id])} />
       <Select label="卡牌" value="" disabled={busy || !set} placeholder={set ? '揀卡' : '先揀系列'} opts={S.g.cards.filter((c) => c.set === set && (!c.lang || c.lang === S.lang)).map((c) => [c.id, optLabel(c), c])} onChange={(id) => { onPick(id); afterSheet(onClose); }} />
       <Field label="或者直接搜尋" value={q} onChangeText={setQ} placeholder="輸入卡名或編號" autoCorrect={false} />
       <View>{hits.map((c) => (
