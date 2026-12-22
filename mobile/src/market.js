@@ -18,7 +18,7 @@ const auth = async () => { const t = await token(); return { apikey: SUPABASE_KE
 export async function api(path, body) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { method: body ? 'POST' : 'GET', headers: { ...(await auth()), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const text = await res.text();
-  if (!res.ok) { let m = `HTTP ${res.status}`; try { m = JSON.parse(text).message || m; } catch {} throw new Error(MSG[m] || m); }
+  if (!res.ok) { let m = `HTTP ${res.status}`; try { m = JSON.parse(text).message || m; } catch {} throw new Error(MSG[m] || (/listings_game_check/.test(m) ? '呢隻遊戲嘅交易區仲未開放，過一陣再試' : m)); }
   return text ? JSON.parse(text) : null;
 }
 const hex = (n) => [...Crypto.getRandomBytes(n)].map((b) => b.toString(16).padStart(2, '0')).join('');

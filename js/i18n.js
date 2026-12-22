@@ -412,6 +412,7 @@ const EN = {
   '請填寫聯絡方法': 'Please enter your contact',
   '已放帖！可以喺「我的帖子」修改或落架': 'Posted! You can edit or remove it under “My posts”',
   '放帖失敗：': 'Post failed: ',
+  '呢隻遊戲嘅交易區仲未開放，過一陣再試': 'Trading for this game is not open yet. Please try again later',
   '由牌組一鍵出售': 'Sell cards from deck',
   '由牌組一鍵徵求': 'Want cards from deck',
   '售價': 'Price',
