@@ -59,10 +59,11 @@ const money = (n) => {
 };
 
 // 海外報價（未計運費）預設唔計入最平價；剔「計埋海外報價」先計。卡牌詳情（includeOverseas）永遠顯示。
+// 寶可夢（overseasFallback）：張卡冇香港報價就顯示海外參考價，唔係成版「暫無公開報價」
 function offers(id, stockOnly = $('#fStock').checked, includeOverseas = $('#fOverseas').checked) {
-  return (S.prices[id] || []).concat(S.market[id] || [])
-    .filter((o) => (o.lang || 'en') === S.lang && (!stockOnly || o.inStock) && (includeOverseas || o.region !== 'overseas'))
-    .sort((a, b) => a.price - b.price);
+  const all = (S.prices[id] || []).concat(S.market[id] || []).filter((o) => (o.lang || 'en') === S.lang && (!stockOnly || o.inStock));
+  const hk = all.filter((o) => o.region !== 'overseas');
+  return (includeOverseas || (GAME.overseasFallback && !hk.length) ? all : hk).sort((a, b) => a.price - b.price);
 }
 function range(id) {
   const o = offers(id);

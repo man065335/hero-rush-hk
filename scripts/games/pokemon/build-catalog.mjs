@@ -4,6 +4,7 @@
 // 英文：TCGdex（https://tcgdex.dev，免費公開），Scarlet & Violet 同 Mega Evolution 系列。
 // 日文同英文嘅卡號、系列唔同，所以每張卡有 lang，網站淨係顯示揀咗嗰個語言嘅卡。
 // 執行：node scripts/games/pokemon/build-catalog.mjs [ja] [en]
+// 日文詳細頁好慢咁攞（每 2 秒一張）；JA_CACHE=檔案 會每 50 張儲低一次，中途停咗下次由嗰度繼續；JA_MAX=數目 限制今次攞幾多張
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
 const root = new URL('../../../', import.meta.url);
@@ -19,6 +20,7 @@ async function get(url, json = true) {
     const res = await fetch(url, { headers: UA }).catch((e) => ({ ok: false, status: e.message }));
     if (res.ok) return json ? res.json() : res.text();
     if (res.status === 404) return null;
+    if (res.status === 403) throw Object.assign(new Error(`${url}: HTTP 403`), { blocked: true }); // 人哋封咗就即刻停，唔好再試
     if (i >= 3) throw new Error(`${url}: HTTP ${res.status}`);
     await sleep(3000 * (i + 1));
   }
@@ -40,24 +42,31 @@ async function buildJa() {
   const page = await get(`${PC}/card-search/`, false);
   const products = [...page.matchAll(/\{ name: "pg", value: "([^"]+)", group: "[^"]*", label: "([^"]*)" \}/g)].map((m) => ({ pg: m[1], name: m[2] }));
   if (products.length < 50) throw new Error(`only ${products.length} products on the official search page`);
-  const known = new Map(old.filter((c) => c.lang === 'ja').map((c) => [c.cid, c]));
+  const CACHE = process.env.JA_CACHE;
+  const cached = CACHE ? await readFile(CACHE, 'utf8').then(JSON.parse).catch(() => []) : [];
+  const known = new Map([...old, ...cached].filter((c) => c.lang === 'ja').map((c) => [c.cid, c]));
+  const saveCache = () => CACHE && writeFile(CACHE, JSON.stringify([...known.values()]));
   const seen = new Map(); // cardID → { product, thumb, name }
   for (const p of products) {
     for (let pageNo = 1; ; pageNo++) {
       const d = await get(`${PC}/card-search/resultAPI.php?keyword=&se_ta=&regulation_sidebar_form=all&pg=${encodeURIComponent(p.pg)}&illust=&sm_and_keyword=true&page=${pageNo}`);
       for (const c of d?.cardList || []) if (!seen.has(c.cardID)) seen.set(c.cardID, { product: p, thumb: c.cardThumbFile, name: c.cardNameViewText });
-      await sleep(400);
+      await sleep(1500);
       if (!d || pageNo >= d.maxPage) break;
     }
   }
   const ids = [...seen.keys()];
-  const todo = ids.filter((id) => !known.has(id));
+  const todo = ids.filter((id) => !known.has(id)).slice(0, Number(process.env.JA_MAX) || Infinity);
   console.log(`ja: ${products.length} products, ${ids.length} cards, ${todo.length} new`);
   const icons = new Map();
   let done = 0;
-  await pool(todo, 3, 300, async (cid) => {
+  for (const cid of todo) {
     const s = seen.get(cid);
-    const html = await get(`${PC}/card-search/details.php/card/${cid}/regu/all`, false);
+    let html;
+    try { html = await get(`${PC}/card-search/details.php/card/${cid}/regu/all`, false); } catch (e) {
+      if (!e.blocked) throw e;
+      console.log(`ja: blocked after ${done} cards — stopped, will continue next run`); break;
+    }
     const sub = (html || '').match(/class="subtext[^"]*">([\s\S]*?)<\/div>/)?.[1] || '';
     const set = sub.match(/alt="([^"]+)"/)?.[1] || s.thumb.split('/').at(-2);
     const num = sub.replace(/<[^>]+>|&nbsp;/g, ' ').match(/([0-9A-Z-]+)\s*\/\s*([0-9A-Z-]+)/);
@@ -71,12 +80,15 @@ async function buildJa() {
       dex: Number(html?.match(/<h4>No\.(\d+)/)?.[1]) || null,
       imageUrl: PC + s.thumb,
     });
-    if (++done % 500 === 0) console.log(`ja: ${done}/${todo.length}`);
-  });
+    if (++done % 50 === 0) { await saveCache(); console.log(`ja: ${done}/${todo.length}`); }
+    await sleep(2000);
+  }
+  await saveCache();
   if (icons.size) console.log('ja rarity icons:', Object.fromEntries(icons));
   // 新產品排先（官方清單本身係新到舊）
   const order = new Map(products.map((p, i) => [p.pg, i]));
-  return ids.map((id) => known.get(id)).sort((a, b) => order.get(a.pg) - order.get(b.pg) || a.localId.localeCompare(b.localId, 'en', { numeric: true }));
+  // 未攞到詳細資料（卡號、稀有度）嘅卡今次唔放入，下次再攞
+  return ids.filter((id) => known.has(id)).map((id) => known.get(id)).sort((a, b) => order.get(a.pg) - order.get(b.pg) || a.localId.localeCompare(b.localId, 'en', { numeric: true }));
 }
 
 // ---------- 英文 ----------

@@ -1,11 +1,12 @@
 // 寶可夢價錢 → data/pokemon/prices.json 同 history.json
 // 英文版：TCGdex 逐張卡提供美國 TCGplayer（USD，市價）同歐洲 Cardmarket（EUR，走勢價），當海外參考價。
 //         要逐張問，所以只喺朝早嗰次（或者手動）抓；其餘沿用上次價錢。
-// 日文版：暫時未有香港卡舖賣日文單卡（BG 嘅寶可夢單卡係繁中版），之後搵到卡舖再加。
+// 日文版：香港卡舖（shops.mjs，而家有皇巢）；標題嘅系列 + 卡號對返卡表。BG 嘅寶可夢單卡係繁中版，未加。
 // 用法：node scripts/games/pokemon/update-prices.mjs [--skip-heavy]
 import { readFile, writeFile } from 'node:fs/promises';
 import { fetchFx } from '../../overseas.mjs';
 import { marketPrices } from '../../market-prices.mjs';
+import { shops as hkShops } from './shops.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const DIR = 'data/pokemon/';
@@ -42,6 +43,7 @@ function tcgplayer(p) {
 const cardmarket = (p) => (p?.trend > 0 ? p.trend : p?.avg > 0 ? p.avg : null);
 
 const SHOPS = [
+  ...hkShops,
   { id: 'tcgplayer', name: 'TCGplayer', url: 'https://www.tcgplayer.com', platform: 'TCGdex', region: 'overseas', country: '美國', currency: 'USD', heavy: true },
   { id: 'cardmarket', name: 'Cardmarket', url: 'https://www.cardmarket.com', platform: 'TCGdex', region: 'overseas', country: '歐洲', currency: 'EUR', heavy: true },
 ];
@@ -55,6 +57,27 @@ const keepOld = (ids, why) => {
   for (const [id, list] of Object.entries(old.prices || {})) for (const o of list) if (ids.includes(o.shop)) { add(id, { ...o, stale: true }); n++; }
   report.push(`${ids.join('+')}: ${why} — kept ${n} old prices`);
 };
+
+// ---------- 香港卡舖（日文版） ----------
+const byNum = new Map();
+for (const c of cards) if (c.lang === 'ja') (byNum.get(`${c.set.toUpperCase()}|${c.localId}`) || byNum.set(`${c.set.toUpperCase()}|${c.localId}`, []).get(`${c.set.toUpperCase()}|${c.localId}`)).push(c);
+const unmatched = [];
+for (const shop of hkShops) {
+  const t0 = Date.now();
+  try {
+    const rows = await shop.fetchListings();
+    let matched = 0;
+    for (const r of rows) {
+      const cands = byNum.get(`${r.set}|${r.localId}`) || [];
+      // 同一系列同一卡號得一張先配；有幾張就要稀有度一樣
+      const hit = cands.length === 1 ? cands[0] : cands.find((c) => c.rarity && c.rarity === r.rarity);
+      if (!hit || !(r.price >= 1 && r.price < 99999)) { unmatched.push(`${shop.id}: ${r.title} $${r.price}`); continue; }
+      add(hit.id, { shop: shop.id, price: r.price, inStock: !!r.inStock, lang: 'ja', kind: 'shop' });
+      matched++;
+    }
+    report.push(`${shop.id}: ${rows.length} listings, ${matched} matched (${Date.now() - t0}ms)`);
+  } catch (e) { keepOld([shop.id], `FAILED (${e.message})`); }
+}
 
 if (skipHeavy) keepOld(['tcgplayer', 'cardmarket'], 'skipped (heavy)');
 else {
@@ -72,7 +95,7 @@ else {
     });
     if (fail > en.length / 4) throw new Error(`${fail} of ${en.length} cards failed`);
     report.push(`tcgdex: ${en.length} cards, ${n} prices, ${fail} failed (${Date.now() - t0}ms)`);
-  } catch (e) { for (const k of Object.keys(prices)) delete prices[k]; keepOld(['tcgplayer', 'cardmarket'], `FAILED (${e.message})`); }
+  } catch (e) { for (const [k, l] of Object.entries(prices)) { prices[k] = l.filter((o) => o.region !== 'overseas'); if (!prices[k].length) delete prices[k]; } keepOld(['tcgplayer', 'cardmarket'], `FAILED (${e.message})`); }
 }
 
 // ---------- 每日價格記錄（同其他遊戲一樣格式：香港最低、香港中位數、海外最低、本站玩家放售最低） ----------
@@ -114,8 +137,9 @@ for (const [k, ser] of Object.entries(hist.s)) {
 }
 await writeFile(new URL(DIR + 'prices.json', root), JSON.stringify({
   updatedAt: new Date().toISOString(), fx, chg,
-  shops: SHOPS.map(({ heavy, ...s }) => s),
+  shops: SHOPS.map(({ heavy, fetchListings, ...s }) => ({ region: 'hk', country: '香港', currency: 'HKD', ...s })),
   prices,
 }));
 console.log(report.join('\n'));
-console.log(`cards with prices: ${Object.keys(prices).length}`);
+console.log(`cards with prices: ${Object.keys(prices).length}, unmatched listings: ${unmatched.length}`);
+if (process.env.UNMATCHED) await writeFile(process.env.UNMATCHED, unmatched.join('\n'));
