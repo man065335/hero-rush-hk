@@ -513,3 +513,28 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .pfPick { display: flex; gap: 10px; align-items: flex-end; }
 .pfPick img { width: 56px; border-radius: 4px; }
 .pfPick label { flex: 1; min-width: 0; }
+
+/* ---------- 我的卡冊、放售建議價 ---------- */
+.ownHead { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.ownHead p { margin: 4px 0 0; }
+.ownHead p .chg { font-size: 14px; }
+#ownTotal { display: block; color: var(--price); font-size: 34px; line-height: 1.25; }
+#ownChart { margin-top: 10px; }
+.ownBar { display: flex; gap: 8px; margin: 14px 0 6px; }
+.ownBar select { min-height: 40px; min-width: 0; }
+#ownList { list-style: none; margin: 0 0 12px; padding: 0; }
+#ownList li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+#ownList .ownCard { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; background: none; border: 0; border-radius: 0; text-align: left; }
+#ownList img, #ownList .noImg { flex: none; width: 58px; aspect-ratio: 5 / 7; border-radius: 5px; object-fit: cover; background: var(--panel2); }
+#ownList .n { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+#ownList .n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ownList small { color: var(--muted); }
+#ownList .r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+#ownList .r > b { color: var(--price); font-size: 16px; }
+#ownList .b { display: flex; gap: 6px; }
+#ownList .b button { min-height: 36px; padding: 0 12px; }
+.ownLine .watchBtn { margin-left: 0; }
+.suggest { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); font-size: 14px; }
+.suggest[hidden] { display: none; }
+.suggest small { display: block; color: var(--muted); font-size: 12px; }
+.suggest button { flex: none; min-height: 36px; }

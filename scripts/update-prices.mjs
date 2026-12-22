@@ -6,6 +6,7 @@ import { shops } from './shops.mjs';
 import { overseas, fetchFx } from './overseas.mjs';
 import { buildSealed } from './sealed.mjs';
 import { marketPrices } from './market-prices.mjs';
+import { shopDays } from './shop-days.mjs';
 
 // 露天標題多數冇講係咩語言版本：只收有註明 英文版／簡中 嘅
 const SOURCES = [
@@ -125,7 +126,6 @@ try {
   market = r.market;
   report.push(`market: ${r.n} sell listings, ${Object.keys(market).length} card prices`);
 } catch (e) { report.push(`market: FAILED (${e.message})`); }
-const chg = {};
 {
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   let idx = hist.days.indexOf(today);
@@ -161,12 +161,8 @@ const chg = {};
   for (const [k, ser] of Object.entries(hist.s)) if (ser.every((arr) => arr.every((v) => v == null))) delete hist.s[k];
   await writeFile(new URL('data/history.json', root), JSON.stringify(hist));
 }
-// 同上一個有記錄嘅日子比較香港最低價：chg[key] = [之前, 今日]
-for (const [k, ser] of Object.entries(hist.s)) {
-  const lo = ser[0], last = lo.length - 1;
-  if (lo[last] == null) continue;
-  for (let i = last - 1; i >= 0; i--) if (lo[i] != null) { chg[k] = [lo[i], lo[last]]; break; }
-}
+// 升跌：同上一個有記錄嘅日子比較，只計兩日都有貨嘅同一批香港舖：chg[key] = [之前, 今日]
+const chg = await shopDays(new URL('data/shop-days.json', root), prices, ['en', 'zh']);
 report.push(`history: ${hist.days.length} day(s), ${Object.keys(hist.s).length} series, ${Object.keys(chg).length} with change`);
 
 const out = {

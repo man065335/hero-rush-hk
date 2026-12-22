@@ -300,6 +300,7 @@ function openCard(id) {
         <td>${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener">連結</a>` : ''}</td></tr>`).join('')
     : `<tr><td colspan="5" class="no">${T('暫無{l}公開報價', { l: LANG_LABEL[S.lang] })}</td></tr>`;
   if (typeof Market !== 'undefined') Market.renderCard(id); else $('#dlgPM').hidden = true;
+  Own.button(id);
   History.render(id, $('#dlgHist'));
   $('#cardDlg').showModal();
 }
@@ -746,10 +747,11 @@ function openBox(id) {
   $('#boxDlg').showModal();
 }
 function switchView(v) {
-  document.querySelectorAll('.tab, .appNav a').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
+  document.querySelectorAll('.tab, .appNav a').forEach((t) => t.classList.toggle('active', t.dataset.view === v || (v === 'own' && t.dataset.view === 'me')));
   document.querySelectorAll('.view').forEach((x) => x.classList.toggle('active', x.id === 'view-' + v));
   history.replaceState({ ...history.state, view: v }, ''); // 重新整理之後留喺呢頁（mobile.js 讀返）
   window.scrollTo(0, 0);
+  if (v === 'own') Own.render();
 }
 function showUpdated() {
   $('#updated').textContent = S.updatedAt ? T('價格更新於 {t} · {n} 張卡', { t: fmtTime(S.updatedAt), n: S.cards.length }) : T('{n} 張卡 · 未有價格資料', { n: S.cards.length });
@@ -759,7 +761,7 @@ function setLang(l) {
   S.lang = l; localStorage.setItem(K('lang'), l);
   if (GAME.byLang) { S.cards = S.all.filter((c) => c.lang === l); fillFilters(); showUpdated(); }
   document.querySelectorAll('.edition button').forEach((b) => b.classList.toggle('active', b.dataset.lang === l));
-  renderGrid(); renderDeckAll(); renderBoxStrip();
+  renderGrid(); renderDeckAll(); renderBoxStrip(); Own.render();
   if (typeof Market !== 'undefined') Market.render();
 }
 
@@ -802,7 +804,7 @@ function bind() {
   $('#fCur').addEventListener('change', (e) => {
     S.cur = e.target.value; localStorage.setItem('hr_cur', S.cur);
     $('#curNote').hidden = S.cur === 'HKD';
-    renderGrid(); renderDeckAll(); renderBoxStrip(); if (S.dlgCard && $('#cardDlg').open) openCard(S.dlgCard);
+    renderGrid(); renderDeckAll(); renderBoxStrip(); Own.render(); if (S.dlgCard && $('#cardDlg').open) openCard(S.dlgCard);
     if (typeof Market !== 'undefined') Market.render();
   });
   $('#curNote').hidden = S.cur === 'HKD';
@@ -869,6 +871,7 @@ function bind() {
   showUpdated();
   initDecks();
   Mine.init();
+  Own.init();
   readShareLink();
   fillFilters();
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === S.mode));

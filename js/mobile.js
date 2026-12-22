@@ -31,7 +31,7 @@
     switchView(a.dataset.view);
   });
   // #view=…：由主頁撳入嚟；history.state：重新整理之後返去原本嗰頁
-  const link = (location.hash.match(/^#view=(market|trade|deck|me)$/) || [])[1], want = link || history.state?.view;
+  const link = (location.hash.match(/^#view=(market|trade|deck|own|me)$/) || [])[1], want = link || history.state?.view;
   if (want) {
     if (link) history.replaceState(null, '', location.pathname + location.search);
     else if (history.state.tab) Market.setTab(history.state.tab);

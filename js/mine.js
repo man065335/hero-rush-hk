@@ -34,6 +34,12 @@ const Mine = (() => {
         ${fav ? `<button type="button" class="ghost" data-unfav="${esc(`${r.g}|${r.c}|${r.l}`)}" aria-label="${T('取消收藏')}">★</button>` : ''}</li>`;
     }).join('') || `<li class="empty">${T(fav ? '未有收藏。喺卡牌詳情撳「☆ 收藏此卡」，減價會提你。' : '未有紀錄。睇過嘅卡會喺呢度出現。')}</li>`;
   }
+  // 開卡牌詳情；其他遊戲嘅卡就轉過去
+  function go(g, c, l) {
+    if (g !== GAME_ID) { localStorage.setItem(GAMES[g].store + 'lang', l); location.href = `/${g}/#card=${encodeURIComponent(c)}`; return; }
+    if (l !== S.lang) setLang(l);
+    openCard(c);
+  }
   function open(k) { kind = k; render(); $('#mineDlg').showModal(); $('#mineList').scrollTop = 0; }
 
   function init() {
@@ -51,12 +57,9 @@ const Mine = (() => {
         delete w[`${c}|${l}`]; localStorage.setItem(GAMES[g].store + 'watch', JSON.stringify(w));
         count(); render(); if (g === GAME_ID) renderGrid(false);
       } else if (b) {
-        const [g, c, l] = b.dataset.mine.split('|');
-        if (g !== GAME_ID) { localStorage.setItem(GAMES[g].store + 'lang', l); location.href = `/${g}/#card=${encodeURIComponent(c)}`; return; }
-        if (l !== S.lang) setLang(l);
-        openCard(c);
+        go(...b.dataset.mine.split('|'));
       }
     });
   }
-  return { init, seen, count };
+  return { init, seen, count, go };
 })();

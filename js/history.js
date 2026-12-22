@@ -154,5 +154,12 @@ const History = (() => {
     el.querySelectorAll('[data-hrange]').forEach((b) => b.addEventListener('click', () => { range = Number(b.dataset.hrange); render(id, el); }));
   }
 
-  return { render, load };
+  // 淨係畫線圖（我的卡冊總值）
+  function line(el, days, name, data) {
+    const series = [{ name, color: SERIES[0].color, data, lastIdx: data.length - 1 }];
+    const geom = chartSVG(days, series, Math.max(300, Math.min(900, Math.round(el.clientWidth || 560))));
+    el.innerHTML = `<div class="hChart">${geom.svg}<div class="htip" hidden></div></div>`;
+    bindHover(el.firstChild, days, series, geom);
+  }
+  return { render, load, line };
 })();

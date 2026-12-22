@@ -6,6 +6,7 @@ import { shops as hkShops } from './shops.mjs';
 import { yuyutei, kyo } from '../../overseas-games.mjs';
 import { fetchFx } from '../../overseas.mjs';
 import { marketPrices } from '../../market-prices.mjs';
+import { shopDays } from '../../shop-days.mjs';
 import { buildSealed } from './sealed.mjs';
 
 const root = new URL('../../../', import.meta.url);
@@ -157,12 +158,8 @@ for (const id of new Set([...Object.keys(prices), ...Object.keys(market).map((k)
 while (hist.days.length > 180) { hist.days.shift(); for (const ser of Object.values(hist.s)) ser.forEach((a) => a.shift()); }
 for (const [k, ser] of Object.entries(hist.s)) if (ser.every((a) => a.every((v) => v == null))) delete hist.s[k];
 await writeFile(new URL(DIR + 'history.json', root), JSON.stringify(hist));
-const chg = {};
-for (const [k, ser] of Object.entries(hist.s)) {
-  const lo = ser[0], last = lo.length - 1;
-  if (lo[last] == null) continue;
-  for (let i = last - 1; i >= 0; i--) if (lo[i] != null) { chg[k] = [lo[i], lo[last]]; break; }
-}
+// 升跌：只計兩日都有貨嘅同一批香港舖，加新舖唔會當成跌價
+const chg = await shopDays(new URL(DIR + 'shop-days.json', root), prices, LANGS);
 
 await writeFile(new URL(DIR + 'prices.json', root), JSON.stringify({
   updatedAt: new Date().toISOString(), fx, chg,

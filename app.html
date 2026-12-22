@@ -41,6 +41,7 @@
     <button class="tab active" data-view="market">卡牌比價</button>
     <button class="tab" data-view="trade">交易區 <span class="badge" id="mkBadge">0</span></button>
     <button class="tab" data-view="deck">我的牌組 <span class="badge" id="deckCountBadge">0</span></button>
+    <button class="tab" data-view="own">我的卡冊 <span class="badge" id="ownN">0</span></button>
   </nav>
   <div class="gameMenu" id="gameMenu" hidden></div>
   <button id="authBtn" class="authBtn" type="button" hidden>登入</button>
@@ -220,9 +221,30 @@
     </div>
   </section>
 
+  <!-- ========== 我的卡冊 ========== -->
+  <section id="view-own" class="view">
+    <p class="empty" id="ownEmpty">卡冊未有卡。打開任何一張卡，撳「＋ 我有呢張」，就會計到成副身家值幾多。</p>
+    <div id="ownBody" hidden>
+      <div class="ownHead">
+        <span class="hint">總值</span>
+        <b id="ownTotal" data-noi18n></b>
+        <p id="ownGain"></p>
+        <p class="hint" id="ownInfo"></p>
+        <div id="ownChart"></div>
+      </div>
+      <div class="ownBar">
+        <select id="ownGame" aria-label="遊戲" hidden></select>
+        <select id="ownSort" aria-label="排序"><option value="new">最新加入</option><option value="high">總值高至低</option><option value="gain">賺得最多</option></select>
+      </div>
+      <ul id="ownList"></ul>
+      <p class="hint">總值用香港卡舖最低價計；寶可夢冇香港價就用海外參考價。價格只供參考，唔代表一定賣得到呢個價。</p>
+    </div>
+  </section>
+
   <!-- ========== 我的（只喺 App 版面出現） ========== -->
   <section id="view-me" class="view">
     <button type="button" class="meCard" id="meAuth" hidden><span class="av" id="meAv" data-noi18n>?</span><span><b id="meName" data-noi18n></b><small id="meSub"></small></span></button>
+    <button type="button" class="meOwn" id="meOwn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500A1.500 1.500 0 0 1 5.500 4H19v16H5.500A1.500 1.500 0 0 1 4 18.500zM8 4v16M11.500 8.500h4M11.500 12h4"/></svg><span>我的卡冊</span><i id="meOwnN" data-noi18n></i></button>
     <div class="meQuad">
       <button type="button" id="meSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4M3.5 4v4.4h4.4M12 7.5V12l3 2"/></svg><span>瀏覽紀錄</span></button>
       <button type="button" id="meDeck"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="16" rx="2"/><path d="M5 7l-1.6.6a1.5 1.5 0 0 0-.8 2L7 20.5"/></svg><span>我的牌組</span></button>
@@ -258,6 +280,7 @@
       <p id="dlgMeta" class="meta"></p>
       <div id="dlgBest" class="dlgBest"></div>
       <p class="hint"><a id="dlgPage" href="/card/" target="_blank" rel="noopener">此卡專頁（可分享）</a></p>
+      <p class="ownLine"><button type="button" id="dlgOwn" class="watchBtn"></button></p>
       <p id="dlgEffect" class="effect"></p>
       <div id="dlgVers" class="vers"></div>
       <div class="qtyRow">
@@ -379,6 +402,21 @@
   </div>
 </dialog>
 
+<dialog id="ownDlg">
+  <form class="reportForm" id="ownForm">
+    <h3 id="ownTitle" data-noi18n></h3>
+    <div class="row2">
+      <label>我有幾多張 <input id="ownQty" type="number" min="1" max="999" required></label>
+      <label>每張買入價 HK$（可留空） <input id="ownCost" type="number" min="0" max="1000000" step="0.1" inputmode="decimal"></label>
+    </div>
+    <div class="formBtns">
+      <button type="button" id="ownDel" class="danger">移除</button>
+      <button type="button" id="ownCancel">取消</button>
+      <button type="submit" class="primary">儲存</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="boxDlg">
   <div class="boxDlgBody">
     <button class="close" id="boxDlgClose" aria-label="關閉">×</button>
@@ -414,6 +452,7 @@
         <select id="pfCond"><option value="">不註明</option><option value="new">全新</option><option value="near">近全新</option><option value="played">有使用痕跡</option></select>
       </label>
     </div>
+    <p class="suggest" id="pfSuggest" hidden></p>
     <label>交收地區（可留空） <input id="pfArea" maxlength="30" placeholder="例如 旺角／觀塘／可郵寄"></label>
     <div class="row2">
       <label>聯絡方式
@@ -457,6 +496,7 @@
         <tbody id="bfRows"></tbody>
       </table>
     </div>
+    <button type="button" id="bfSuggest">全部填建議價</button>
     <p class="bfSummary" id="bfSummary"></p>
     <div class="bfSplit" id="bfSplitWrap">
       <label class="chk"><input type="radio" name="bfSplit" value="each" checked> 逐張分開放帖（買家可以散買，最多 10 款）</label>
@@ -504,6 +544,7 @@
 <script src="/js/settings.js"></script>
 <script src="/js/market.js"></script>
 <script src="/js/mine.js"></script>
+<script src="/js/own.js"></script>
 <script src="/js/mobile.js"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
 </body>
