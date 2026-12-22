@@ -27,6 +27,14 @@ const GAMES = {
     cardPages: false, trade: true, effectsFile: true,
     copyright: '創通・サンライズ / BANDAI',
   },
+  pokemon: {
+    title: 'Pokémon TCG', logo: 'POKÉMON TCG',
+    data: '/data/pokemon/', store: 'pk_', pngKey: 'pokemon-deck',
+    langs: { en: '英文版' }, // 日文卡表準備緊，攞到就加返 ja: '日文版'（放喺前面）
+    setOrder: [], rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'DR', 'TR', 'AR', 'IR', 'SR', 'SAR', 'SIR', 'UR', 'HR', 'MUR', 'MHR', 'ACE', 'S', 'SSR', 'PR'],
+    cardPages: false, trade: true, effectsFile: false, byLang: true,
+    copyright: 'Pokémon / Nintendo / Creatures / GAME FREAK',
+  },
 };
 const GAME_ID = Object.hasOwn(GAMES, location.pathname.split('/')[1]) ? location.pathname.split('/')[1] : 'hero-rush';
 const GAME = GAMES[GAME_ID];

@@ -11,7 +11,7 @@ import { latestSells } from '../market';
 import { Empty, Hint, Pic, Rar, Seg, T, Tag } from '../ui';
 
 // 官方 Logo（來自各遊戲官網），隨 App 打包
-const LOGO = { 'hero-rush': require('../../assets/games/hero-rush.webp'), 'one-piece': require('../../assets/games/one-piece.webp'), gundam: require('../../assets/games/gundam.webp') };
+const LOGO = { 'hero-rush': require('../../assets/games/hero-rush.webp'), 'one-piece': require('../../assets/games/one-piece.webp'), gundam: require('../../assets/games/gundam.webp'), pokemon: require('../../assets/games/pokemon.webp') };
 const pct = (x) => (x.price - x.prev) / x.prev;
 const two = (n) => String(n).padStart(2, '0');
 
@@ -69,7 +69,7 @@ export default function Home({ navigation }) {
           return (
             <Pressable key={id} onPress={() => go(id)} accessibilityRole="button" accessibilityLabel={g.title} style={{ width: 212, backgroundColor: C.panel, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 12, gap: 9 }}>
               <Image source={LOGO[id]} style={{ height: 100, borderRadius: 8 }} contentFit="cover" />
-              <T b>{g.zh}</T><Hint>{d ? `${d.cards} 張卡 · ${d.priced} 張有價` : ' '}</Hint>
+              <T b>{g.zh}</T><Hint>{d ? `${d.cards} 張卡 · ${d.priced ? d.priced + ' 張有價' : '海外參考價'}` : ' '}</Hint>
             </Pressable>
           );
         })}

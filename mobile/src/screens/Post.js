@@ -27,14 +27,14 @@ const optLabel = (c) => {
 function PickCard({ visible, onClose, onPick, onGame }) {
   const [q, setQ] = useState(''), [set, setSet] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => { if (visible) setQ(''); }, [visible]);
-  const k = q.trim().toLowerCase(), hits = k ? S.g.cards.filter((c) => c._q.includes(k)).slice(0, 30) : [];
+  const k = q.trim().toLowerCase(), hits = k ? S.g.cards.filter((c) => (!c.lang || c.lang === S.lang) && c._q.includes(k)).slice(0, 30) : [];
   const change = async (g) => { if (g === S.gameId) return; setBusy(true); if (await onGame(g)) { setSet(''); setQ(''); } setBusy(false); };
   return (
     <Sheet visible={visible} onClose={onClose} title="揀卡牌">
       <Select label="遊戲" value={S.gameId} onChange={change} disabled={busy} opts={Object.entries(GAMES).map(([g, x]) => [g, `${x.short}（${x.zh}）`])} />
       {busy ? <Hint>載入緊…</Hint> : null}
       <Select label="系列" value={set} onChange={setSet} disabled={busy} placeholder="揀系列" opts={S.g.sets.map(([id, n]) => [id, n && n !== id ? `${id} ${n}` : id])} />
-      <Select label="卡牌" value="" disabled={busy || !set} placeholder={set ? '揀卡' : '先揀系列'} opts={S.g.cards.filter((c) => c.set === set).map((c) => [c.id, optLabel(c), c])} onChange={(id) => { onPick(id); afterSheet(onClose); }} />
+      <Select label="卡牌" value="" disabled={busy || !set} placeholder={set ? '揀卡' : '先揀系列'} opts={S.g.cards.filter((c) => c.set === set && (!c.lang || c.lang === S.lang)).map((c) => [c.id, optLabel(c), c])} onChange={(id) => { onPick(id); afterSheet(onClose); }} />
       <Field label="或者直接搜尋" value={q} onChangeText={setQ} placeholder="輸入卡名或編號" autoCorrect={false} />
       <View>{hits.map((c) => (
         <Pressable key={c.id} onPress={() => { onPick(c.id); onClose(); }} accessibilityRole="button" style={st.opt}>

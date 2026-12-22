@@ -11,7 +11,7 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 http.createServer(async (req, res) => {
   let p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([\\/]\.\.)+/, '');
   if (p.endsWith('/') || p.endsWith('\\')) p += 'index.html';
-  if (/^[\\/](hero-rush|one-piece|gundam)[\\/]index\.html$/.test(p)) p = '/app.html'; // 同 _redirects 一樣
+  if (/^[\\/](hero-rush|one-piece|gundam|pokemon)[\\/]index\.html$/.test(p)) p = '/app.html'; // 同 _redirects 一樣
   try {
     const body = await readFile(join(root, p));
     res.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' });

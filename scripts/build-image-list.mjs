@@ -15,7 +15,7 @@ export const imgKey = (u) => {
 
 const list = new Map();
 const add = (u) => { if (u) list.set(imgKey(u), u); };
-for (const dir of ['data/', 'data/one-piece/', 'data/gundam/']) {
+for (const dir of ['data/', 'data/one-piece/', 'data/gundam/', 'data/pokemon/']) {
   for (const c of await readJson(dir + 'cards.json')) { add(c.imageUrl); add(c.imageUrlZh); }
   for (const s of Object.values((await readJson(dir + 'sealed.json'))?.sets || {})) add(s.img);
 }

@@ -23,8 +23,10 @@ async function load() {
   // order: boosters first, then starters, then promos; within a set by number then rarity
   const setRank = (s) => { const i = SET_ORDER.findIndex((p) => s.startsWith(p)); return i < 0 ? 99 : i; };
   const rarRank = (r) => { const i = RAR_ORDER.indexOf(r); return i < 0 ? 99 : i; };
-  cards.sort((a, b) => setRank(a.set) - setRank(b.set) || a.set.localeCompare(b.set) || a.number.localeCompare(b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
-  S.cards = cards;
+  if (!GAME.byLang) cards.sort((a, b) => setRank(a.set) - setRank(b.set) || a.set.localeCompare(b.set) || a.number.localeCompare(b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
+  // 寶可夢：日文同英文係兩套唔同嘅卡，S.all 係全部，S.cards 淨係而家揀咗嘅語言
+  S.all = cards;
+  S.cards = GAME.byLang ? cards.filter((c) => c.lang === S.lang) : cards;
   cards.forEach((c, i) => { c._i = i; S.byId.set(c.id, c); });
   S.prices = prices.prices || {};
   (prices.shops || []).forEach((s) => { S.shops[s.id] = s; });
@@ -146,6 +148,7 @@ function deckRows() {
 
 // ---------- market view ----------
 function fillFilters() {
+  for (const id of ['#fSet', '#fRarity', '#fShop']) $(id).innerHTML = $(id).options[0].outerHTML;
   const sets = [...new Map(S.cards.map((c) => [c.set, c.setName])).entries()];
   $('#fSet').innerHTML += sets.map(([s, n]) => `<option value="${esc(s)}">${esc(s)}${n ? ' ' + esc(n) : ''}</option>`).join('');
   const rars = [...new Set(S.cards.map((c) => c.rarity).filter(Boolean))];
@@ -745,6 +748,7 @@ function switchView(v) {
 }
 function setLang(l) {
   S.lang = l; localStorage.setItem(K('lang'), l);
+  if (GAME.byLang) { S.cards = S.all.filter((c) => c.lang === l); fillFilters(); }
   document.querySelectorAll('.edition button').forEach((b) => b.classList.toggle('active', b.dataset.lang === l));
   renderGrid(); renderDeckAll(); renderBoxStrip();
   if (typeof Market !== 'undefined') Market.render();
@@ -765,7 +769,7 @@ function bind() {
   $('#gameLogo').src = `/img/games/${GAME_ID}-bar.webp`; $('#gameLogo').alt = GAME.title;
   document.documentElement.dataset.game = GAME_ID;
   // 撳 logo 切換遊戲
-  const DESC = { 'hero-rush': '漫威超英擊戰', 'one-piece': '航海王卡牌遊戲', gundam: '高達卡牌遊戲' };
+  const DESC = { 'hero-rush': '漫威超英擊戰', 'one-piece': '航海王卡牌遊戲', gundam: '高達卡牌遊戲', pokemon: '寶可夢集換式卡牌' };
   $('#gameMenu').innerHTML = `<div class="gmHead">${T('切換遊戲')}</div>`
     + Object.entries(GAMES).map(([k, g]) => `<a href="/${k}/" class="gmItem g-${k}${k === GAME_ID ? ' on' : ''}"><img class="gameLogo" src="/img/games/${k}-bar.webp" alt="${esc(g.title)}" height="40"><span class="hint">${T(DESC[k] || '')}</span>${k === GAME_ID ? '<span class="gmNow">✓</span>' : ''}</a>`).join('')
     + `<a href="/" class="gmHome">🏠 ${T('主頁：熱門單卡')}</a>`;

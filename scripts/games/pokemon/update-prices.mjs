@@ -1,0 +1,121 @@
+// 寶可夢價錢 → data/pokemon/prices.json 同 history.json
+// 英文版：TCGdex 逐張卡提供美國 TCGplayer（USD，市價）同歐洲 Cardmarket（EUR，走勢價），當海外參考價。
+//         要逐張問，所以只喺朝早嗰次（或者手動）抓；其餘沿用上次價錢。
+// 日文版：暫時未有香港卡舖賣日文單卡（BG 嘅寶可夢單卡係繁中版），之後搵到卡舖再加。
+// 用法：node scripts/games/pokemon/update-prices.mjs [--skip-heavy]
+import { readFile, writeFile } from 'node:fs/promises';
+import { fetchFx } from '../../overseas.mjs';
+import { marketPrices } from '../../market-prices.mjs';
+
+const root = new URL('../../../', import.meta.url);
+const DIR = 'data/pokemon/';
+const LANGS = ['ja', 'en'];
+const readJson = async (p, fb) => { try { return JSON.parse(await readFile(new URL(p, root), 'utf8')); } catch { return fb; } };
+const cards = await readJson(DIR + 'cards.json', []);
+const old = await readJson(DIR + 'prices.json', { prices: {} });
+const skipHeavy = process.argv.includes('--skip-heavy');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function get(url) {
+  for (let i = 0; ; i++) {
+    const res = await fetch(url, { headers: { 'User-Agent': 'hk-card-price-site/1.0' } }).catch((e) => ({ ok: false, status: e.message }));
+    if (res.ok) return res.json();
+    if (res.status === 404) return null;
+    if (i >= 3) throw new Error(`${url}: HTTP ${res.status}`);
+    await sleep(3000 * (i + 1));
+  }
+}
+async function pool(items, n, gap, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { await fn(items[i++]); await sleep(gap); } }));
+}
+
+// TCGplayer：有幾個版本（普通、閃、反閃）就揀非反閃嗰個嘅市價
+function tcgplayer(p) {
+  if (!p) return null;
+  for (const k of ['holofoil', 'normal', '1st-edition-holofoil', 'unlimited-holofoil', 'reverse-holofoil']) {
+    const v = p[k]?.marketPrice ?? p[k]?.midPrice;
+    if (v > 0) return v;
+  }
+  return null;
+}
+const cardmarket = (p) => (p?.trend > 0 ? p.trend : p?.avg > 0 ? p.avg : null);
+
+const SHOPS = [
+  { id: 'tcgplayer', name: 'TCGplayer', url: 'https://www.tcgplayer.com', platform: 'TCGdex', region: 'overseas', country: '美國', currency: 'USD', heavy: true },
+  { id: 'cardmarket', name: 'Cardmarket', url: 'https://www.cardmarket.com', platform: 'TCGdex', region: 'overseas', country: '歐洲', currency: 'EUR', heavy: true },
+];
+
+const prices = {}, report = [];
+const add = (id, o) => (prices[id] ||= []).push(o);
+let fx = old.fx || { HKD: 1 };
+try { fx = await fetchFx(); } catch (e) { report.push(`fx: FAILED (${e.message})`); }
+const keepOld = (ids, why) => {
+  let n = 0;
+  for (const [id, list] of Object.entries(old.prices || {})) for (const o of list) if (ids.includes(o.shop)) { add(id, { ...o, stale: true }); n++; }
+  report.push(`${ids.join('+')}: ${why} — kept ${n} old prices`);
+};
+
+if (skipHeavy) keepOld(['tcgplayer', 'cardmarket'], 'skipped (heavy)');
+else {
+  const t0 = Date.now(), en = cards.filter((c) => c.lang === 'en' && c.tid);
+  let n = 0, fail = 0;
+  try {
+    if (!fx.USD || !fx.EUR) throw new Error('no USD/EUR rate');
+    await pool(en, 4, 100, async (c) => {
+      let d;
+      try { d = await get(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(c.tid)}`); } catch { fail++; return; }
+      const usd = tcgplayer(d?.pricing?.tcgplayer), eur = cardmarket(d?.pricing?.cardmarket);
+      const o = (shop, cur, orig) => ({ shop, price: Math.round(orig * fx[cur] * 10) / 10, inStock: true, lang: 'en', kind: 'shop', region: 'overseas', cur, orig });
+      if (usd) { add(c.id, o('tcgplayer', 'USD', usd)); n++; }
+      if (eur) { add(c.id, o('cardmarket', 'EUR', eur)); n++; }
+    });
+    if (fail > en.length / 4) throw new Error(`${fail} of ${en.length} cards failed`);
+    report.push(`tcgdex: ${en.length} cards, ${n} prices, ${fail} failed (${Date.now() - t0}ms)`);
+  } catch (e) { for (const k of Object.keys(prices)) delete prices[k]; keepOld(['tcgplayer', 'cardmarket'], `FAILED (${e.message})`); }
+}
+
+// ---------- 每日價格記錄（同其他遊戲一樣格式：香港最低、香港中位數、海外最低、本站玩家放售最低） ----------
+const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
+const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), k = b.length >> 1; return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; };
+const hist = await readJson(DIR + 'history.json', { days: [], s: {} });
+let market = {};
+try { const r = await marketPrices(root, 'pokemon'); market = r.market; console.log(`market: ${r.n} sell listings`); } catch (e) { console.log(`market: FAILED (${e.message})`); }
+const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+let idx = hist.days.indexOf(today);
+if (idx < 0) { hist.days.push(today); for (const ser of Object.values(hist.s)) ser.forEach((a) => a.push(null)); idx = hist.days.length - 1; }
+for (const id of new Set([...Object.keys(prices), ...Object.keys(market).map((k) => k.split('|')[0])])) {
+  const list = prices[id] || [];
+  for (const lang of LANGS) {
+    const all = list.filter((o) => o.lang === lang && o.region !== 'overseas');
+    const os = list.filter((o) => o.lang === lang && o.region === 'overseas');
+    const osP = os.map((o) => o.price);
+    const hk = (all.some((o) => o.inStock) ? all.filter((o) => o.inStock) : all).map((o) => o.price);
+    const key = `${id}|${lang}`;
+    const mk = market[key] ?? null;
+    if (!hk.length && !osP.length && mk == null && !hist.s[key]) continue;
+    const ser = (hist.s[key] ||= [[], [], [], []]);
+    ser.forEach((a) => { while (a.length < hist.days.length) a.push(null); });
+    ser[0][idx] = hk.length ? r1(Math.min(...hk)) : null;
+    ser[1][idx] = r1(median(hk));
+    ser[2][idx] = osP.length ? r1(Math.min(...osP)) : null;
+    ser[3][idx] = r1(mk);
+  }
+}
+while (hist.days.length > 180) { hist.days.shift(); for (const ser of Object.values(hist.s)) ser.forEach((a) => a.shift()); }
+for (const [k, ser] of Object.entries(hist.s)) if (ser.every((a) => a.every((v) => v == null))) delete hist.s[k];
+await writeFile(new URL(DIR + 'history.json', root), JSON.stringify(hist));
+// 升跌：香港最低價冇就用海外最低價
+const chg = {};
+for (const [k, ser] of Object.entries(hist.s)) {
+  const lo = ser[0].some((v) => v != null) ? ser[0] : ser[2], last = lo.length - 1;
+  if (lo[last] == null) continue;
+  for (let i = last - 1; i >= 0; i--) if (lo[i] != null) { chg[k] = [lo[i], lo[last]]; break; }
+}
+await writeFile(new URL(DIR + 'prices.json', root), JSON.stringify({
+  updatedAt: new Date().toISOString(), fx, chg,
+  shops: SHOPS.map(({ heavy, ...s }) => s),
+  prices,
+}));
+console.log(report.join('\n'));
+console.log(`cards with prices: ${Object.keys(prices).length}`);

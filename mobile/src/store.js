@@ -39,14 +39,19 @@ export const card = (id) => S.g?.byId.get(id);
 // ---------- 載入遊戲 ----------
 const cache = {};
 function setCards(g, id, cards) {
-  const { setOrder, rarOrder } = GAMES[id];
+  const { setOrder, rarOrder, byLang } = GAMES[id];
   const setRank = (s) => { const i = setOrder.findIndex((p) => s.startsWith(p)); return i < 0 ? 99 : i; };
   const rarRank = (r) => { const i = rarOrder.indexOf(r); return i < 0 ? 99 : i; };
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-  cards.sort((a, b) => setRank(a.set) - setRank(b.set) || cmp(a.set, b.set) || cmp(a.number, b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
+  if (!byLang) cards.sort((a, b) => setRank(a.set) - setRank(b.set) || cmp(a.set, b.set) || cmp(a.number, b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
   g.cards = cards;
   g.byId = new Map(cards.map((c, i) => { c._i = i; c._q = `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''}`.toLowerCase(); return [c.id, c]; }));
   g.sets = [...new Map(cards.map((c) => [c.set, c.setNameZh || c.setName])).entries()];
+  if (byLang) { // 系列清單跟住而家揀嘅語言
+    const by = {};
+    for (const c of cards) (by[c.lang] ||= new Map()).set(c.set, c.setName);
+    Object.defineProperty(g, 'sets', { get: () => [...(by[S.lang] || [])] });
+  }
   g.rars = [...new Set(cards.map((c) => c.rarity).filter(Boolean))];
 }
 function setPrices(g, p) {
@@ -135,7 +140,7 @@ export function change(id) {
 }
 export function filterCards(f) {
   const q = f.q.trim().toLowerCase();
-  let list = S.g.cards.filter((c) => (!f.set || c.set === f.set) && (!f.rar || c.rarity === f.rar) && (!q || c._q.includes(q)) && (!f.watch || S.watch[wKey(c.id)]));
+  let list = S.g.cards.filter((c) => (!c.lang || c.lang === S.lang) && (!f.set || c.set === f.set) && (!f.rar || c.rarity === f.rar) && (!q || c._q.includes(q)) && (!f.watch || S.watch[wKey(c.id)]));
   const r = new Map(list.map((c) => [c.id, range(c.id)]));
   if (f.shop) list = list.filter((c) => offers(c.id).some((o) => o.shop === f.shop));
   if (f.priced) list = list.filter((c) => r.get(c.id));

@@ -11,6 +11,7 @@ const LOGO = {
   'hero-rush': [require('../../assets/games/hero-rush-bar.webp'), 358 / 160],
   'one-piece': [require('../../assets/games/one-piece-bar.webp'), 431 / 160],
   gundam: [require('../../assets/games/gundam-bar.webp'), 335 / 160],
+  pokemon: [require('../../assets/games/pokemon-bar.webp'), 431 / 160],
 };
 const Logo = ({ id, h }) => <Image source={LOGO[id][0]} style={{ height: h, width: h * LOGO[id][1], borderRadius: 6 }} />;
 

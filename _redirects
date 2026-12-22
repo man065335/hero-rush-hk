@@ -2,8 +2,10 @@
 /hero-rush/  /app  200
 /one-piece/  /app  200
 /gundam/     /app  200
+/pokemon/    /app  200
 /hero-rush   /hero-rush/  301
 /one-piece   /one-piece/  301
 /gundam      /gundam/     301
+/pokemon     /pokemon/    301
 # 舊卡牌專頁搬咗去 /hero-rush/card/
 /card/*      /hero-rush/card/:splat  301
