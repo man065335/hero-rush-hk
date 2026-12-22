@@ -557,6 +557,7 @@ const EN = {
   '放俾玩家大約多收 {d}，不過要等到買家先收到錢。': 'A player pays about {d} more, but you wait for a buyer.',
   '卡舖收 {p}，高過建議價，可以考慮直接賣俾卡舖': 'a shop pays {p}, more than this price, so consider selling to the shop',
   '貴價卡出手前最好問多幾間。': ' For expensive cards, ask a few shops first.',
+  '香港暫時未見有卡舖喺網上賣呢隻遊戲嘅單卡，可以參考原盒價同玩家放售。': 'No Hong Kong shop sells singles for this game online yet. See box prices and player listings.',
   '暫時未有卡舖喺網上公開收呢張卡嘅價錢。可以放售俾玩家，或者直接問卡舖。': 'No shop publishes a buy-in price for this card yet. List it for players, or ask a shop directly.',
   '收卡價係卡舖喺網上公布嘅參考價，以全新無瑕計，實際以舖面驗卡為準。': 'Buy-in prices are reference prices the shops publish online for mint cards. The shop decides after checking the card.',
   '賣俾卡舖大約': 'Sell all to shops for about',

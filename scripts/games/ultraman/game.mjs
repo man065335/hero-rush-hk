@@ -13,10 +13,10 @@ export default {
       const name = c.display_card_bundle_names[0] || '', set = /^PR/.test(name) || /^\((?:PR|Y\d+-P)/.test(c.number) ? 'PR' : name.match(/【([^】]+)】/)?.[1] || (c.section === 'PR' ? 'PR' : c.section + c.bundle_version), k = (n.get(c.number) || 0) + 1;
       n.set(c.number, k);
       const id = c.number.replace(/[^\w-]+/g, '-').replace(/^-|-$/g, ''); // 「AP(01/20) BP01-001」入面嘅空格同括號會整壞連結
-      return { id: k > 1 ? `${id}_${k}` : id, number: c.number, lang: 'ja', set, setName: name.replace(/【[^】]+】\s*/, '').replace(/^ウルトラマン カードゲーム\s*/, '') || (set === 'PR' ? 'PRカード' : set), rarity: c.rarity?.description || '', variant: k, nameJa: c.detail.name, nameZh: c.detail.name, nameEn: '', imageUrl: c.detail.image_url, seq: c.id };
+      return { id: k > 1 ? `${id}_${k}` : id, number: c.number.replace(/^(LTP\d+-\d+)(?=[A-Z])/, '$1 / '), lang: 'ja', set, setName: name.replace(/【[^】]+】\s*/, '').replace(/^ウルトラマン カードゲーム\s*/, '') || (set === 'PR' ? 'PRカード' : set), rarity: c.rarity?.description || '', variant: k, nameJa: c.detail.name, nameZh: c.detail.name, nameEn: '', imageUrl: c.detail.image_url, seq: c.id };
     });
     const at = new Map(); for (const c of cards) at.set(c.set, Math.max(at.get(c.set) || 0, c.seq));
-    return cards.sort((a, b) => at.get(b.set) - at.get(a.set) || a.number.localeCompare(b.number, 'en', { numeric: true }) || a.variant - b.variant).map(({ seq, ...c }) => c);
+    return cards.sort((a, b) => (a.set === 'PR') - (b.set === 'PR') || at.get(b.set) - at.get(a.set) || a.number.localeCompare(b.number, 'en', { numeric: true }) || a.variant - b.variant).map(({ seq, ...c }) => c);
   },
   shops: [], match: () => null,
   sealed: {

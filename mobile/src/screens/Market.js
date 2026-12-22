@@ -1,7 +1,7 @@
 import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { C } from '../config';
-import { boxUnit, buyPrice, cheapestBox, emit, filterCards, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setCode, setQty, setTitle, switchGame, useS } from '../store';
+import { boxUnit, buyPrice, cheapestBox, emit, filterCards, game, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setCode, setQty, setTitle, switchGame, useS } from '../store';
 import { addCart } from '../cart';
 import { Btn, CardImg, Check, Empty, Hint, Icon, NO_OUTLINE, Pic, Price, Rar, Select, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
@@ -99,7 +99,7 @@ export default function Market({ navigation }) {
           contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 20, gap: rows ? 0 : 10 }}
           renderItem={({ item }) => (rows ? <ListCard c={item} nav={navigation} q={qtyOf(item.id)} buy={showBuy(item.id)} v={v} /> : <GridCard c={item} w={w} nav={navigation} q={qtyOf(item.id)} buy={showBuy(item.id)} v={v} />)}
           initialNumToRender={6} maxToRenderPerBatch={8} windowSize={7} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-          ListHeaderComponent={<View><Boxes nav={navigation} /><Hint style={{ marginBottom: 2 }}>{res.list.length} 張卡（{res.priced} 張有{langLabel(S.lang)}報價）</Hint></View>}
+          ListHeaderComponent={<View><Boxes nav={navigation} /><Hint style={{ marginBottom: 2 }}>{res.list.length} 張卡（{res.priced} 張有{langLabel(S.lang)}報價）{game().noShops && !res.priced ? '香港暫時未見有卡舖喺網上賣呢隻遊戲嘅單卡，可以參考原盒價同玩家放售。' : ''}</Hint></View>}
           ListEmptyComponent={<Empty t="搵唔到符合條件嘅卡" />} />
       )}
       <Sheet visible={sheet} onClose={() => setSheet(false)} title="篩選"

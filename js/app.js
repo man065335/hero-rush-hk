@@ -263,7 +263,7 @@ function renderGrid(reset = true) {
     grid.innerHTML = page.map(cardHTML).join('');
   }
   const withPrice = lastList.filter((c) => range(c.id)).length;
-  $('#resultInfo').textContent = T('{n} 張卡（{w} 張有{l}報價）', { n: lastList.length, w: withPrice, l: LANG_LABEL[S.lang] });
+  $('#resultInfo').textContent = T('{n} 張卡（{w} 張有{l}報價）', { n: lastList.length, w: withPrice, l: LANG_LABEL[S.lang] }) + (GAME.noShops && !withPrice ? ' · ' + T('香港暫時未見有卡舖喺網上賣呢隻遊戲嘅單卡，可以參考原盒價同玩家放售。') : '');
   $('#more').hidden = S.shown >= lastList.length;
 }
 function refreshCardBadge(id) {
