@@ -134,7 +134,7 @@ export default function Card({ route, navigation }) {
           <View style={{ flex: 1, gap: 6 }}>
             <T s={19} b accessibilityRole="header">{nameOf(c)}</T>
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} /></View>
-            <Hint>{[c.setNameZh || c.setName || c.set, S.lang === 'en' ? c.nameZh : c.nameJa, S.lang === 'en' ? '' : c.nameEn].filter((x, i, l) => x && x !== nameOf(c) && l.indexOf(x) === i).join(' · ')}</Hint>
+            <Hint>{[c.setNameZh || c.setName || c.set, c.zh, S.lang === 'en' ? c.nameZh : c.nameJa, S.lang === 'en' ? '' : c.nameEn].filter((x, i, l) => x && x !== nameOf(c) && l.indexOf(x) === i).join(' · ')}</Hint>
             <T s={27} b c={C.price}>{money(b?.price)}</T>
             <Hint>{b ? `最平：${shopName(b.shop)}${b.inStock ? '' : '（缺貨）'}` : `暫無${langLabel(S.lang)}公開報價`}</Hint>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

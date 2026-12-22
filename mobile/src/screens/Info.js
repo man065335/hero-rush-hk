@@ -126,9 +126,9 @@ export function Calendar() {
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={page}>
       <Seg value={g} onChange={setG} opts={[['', '全部'], ...GAME_OPTS]} />
       {[...by].map(([m, l]) => group(`${+m.slice(0, 4)} 年 ${+m.slice(5)} 月`, l, true))}
-      {none.length ? <Hint style={{ lineHeight: 18 }}>官方暫時未公布下一彈：{none.join('、')}</Hint> : null}
+      {none.length ? <Hint style={{ lineHeight: 18 }}>暫時未查到下一彈嘅發售日：{none.join('、')}</Hint> : null}
       {past.length ? group('最近 60 日出咗', past) : null}
-      <Hint style={{ lineHeight: 18 }}>日期同定價係官方公布嘅當地發售日；香港卡舖到貨日可能有早有遲。寶可夢英文版日期來自 TCGplayer。</Hint>
+      <Hint style={{ lineHeight: 18 }}>日期同定價係官方公布嘅當地發售日；香港卡舖到貨日可能有早有遲。寶可夢、Riftbound、Lorcana 英文版日期來自 TCGplayer。</Hint>
     </ScrollView>
   );
 }

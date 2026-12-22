@@ -49,7 +49,7 @@ function setCards(g, id, data) {
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   if (!byLang && !sorted) cards.sort((a, b) => setRank(a.set) - setRank(b.set) || cmp(a.set, b.set) || cmp(a.number, b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
   g.cards = cards;
-  g.byId = new Map(cards.map((c, i) => { c._i = i; c._q = `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''} ${c.nameJa && c.nameJa !== c.nameZh ? c.nameJa : ''}`.toLowerCase(); return [c.id, c]; }));
+  g.byId = new Map(cards.map((c, i) => { c._i = i; c._q = `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''} ${c.nameJa && c.nameJa !== c.nameZh ? c.nameJa : ''} ${c.zh || ''}`.toLowerCase(); return [c.id, c]; }));
   g.sets = [...new Map(cards.map((c) => [c.set, c.setNameZh || c.setName])).entries()];
   if (byLang) { // 系列清單跟住而家揀嘅語言
     const by = {};
@@ -180,7 +180,8 @@ export const cheapestBox = (s) => {
 export const boxSets = () => (S.g?.sealed?.byLang ? S.g.sealed.byLang[S.lang] : S.g?.sealed?.sets) || {};
 export function sealedSets() {
   const sets = boxSets(), order = game().setOrder;
-  if (game().byLang) return S.g.sets.filter(([id]) => sets[id]).map(([id]) => [id, sets[id]]);
+  if (game().byLang || game().sorted) return S.g.sets.filter(([id]) => sets[id] && cheapestBox(sets[id])) // 跟卡表次序：新彈排先
+    .map(([id]) => [id, sets[id]]);
   const rank = (x) => { const i = order.findIndex((p) => x.startsWith(p)); return i < 0 ? 99 : i; };
   return Object.keys(sets).filter((id) => sets[id].box.length || sets[id].deck?.length).sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1)).map((id) => [id, sets[id]]);
 }
