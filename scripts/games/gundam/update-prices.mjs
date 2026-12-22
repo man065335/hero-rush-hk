@@ -7,6 +7,7 @@ import { yuyutei, kyo } from '../../overseas-games.mjs';
 import { fetchFx } from '../../overseas.mjs';
 import { marketPrices } from '../../market-prices.mjs';
 import { shopDays } from '../../shop-days.mjs';
+import { buyPrices } from '../../buy-prices.mjs';
 import { buildSealed } from './sealed.mjs';
 
 const root = new URL('../../../', import.meta.url);
@@ -53,6 +54,16 @@ export function matchTitle(title) {
   }
   if (PARALLEL.test(t)) return null; // 冇稀有度又話異畫：唔知邊款
   return cands.find((c) => !c.variant)?.id || null;
+}
+
+// ---------- 卡舖收卡表 → 卡 ----------
+// 有官方版本編號就用佢，但稀有度同系列要對得上先信。SP = 舊卡號喺新一彈再出嘅特別版（官方寫 R+、LR+ 等）
+function matchBuy(r) {
+  if (r.img) return byId.has(r.img) ? r.img : null; // HKTCG
+  if (r.sku == null) return matchTitle(r.title);
+  const sku = r.sku.replace(/^GCG/, ''), c = byId.get(sku), from = r.title.match(/^【([A-Z]{2}\d{2})】/)?.[1];
+  if (c) return (!from || c.set === from) && (r.rar === 'SP' ? !!from && /\+$/.test(c.rarity) : c.rarity === r.rar) ? c.id : null;
+  return r.rar === 'SP' && from ? pick(sku.split('_')[0], from, 'SP') : null;
 }
 
 // ---------- 海外：罕貴度同系列都分開列明 ----------
@@ -161,13 +172,17 @@ await writeFile(new URL(DIR + 'history.json', root), JSON.stringify(hist));
 // 升跌：只計兩日都有貨嘅同一批香港舖，加新舖唔會當成跌價
 const chg = await shopDays(new URL(DIR + 'shop-days.json', root), prices, LANGS);
 
+// 卡舖收卡價：每日一次。有官方版本編號就直接用，冇就跟卡舖標題配
+const { buy, report: buyRep, unmatched: buyUn } = await buyPrices({ beehive: [[2612, 'ja']], hktcg: 'gundam' }, matchBuy, old.buy, prices, only ? !only.includes('buy') : skipHeavy);
+report.push(...buyRep); unmatched.push(...buyUn);
+
 await writeFile(new URL(DIR + 'prices.json', root), JSON.stringify({
   updatedAt: new Date().toISOString(), fx, chg,
   shops: shops.filter((s) => !s.disabled).map((s) => ({ id: s.id, name: s.name, url: s.url, platform: s.platform, region: s.region || 'hk', country: s.country || '香港', currency: s.currency || 'HKD' })),
-  prices,
+  prices, buy,
 }));
 // 每一彈原盒／單包／預組價錢；出錯都唔影響單卡價錢
-if (!process.env.ROWS) try {
+if (!process.env.ROWS && !only) try {
   const { data, report: rep } = await buildSealed(await readJson(DIR + 'sealed.json', null));
   await writeFile(new URL(DIR + 'sealed.json', root), JSON.stringify(data));
   report.push(...rep);

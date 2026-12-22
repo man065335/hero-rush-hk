@@ -1,9 +1,9 @@
 {
-  "checkedAt": "2026-12-22",
+  "checkedAt": "2026-12-23",
   "shops": [
-    { "id": "beehive", "name": "皇巢卡店 Beehive", "url": "https://beehivetcg.com", "ig": "https://www.instagram.com/beehivetcg/", "phone": "2367 8086",
+    { "id": "beehive", "name": "皇巢卡店 Beehive", "url": "https://beehivetcg.com", "buy": "https://beehivetcgbuylist.com", "ig": "https://www.instagram.com/beehivetcg/", "phone": "2367 8086",
       "places": [{ "area": "觀塘", "addr": "觀塘道404號時運工業大廈1樓A室", "mtr": "觀塘站 A2 出口行約 3 分鐘", "hours": "每日 13:30–21:00" }] },
-    { "id": "bg", "name": "BATTLEGROUND (BG TCG)", "url": "https://bgtcg.com", "ig": "https://www.instagram.com/battleground.hk", "phone": "5441 0197",
+    { "id": "bg", "name": "BATTLEGROUND (BG TCG)", "url": "https://bgtcg.com", "buy": "https://bgtcg.com/?view=bg-buylist", "ig": "https://www.instagram.com/battleground.hk", "phone": "5441 0197",
       "places": [{ "area": "荔枝角", "addr": "荔枝角長順街15號 D2 Place Two 1樓105-107", "hours": "每日 11:00–23:00" },
                  { "area": "觀塘", "addr": "觀塘巧明街98號 The Angle 7樓701-706", "hours": "每日 11:00–23:00", "phone": "9367 2064" }] },
     { "id": "overtime", "name": "OverTime TCG", "url": "https://ottcg.hk", "ig": "https://www.instagram.com/overtime.tcg/", "phone": "6604 5573",
@@ -15,6 +15,8 @@
     { "id": "acard", "name": "ACard TCG", "url": "https://www.acardtcg.com", "ig": "https://instagram.com/acardtcg", "phone": "9493 9343",
       "places": [{ "area": "新蒲崗", "addr": "新蒲崗五芳街10號新寶中心19樓06室", "mtr": "鑽石山站 A 出口行約 5 分鐘", "hours": "星期一至四 14:00–21:00；星期五至日 14:00–22:00" }] },
     { "id": "playersclub", "name": "Players Club TCG", "url": "https://playersclubhk.com", "ig": "https://www.instagram.com/playersclub751",
-      "places": [{ "area": "尖沙咀", "addr": "尖沙咀 i square 2樓210", "hours": "每日 13:00–21:00" }] }
+      "places": [{ "area": "尖沙咀", "addr": "尖沙咀 i square 2樓210", "hours": "每日 13:00–21:00" }] },
+    { "id": "hktcg", "name": "HKTCG", "url": "https://www.hktcg.com", "buy": "https://www.hktcg.com/pages/buylist/catalog",
+      "places": [{ "area": "尖沙咀", "addr": "尖沙咀彌敦道63號 iSQUARE 國際廣場二樓", "hours": "每日 11:30–23:30" }] }
   ]
 }

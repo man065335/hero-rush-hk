@@ -7,7 +7,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { fetchFx } from '../../overseas.mjs';
 import { marketPrices } from '../../market-prices.mjs';
 import { shopDays } from '../../shop-days.mjs';
-import { shops as hkShops } from './shops.mjs';
+import { buyPrices } from '../../buy-prices.mjs';
+import { parseTitle, shops as hkShops } from './shops.mjs';
 import { buildSealed } from './sealed.mjs';
 
 const root = new URL('../../../', import.meta.url);
@@ -16,7 +17,8 @@ const LANGS = ['ja', 'en'];
 const readJson = async (p, fb) => { try { return JSON.parse(await readFile(new URL(p, root), 'utf8')); } catch { return fb; } };
 const cards = await readJson(DIR + 'cards.json', []);
 const old = await readJson(DIR + 'prices.json', { prices: {} });
-const skipHeavy = process.argv.includes('--skip-heavy');
+const onlyBuy = process.argv.includes('--only=buy'); // 淨係更新收卡價，其餘沿用上次
+const skipHeavy = onlyBuy || process.argv.includes('--skip-heavy');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function get(url) {
@@ -65,6 +67,7 @@ const byNum = new Map();
 for (const c of cards) if (c.lang === 'ja') (byNum.get(`${c.set.toUpperCase()}|${c.localId}`) || byNum.set(`${c.set.toUpperCase()}|${c.localId}`, []).get(`${c.set.toUpperCase()}|${c.localId}`)).push(c);
 const unmatched = [];
 for (const shop of hkShops) {
+  if (onlyBuy) { keepOld([shop.id], 'not selected'); continue; }
   const t0 = Date.now();
   try {
     const rows = await shop.fetchListings();
@@ -133,13 +136,26 @@ for (const [k, ser] of Object.entries(hist.s)) if (ser.every((a) => a.every((v) 
 await writeFile(new URL(DIR + 'history.json', root), JSON.stringify(hist));
 // 升跌：只計兩日都有貨嘅同一批香港舖，加新舖唔會當成跌價
 const chg = await shopDays(new URL(DIR + 'shop-days.json', root), prices, LANGS);
+// 卡舖收卡價：每日一次。日文版跟標題「系列 卡號/總數」；英文版標題用 PAF、TEF 呢類簡稱，所以睇貨號（SV5-EN-204）
+const enNum = new Map(cards.filter((c) => c.lang === 'en').map((c) => [`${c.set}|${c.localId}`, c]));
+function matchBuy(r) {
+  if (/[(（\s](?:\S*ボール)?(?:ミラー|リバース)|mirror|reverse|プロモ|promo|未開封|セット|^\[/i.test(r.title)) return null; // 同號嘅特別版本
+  if (r.lang === 'en') {
+    const m = r.sku?.match(/^SV(\d+)(\.5)?-EN-(\w+)$/);
+    return (m && enNum.get(`SV${m[1].padStart(2, '0')}${m[2] || ''}|${m[3]}`)?.id) || null;
+  }
+  const t = parseTitle(r.title), l = (t && byNum.get(`${t.set}|${t.localId}`)) || [];
+  return (l.length === 1 ? l[0] : l.find((c) => c.rarity && c.rarity === t.rarity))?.id || null;
+}
+const { buy, report: buyRep, unmatched: buyUn } = await buyPrices({ beehive: [[1451, 'ja'], [1499, 'en']], hktcg: 'ptcgja' }, matchBuy, old.buy, prices, skipHeavy && !onlyBuy);
+report.push(...buyRep); unmatched.push(...buyUn);
 await writeFile(new URL(DIR + 'prices.json', root), JSON.stringify({
   updatedAt: new Date().toISOString(), fx, chg,
   shops: SHOPS.map(({ heavy, fetchListings, ...s }) => ({ region: 'hk', country: '香港', currency: 'HKD', ...s })),
-  prices,
+  prices, buy,
 }));
 // ---------- 每個系列嘅原盒／單包價（失敗唔影響單卡價） ----------
-try {
+if (!onlyBuy) try {
   const { data, report: rep } = await buildSealed(fx, await readJson(DIR + 'sealed.json', null), skipHeavy);
   await writeFile(new URL(DIR + 'sealed.json', root), JSON.stringify(data));
   report.push(...rep);

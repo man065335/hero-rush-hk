@@ -68,11 +68,13 @@
       <select id="fSet"><option value="">全部系列</option></select>
       <select id="fRarity"><option value="">全部稀有度</option></select>
       <select id="fShop"><option value="">全部卡店</option></select>
+      <select id="fBuy" aria-label="卡舖收卡價" hidden><option value="">卡舖收卡價</option></select>
       <select id="sort">
         <option value="number">按編號</option>
         <option value="low">最低價 ↑</option>
         <option value="high">最低價 ↓</option>
         <option value="sources">報價數量 ↓</option>
+        <option value="buy">卡舖收價 ↓</option>
       </select>
       <label class="chk"><input id="fPriced" type="checkbox"> 只顯示有報價</label>
       <label class="chk"><input id="fStock" type="checkbox"> 只計有貨</label>
@@ -236,6 +238,7 @@
         <b id="ownTotal" data-noi18n></b>
         <p id="ownGain"></p>
         <p class="hint" id="ownInfo"></p>
+        <p id="ownBuy" hidden></p>
         <div id="ownChart"></div>
       </div>
       <div class="ownBar">
@@ -310,11 +313,13 @@
         <div id="dlgMarket" class="pmList"></div>
         <div id="dlgDeals"></div>
       </section>
+      <section class="pMarket" id="dlgBuy"></section>
       <h4>各卡店報價</h4>
       <table class="priceTable">
         <thead><tr><th>來源</th><th>價錢</th><th>狀態</th><th>類型</th><th></th></tr></thead>
         <tbody id="dlgPrices"></tbody>
       </table>
+      <p class="yuyu" id="dlgYuyu"></p>
       <p class="hint">價格只供參考，交易前請向賣家確認。海外價以當日匯率換算港幣，未計運費及關稅。</p>
     </div>
   </div>

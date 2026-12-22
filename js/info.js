@@ -96,7 +96,7 @@ async function shops() {
     <div>${Object.entries(h?.shops?.[x.id] || {}).map(([g, n]) => `<span class="tag">${esc(GAMES[g]?.[0] || g)} ${n.toLocaleString()} 款</span>`).join('')}</div>
     ${x.places.map((p) => `<div class="pl"><div><p><b>${esc(p.area)}</b> ${esc(p.addr)}</p><p class="hint" style="margin:2px 0 0">${p.mtr ? esc(p.mtr) + '<br>' : ''}${esc(p.hours)}</p></div>
       <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name + ' ' + p.addr)}" target="_blank" rel="noopener">地圖</a></div>`).join('')}
-    <div class="act"><a class="btn" href="${esc(safe(x.url))}" target="_blank" rel="noopener">網店</a>${x.ig ? `<a class="btn" href="${esc(safe(x.ig))}" target="_blank" rel="noopener">Instagram</a>` : ''}${[x.phone, ...x.places.map((p) => p.phone)].filter(Boolean).map(tel).join('')}</div></article>`).join('');
+    <div class="act"><a class="btn" href="${esc(safe(x.url))}" target="_blank" rel="noopener">網店</a>${x.buy ? `<a class="btn" href="${esc(safe(x.buy))}" target="_blank" rel="noopener">收卡表</a>` : ''}${x.ig ? `<a class="btn" href="${esc(safe(x.ig))}" target="_blank" rel="noopener">Instagram</a>` : ''}${[x.phone, ...x.places.map((p) => p.phone)].filter(Boolean).map(tel).join('')}</div></article>`).join('');
   $('#shopInfo').textContent = `地址同營業時間由卡舖自己嘅網站同 Instagram 抄低，核對日期 ${s.checkedAt}，去之前最好再問清楚。「款」係本站見到嗰間舖有報價嘅單卡款數。`;
 }
 

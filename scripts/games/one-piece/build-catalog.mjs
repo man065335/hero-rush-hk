@@ -66,6 +66,9 @@ const enByKey = Object.fromEntries(seriesList(enHome).map((s) => [s.key, s]));
 tcSeries.sort((a, b) => typeRank(a.code) - typeRank(b.code) || (a.code || a.label).localeCompare(b.code || b.label, 'en', { numeric: true }));
 console.log(`series: ${tcSeries.length}`);
 
+// 官網自己標錯：呢三張嘅普通版寫咗 SP，WANTED 嗰張（_p4）反而寫 SEC
+const RARITY_FIX = Object.fromEntries(['OP13-118', 'OP13-119', 'OP13-120'].flatMap((n) => [[n, 'SEC'], [`${n}_p4`, 'SP卡'], [`${n}_p5`, 'SEC']]));
+
 const byId = new Map();
 for (const s of tcSeries) {
   const en = enByKey[s.key];
@@ -88,7 +91,7 @@ for (const s of tcSeries) {
       // 「BOOSTER PACK -ROMANCE DAWN- [OP-01]」→「ROMANCE DAWN」
       setName: (en ? en.label.match(/-(.+)-\s*\[/)?.[1] || en.label.replace(/\s*\[[^\]]*\]$/, '') : set).trim(),
       setNameZh: s.label.replace(/[【[][A-Z]+-\d+[】\]]$/, '').trim(),
-      rarity: c.rarity,
+      rarity: RARITY_FIX[c.id] || c.rarity,
       variant: Number(c.id.match(/_p(\d+)$/)?.[1] || 0),
       nameEn: e?.name || '',
       nameZh: c.name,
