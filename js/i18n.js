@@ -527,6 +527,7 @@ const EN = {
   '卡冊最多 2,000 款卡': 'A collection can hold up to 2,000 cards',
   '建議 {p}': 'Suggested {p}',
   '卡舖最低 {p}': 'lowest shop price {p}',
+  '海外參考價 {p}': 'overseas reference {p}',
   '其他玩家最低 {p}': 'lowest player price {p}',
   '{c}減 {n}%': '{c} −{n}%',
   '用呢個價': 'Use this',

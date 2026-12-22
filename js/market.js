@@ -584,19 +584,19 @@ const Market = !GAME.trade ? undefined : (() => {
   // ---------- 放售建議價：卡舖最低價同其他玩家最低價，揀平嗰個；唔係全新就再減 ----------
   const COND_RATE = { near: 0.9, played: 0.7 };
   function suggest(id, lang, cond) {
-    const shop = Own.value(GAME_ID, id, lang);
+    const q = Own.quote(GAME_ID, id, lang), shop = q?.p;
     const ps = all.filter((l) => l.type === 'sell' && l.lang === lang && !isMine(l.id)).flatMap(itemsOf).filter((it) => it.c === id && it.p && !(shop && it.p < shop / 2)).map((it) => it.p); // 平過卡舖一半：當佢亂開價
     const player = ps.length ? Math.min(...ps) : null;
     if (!shop && !player) return null;
     const p = Math.min(shop || Infinity, player || Infinity) * (COND_RATE[cond] || 1);
-    return { p: Math.max(1, p >= 20 ? Math.round(p) : Math.round(p * 2) / 2), shop, player };
+    return { p: Math.max(1, p >= 20 ? Math.round(p) : Math.round(p * 2) / 2), shop, player, os: q?.os };
   }
   function showSuggest() {
     const id = resolveId($('#pfCard').value.trim().split(/\s+/)[0]), cond = $('#pfCond').value;
     const s = $('#pfType').value === 'sell' && id && suggest(id, $('#pfLang').value, cond), el = $('#pfSuggest');
     el.hidden = !s;
     if (!s) return;
-    el.innerHTML = `<span><b>${T('建議 {p}', { p: 'HK$' + s.p })}</b> <small>${[s.shop && T('卡舖最低 {p}', { p: 'HK$' + s.shop }), s.player && T('其他玩家最低 {p}', { p: 'HK$' + s.player }), COND_RATE[cond] && T('{c}減 {n}%', { c: COND[cond], n: Math.round((1 - COND_RATE[cond]) * 100) })].filter(Boolean).join(' · ')}</small></span><button type="button" data-suggest="${s.p}">${T('用呢個價')}</button>`;
+    el.innerHTML = `<span><b>${T('建議 {p}', { p: 'HK$' + s.p })}</b> <small>${[s.shop && T(s.os ? '海外參考價 {p}' : '卡舖最低 {p}', { p: 'HK$' + s.shop }), s.player && T('其他玩家最低 {p}', { p: 'HK$' + s.player }), COND_RATE[cond] && T('{c}減 {n}%', { c: COND[cond], n: Math.round((1 - COND_RATE[cond]) * 100) })].filter(Boolean).join(' · ')}</small></span><button type="button" data-suggest="${s.p}">${T('用呢個價')}</button>`;
   }
   async function submitPost(e) {
     e.preventDefault();

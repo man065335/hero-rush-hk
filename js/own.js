@@ -9,12 +9,14 @@ const Own = (() => {
   const nameOf = (r) => { const c = cardOf(r); return (c && (r.l === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn)) || r.c; };
 
   // 估值：香港卡舖有貨最低價 → 全部冇貨就用標價 → 寶可夢冇香港價就用海外參考價。唔計玩家放售價，免得有人亂開價
-  function value(g, id, lang) {
+  // os：呢個係海外參考價
+  function quote(g, id, lang) {
     const all = (Market.gameInfo(g)?.shopOffers(id) || []).filter((o) => (o.lang || 'en') === lang);
     const hk = all.filter((o) => o.region !== 'overseas'), l = hk.length ? hk : GAMES[g].overseasFallback ? all : [];
     const use = l.some((o) => o.inStock) ? l.filter((o) => o.inStock) : l;
-    return use.length ? Math.min(...use.map((o) => o.price)) : null;
+    return use.length ? { p: Math.min(...use.map((o) => o.price)), os: !hk.length } : null;
   }
+  const value = (g, id, lang) => quote(g, id, lang)?.p ?? null;
 
   // 總值走勢：用而家有嘅卡乘每日價錢。某日冇價就用前一個價，記錄開始之前用第一個價，免得假升假跌
   const hist = {};
@@ -143,5 +145,5 @@ const Own = (() => {
     });
     render();
   }
-  return { init, render, button, value };
+  return { init, render, button, value, quote };
 })();
