@@ -13,7 +13,7 @@ const addDeck = (c) => { setQty(c.id, qtyOf(c.id) + 1); toast(`已加入牌組�
 // v（狀態版本）只係用嚟令價錢、收藏改咗之後重畫
 const Buy = ({ p }) => (p ? <T s={12} b c={C.ok}>卡舖收 {money(p)}</T> : null);
 // 同一卡號同罕貴度但係異圖版（官方冇用 ★ 分開）
-const Alt = ({ c }) => (/_p\d+$/.test(c.id) && !/★/.test(c.rarity) ? <Tag t="異畫" /> : null);
+const Alt = ({ c }) => (/_p\d+$/i.test(c.id) && !/★/.test(c.rarity) ? <Tag t="異畫" /> : null);
 const GridCard = memo(function GridCard({ c, w, nav, q, buy }) {
   const round = { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' };
   return (
