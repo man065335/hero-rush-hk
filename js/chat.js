@@ -61,12 +61,14 @@ const Chat = (() => {
     if (!c?.id) return;
     const r = await rpc('chat_read', { p_chat: c.id });
     if (cur !== c) return;
-    $('#chatName').textContent = c.name = r.name;
+    c.name = r.name; c.no = r.no; title(c);
     renderMsgs(r.msgs, r.blocked);
   }
+  // 名可以改，編號唔可以：等大家認到係咪同一個人
+  function title(c) { $('#chatName').innerHTML = esc(c.name) + (c.no ? ` <small>M${esc(c.no)}</small>` : ''); }
   function openChat(c, draft = '') {
     cur = c; sig = '';
-    $('#chatName').textContent = c.name;
+    title(c);
     $('#chatMenu').hidden = !c.id;
     $('#chatMsgs').innerHTML = `<p class="empty">${T('載入緊…')}</p>`;
     $('#chatForm').hidden = false;
@@ -79,7 +81,7 @@ const Chat = (() => {
   // 由交易帖開始：draft = 預先寫好嘅訊息（用戶可以改，撳傳送先會傳）
   async function start(listing, draft) {
     if (!Auth.user()) return Auth.open(T('私訊要先登入。'));
-    try { const r = await rpc('chat_with', { p_listing: listing }); openChat({ id: r.chat, listing, name: r.name }, draft); }
+    try { const r = await rpc('chat_with', { p_listing: listing }); openChat({ id: r.chat, listing, name: r.name, no: r.no }, draft); }
     catch (e) { toast(e.message); }
   }
   function openList() {

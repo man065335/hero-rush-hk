@@ -532,6 +532,12 @@ const EN = {
   '其他玩家最低 {p}': 'lowest player price {p}',
   '{c}減 {n}%': '{c} −{n}%',
 
+  // ---- 會員編號、水印 ----
+  '會員編號': 'Member no.',
+  '攞唔到你嘅會員編號，請檢查網絡再試': 'Could not get your member number. Check your connection and try again',
+  '相片水印應該係 {n}，唔同就可能係偷相': 'The photo watermark should read {n}. If not, the photo may be stolen',
+  '會自動縮細、清走位置資料，並且印上你嘅會員編號做水印，防止俾人偷相。請只影卡牌，唔好影到人樣、地址等私人資料。': 'Photos are resized, location data is removed, and your member number is added as a watermark to stop theft. Only photograph the cards — no faces, addresses or other personal details.',
+
   // ---- 會員資料保護 ----
   '睇聯絡方法要先登入，咁樣可以防止有人用程式抄走大家嘅電話。': 'Sign in to see contact details. This stops bots from copying people’s phone numbers.',
   '顯示 {c}': 'Show {c}',

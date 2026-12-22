@@ -22,10 +22,17 @@ const Settings = (() => {
     fill();
     renderThemes();
   }
+  // 相片水印用。攞唔到就唔准上載，唔可以印錯或者漏印
+  async function memberNo() {
+    if (!info.no) await load();
+    if (!info.no) throw new Error('no member number');
+    return info.no;
+  }
+  const showNo = () => { $('#setNo').textContent = info.no ? 'M' + info.no : '…'; };
   function open() {
-    render();
+    render(); showNo();
     $('#setDlg').showModal();
-    load().then(fill).catch(() => toast(T('載入唔到會員資料，請再試')));
+    load().then(() => { fill(); showNo(); }).catch(() => toast(T('載入唔到會員資料，請再試')));
   }
   function init() {
     $('#setBtn').addEventListener('click', open);
@@ -39,7 +46,7 @@ const Settings = (() => {
       const b = $('#infoSave'); b.disabled = true;
       try {
         await Chat.rpc('save_my_info', { p_nickname: v.nickname, p_phone: v.phone, p_area: v.area });
-        info = v; toast(T('已儲存會員資料'));
+        info = { ...info, ...v }; toast(T('已儲存會員資料'));
       } catch (err) { toast(T('儲存唔到：') + err.message); } finally { b.disabled = false; }
     });
     $('#dataGet').addEventListener('click', async () => {
@@ -66,5 +73,5 @@ const Settings = (() => {
     });
     load().catch(() => {});
   }
-  return { init, open, info: () => info };
+  return { init, open, memberNo, info: () => info };
 })();

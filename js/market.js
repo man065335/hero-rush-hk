@@ -53,15 +53,33 @@ const Market = !GAME.trade ? undefined : (() => {
   const PHOTO_MAX = 4;
   const photoUrl = (p) => `${cfg.supabaseUrl}/storage/v1/object/public/listing-photos/${p}`;
   const picked = { pf: [], bf: [] }; // [{ blob, url }]
-  // 縮細（長邊 1600px）再轉 JPEG：會順手清走 EXIF（GPS 位置等），亦確保少過 1 MB
+  // 水印：中間斜印會員編號（淡），右下角再寫清楚。買家見到水印同賣家編號唔同，就知張相唔係佢影
+  function stamp(g, W, H, no) {
+    const F = 'system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif', txt = 'M' + no, big = Math.round(Math.min(W, H) / 6), small = Math.max(14, Math.round(W / 34));
+    g.save();
+    g.translate(W / 2, H / 2); g.rotate(-Math.PI / 7); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 ${big}px ${F}`; g.lineWidth = big / 22; g.strokeStyle = 'rgba(0,0,0,.18)'; g.fillStyle = 'rgba(255,255,255,.26)';
+    g.strokeText(txt, 0, 0); g.fillText(txt, 0, 0);
+    g.restore(); g.save();
+    const line = `會員 ${txt} · 卡牌單卡格價網`;
+    g.font = `700 ${small}px ${F}`; g.textAlign = 'right'; g.textBaseline = 'bottom';
+    const w = g.measureText(line).width;
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(W - w - small * 1.2, H - small * 1.8, w + small * 1.2, small * 1.8);
+    g.fillStyle = '#fff'; g.fillText(line, W - small * 0.6, H - small * 0.4);
+    g.restore();
+  }
+  // 縮細（長邊 1600px）、印水印，再轉 JPEG：會順手清走 EXIF（GPS 位置等），亦確保少過 1 MB
   async function shrink(file) {
+    const no = await Settings.memberNo();
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
     let max = 1600, q = 0.82, blob;
     for (let i = 0; i < 5; i++) {
       const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
       const cv = document.createElement('canvas');
       cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
-      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+      const g = cv.getContext('2d');
+      g.drawImage(bmp, 0, 0, cv.width, cv.height);
+      stamp(g, cv.width, cv.height, no);
       blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', q));
       if (blob && blob.size < 950e3) break;
       max = Math.round(max * 0.8); q = Math.max(0.6, q - 0.08);
@@ -74,6 +92,7 @@ const Market = !GAME.trade ? undefined : (() => {
   }
   function clearPicked(p) { picked[p].forEach((x) => URL.revokeObjectURL(x.url)); picked[p] = []; renderPicked(p); $(`#${p}PhotoIn`).value = ''; }
   async function addPhotos(p, files) {
+    try { await Settings.memberNo(); } catch { $(`#${p}PhotoIn`).value = ''; return toast(T('攞唔到你嘅會員編號，請檢查網絡再試')); } // 冇編號就印唔到水印
     for (const file of files) {
       if (picked[p].length >= PHOTO_MAX) { toast(T('每個帖最多 {n} 張相', { n: PHOTO_MAX })); break; }
       if (!/^image\//.test(file.type)) continue;
@@ -103,7 +122,7 @@ const Market = !GAME.trade ? undefined : (() => {
   function photosHTML(l) {
     if (!CLOUD || !l.photos?.length) return '';
     return `<div class="mkPhotos">${l.photos.filter((p) => /^[0-9a-f]{32}\/[0-3]\.(jpg|webp)$/.test(p)).map((p, i) =>
-      `<a href="${esc(photoUrl(p))}" target="_blank" rel="noopener" title="${T('睇大圖')}"><img src="${esc(photoUrl(p))}" alt="${T('賣家相片 {n}', { n: i + 1 })}" loading="lazy"></a>`).join('')}</div>`;
+      `<a href="${esc(photoUrl(p))}" target="_blank" rel="noopener" title="${T('睇大圖')}"><img src="${esc(photoUrl(p))}" alt="${T('賣家相片 {n}', { n: i + 1 })}" loading="lazy"></a>`).join('')}</div>${l.no && !l.mine ? `<p class="hint">${T('相片水印應該係 {n}，唔同就可能係偷相', { n: 'M' + l.no })}</p>` : ''}`;
   }
 
   const newKey = () => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -132,7 +151,7 @@ const Market = !GAME.trade ? undefined : (() => {
   const fromRow = (r) => ({
     id: r.id, createdAt: r.created_at, type: r.type, card: r.card_id, lang: r.lang, price: r.price == null ? null : Number(r.price),
     qty: r.qty, condition: r.condition, area: r.area, contactType: r.contact_type, contact: r.contact, nickname: r.nickname, note: r.note,
-    items: r.items || null, photos: r.photos || null, mine: !!r.mine, seller: r.seller || null,
+    items: r.items || null, photos: r.photos || null, mine: !!r.mine, seller: r.seller || null, no: r.member_no || null,
   });
 
   const db = {
@@ -258,7 +277,7 @@ const Market = !GAME.trade ? undefined : (() => {
         <div class="mkPrice">${total ? T(l.type === 'want' ? (priced ? '總預算 ' : '部分預算 ') : (priced ? '合共 ' : '已標價部分 ')) + money(total) : (l.type === 'want' ? T('價錢可議') : '—')}</div>
         ${photosHTML(l)}
         <details class="mkDetails"><summary>${T('睇晒卡牌清單')}</summary><ul>${rows}</ul></details>
-        <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), ago(l.createdAt)].filter(Boolean).join(' · ')} ${Deals.repHTML(l)}</div>
+        <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), l.no && 'M' + l.no, ago(l.createdAt)].filter(Boolean).join(' · ')} ${Deals.repHTML(l)}</div>
         ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}
         <div class="mkActions">
           ${contactHTML(l)}
@@ -281,7 +300,7 @@ const Market = !GAME.trade ? undefined : (() => {
         <div class="mkName" data-open="${esc(c.id)}">${esc(name(c))}</div>
         <div class="mkPrice">${l.price ? money(l.price) : (l.type === 'want' ? T('價錢可議') : '—')} <small>${T('× {n} 張', { n: l.qty })}</small></div>
         ${photosHTML(l)}
-        <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), ago(l.createdAt)].filter(Boolean).join(' · ')} ${Deals.repHTML(l)}</div>
+        <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), l.no && 'M' + l.no, ago(l.createdAt)].filter(Boolean).join(' · ')} ${Deals.repHTML(l)}</div>
         ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}
         <div class="mkActions">
           ${contactHTML(l)}
@@ -330,7 +349,7 @@ const Market = !GAME.trade ? undefined : (() => {
   function pmRow(l, id) {
     const it = itemsOf(l).find((x) => x.c === id);
     const own = isMine(l.id);
-    const meta = [l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), ago(l.createdAt)].filter(Boolean).join(' · ');
+    const meta = [l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), l.no && 'M' + l.no, ago(l.createdAt)].filter(Boolean).join(' · ');
     return `<div class="pmRow ${l.type}">
       <div class="pmPrice">${it.p ? money(it.p) : T(l.type === 'want' ? '可議' : '—')}<small>${T('× {n} 張', { n: it.q })}</small></div>
       <div class="pmInfo">
