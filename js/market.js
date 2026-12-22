@@ -144,6 +144,7 @@ const Market = !GAME.trade ? undefined : (() => {
       if (msg === 'captcha failed') msg = T('真人驗證失敗，請重新再試');
       if (msg === 'bad photos') msg = T('相片上載唔完整，請再試');
       if (msg === 'login required') msg = T('請先登入');
+      if (/listings_game_check/.test(msg)) msg = T('呢隻遊戲嘅交易區仲未開放，過一陣再試');
       throw new Error(msg);
     }
     return text ? JSON.parse(text) : null;
