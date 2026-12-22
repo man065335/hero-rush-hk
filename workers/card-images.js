@@ -16,10 +16,10 @@ export async function sync(env, shard) {
   const list = (await res.json()).map((u) => [imgKey(u[0] === '~' ? u.slice(1) : u), u]), bad = [];
   if (!list.length) return { shard };
   // 每份嘅檔名係連續嘅，由頭列到尾就知邊張未有
-  const have = new Set(), last = list.at(-1)[0];
+  const have = new Set(), last = list.at(-1)[0], src = new Map(list);
   for (let at = { startAfter: list[0][0].slice(0, -1) }; at;) {
     const r = await env.B.list({ ...at, limit: 1000 });
-    for (const o of r.objects) have.add(o.key);
+    for (const o of r.objects) if (!(o.size > 2e5 && src.get(o.key)?.[0] === '~')) have.add(o.key); // 以前放咗原圖（成 500 KB）嘅，當未有，重新放縮細版
     at = r.truncated && r.objects.at(-1).key < last ? { cursor: r.cursor } : null;
   }
   const missing = list.filter(([k]) => !have.has(k));
