@@ -55,6 +55,7 @@ const EN = {
   '香港卡店': 'Hong Kong shops',
   '海外': 'Overseas',
   '玩家報價': 'Player listings',
+  '卡店': 'Shop',
   '卡店售價': 'Shop price',
   '玩家掛牌': 'Player listing',
   '較上次記錄 {p}': 'Previous record {p}',

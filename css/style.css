@@ -141,7 +141,7 @@ body { background: radial-gradient(1200px 500px at 10% -10%, var(--glow) 0%, tra
 .r-C { background: #5b6275; } .r-R { background: #2f6fbf; } .r-SR { background: #7d3ec9; }
 .r-UR { background: #f5c518; color: #000; } .r-GR { background: #1f9e5a; } .r-ER { background: #e0702a; }
 .r-CR { background: #d6458f; } .r-PR { background: #1d9aa8; } .r-TR { background: #c9962e; color: #000; }
-.r-MR { background: #e23636; } .r-SEC { background: linear-gradient(90deg, #ff4fd8, #6a5cff, #2fd1ff); }
+.r-MR { background: #de3131; } .r-SEC { background: linear-gradient(90deg, #ff4fd8, #6a5cff, #2fd1ff); }
 .r-HR { background: linear-gradient(90deg, #ffd700, #fff3a0, #c0c0c0); color: #000; }
 
 /* cards */
