@@ -81,7 +81,7 @@ async function buildJa() {
     const sub = (html || '').match(/class="subtext[^"]*">([\s\S]*?)<\/div>/)?.[1] || '';
     const set = sub.match(/alt="([^"]+)"/)?.[1] || s.thumb.split('/').at(-2);
     const num = sub.replace(/<[^>]+>|&nbsp;/g, ' ').match(/([0-9A-Z-]+)\s*\/\s*([0-9A-Z-]+)/);
-    const icon = sub.match(/rarity\/ic_rare_([a-z0-9_]+)\.gif/)?.[1] || '';
+    const icon = sub.match(/rarity\/ic_rare_([a-z0-9_]+)\.gif/i)?.[1].toLowerCase() || ''; // MUR、ACE 嘅檔名係大寫
     icons.set(icon, (icons.get(icon) || 0) + 1);
     const key = icon.replace(/_c$/, '');
     known.set(cid, {

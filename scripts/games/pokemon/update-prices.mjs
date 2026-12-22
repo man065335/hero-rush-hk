@@ -71,7 +71,8 @@ for (const shop of hkShops) {
       const cands = byNum.get(`${r.set}|${r.localId}`) || [];
       // 同一系列同一卡號得一張先配；有幾張就要稀有度一樣
       const hit = cands.length === 1 ? cands[0] : cands.find((c) => c.rarity && c.rarity === r.rarity);
-      if (!hit || !(r.price >= 1 && r.price < 99999)) { unmatched.push(`${shop.id}: ${r.title} $${r.price}`); continue; }
+      if (!hit || !(r.price >= 1 && r.price < 99999) || r.price === 9999) { // $9,999 係缺貨佔位價
+        unmatched.push(`${shop.id}: ${r.title} $${r.price}`); continue; }
       add(hit.id, { shop: shop.id, price: r.price, inStock: !!r.inStock, lang: 'ja', kind: 'shop' });
       matched++;
     }
