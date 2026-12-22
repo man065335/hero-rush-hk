@@ -14,7 +14,7 @@ import { OwnSheet } from './Own';
 import { setAlert } from '../alerts';
 import { CardDeals } from '../deals';
 
-const verLabel = (v, first) => [v.rarity, v.set !== first.set ? v.set : '', /_p\d+$/.test(v.id) ? '異畫' : /_r\d+$/.test(v.id) ? '再版' : ''].filter(Boolean).join(' ');
+const verLabel = (v, first) => [v.rarity, v.set !== first.set ? v.set : '', /_p\d+$/i.test(v.id) ? '異畫' : /_r\d+$/.test(v.id) ? '再版' : ''].filter(Boolean).join(' ');
 
 // 一行報價（卡牌詳情同盒價共用）
 function Offer({ o, url, tags }) {

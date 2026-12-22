@@ -37,7 +37,7 @@ export async function refreshMarket(id = S.gameId) {
   try {
     g.listings = (await api(`public_listings?select=*&game=eq.${id}&order=created_at.desc&limit=2000`)).map(fromRow);
     g.marketError = ''; g.marketOk = true;
-  } catch (e) { g.marketError = '交易區載入失敗：' + e.message; }
+  } catch (e) { console.warn('market:', e.message); g.marketError = '交易區暫時載入唔到，請過一陣再試'; }
   g.market = {};
   g.listings.filter((l) => l.type === 'sell').forEach((l) => rawItems(l).forEach((it) => {
     if (it.p) (g.market[it.c] ||= []).push({ shop: 'market', price: it.p, inStock: true, lang: l.lang, kind: 'listing', seller: l.nickname, url: contactLink(l.contactType, l.contact) });
