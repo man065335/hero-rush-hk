@@ -47,12 +47,14 @@ export default function Header() {
 export function GameSheet({ visible, onClose }) {
   return (
     <Sheet visible={visible} onClose={onClose} title="轉遊戲">
-      {Object.entries(GAMES).map(([id, g]) => (
-        <Pressable key={id} onPress={() => { onClose(); if (id !== S.gameId) switchGame(id); }} accessibilityRole="button" accessibilityLabel={g.title} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: id === S.gameId ? C.gold : C.line }}>
-          <View style={{ gap: 5 }}><Logo id={id} h={44} /><Hint>{g.zh}</Hint></View>
-          {id === S.gameId ? <Icon n="checkmark" c={C.price} /> : null}
-        </Pressable>
-      ))}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 }}>
+        {Object.entries(GAMES).map(([id, g]) => (
+          <Pressable key={id} onPress={() => { onClose(); if (id !== S.gameId) switchGame(id); }} accessibilityRole="button" accessibilityLabel={g.title} accessibilityState={{ selected: id === S.gameId }}
+            style={{ width: '48.5%', gap: 5, padding: 8, borderRadius: 12, borderWidth: id === S.gameId ? 2 : 1, borderColor: id === S.gameId ? C.price : C.line, backgroundColor: C.panel2 }}>
+            <Logo id={id} h={40} /><Hint numberOfLines={1}>{g.zh}</Hint>
+          </Pressable>
+        ))}
+      </View>
     </Sheet>
   );
 }

@@ -52,7 +52,7 @@ export const GAMES = {
   pokemon: {
     title: 'Pokémon TCG', logo: 'POKÉMON TCG', short: 'Pokémon', zh: '寶可夢集換式卡牌', color: '#d6a400', data: '/data/pokemon/', yuyu: 'poc',
     langs: { ja: '日文版', en: '英文版' }, setOrder: [], byLang: true, sorted: true, shards: true, overseasFallback: true,
-    rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'DR', 'TR', 'AR', 'IR', 'SR', 'SAR', 'SIR', 'UR', 'HR', 'MUR', 'MHR', 'ACE', 'S', 'SSR', 'BWR', 'FUR', 'MA', 'PR'], effectsFile: false,
+    rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'DR', 'Holo Rare V', 'Holo Rare VMAX', 'Holo Rare VSTAR', 'RAD', 'Amazing Rare', 'TR', 'AR', 'IR', 'SR', 'SAR', 'SIR', 'UR', 'HR', 'MUR', 'MHR', 'ACE', 'S', 'SSR', 'SHR', 'Shiny rare V', 'Shiny rare VMAX', 'SUR', 'BWR', 'FUR', 'MA', 'MAR', 'PR'], effectsFile: false,
     copyright: 'Pokémon / Nintendo / Creatures / GAME FREAK',
   },
   // ---- 以下遊戲嘅卡表已經排好次序（sorted），走勢分 64 份（shards）----
@@ -68,12 +68,12 @@ export const GAMES = {
   },
   'union-arena': {
     title: 'UNION ARENA', logo: 'UNION ARENA', short: 'Union Arena', zh: 'Union Arena 動漫對戰卡牌', color: '#e60012', data: '/data/union-arena/', yuyu: 'ua',
-    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['C', 'U', 'R', 'SR', 'UR', 'SP', 'OBC', 'PcC', 'PcR', 'PcSR', 'PR'], effectsFile: false,
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['C', 'U', 'R', 'SR', 'UR', 'SP', 'OBC', 'AP', 'PcC', 'PcR', 'PcSR', 'PR'], effectsFile: false,
     copyright: '各作品版權持有人 / BANDAI',
   },
   'weiss-schwarz': {
     title: 'Weiß Schwarz', logo: 'WEIẞ SCHWARZ', short: 'WS 黑白雙翼', zh: '黑白雙翼', color: '#5b6f8f', data: '/data/weiss-schwarz/', yuyu: 'ws',
-    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['C', 'CC', 'CR', 'U', 'R', 'RR', 'RRR', 'SR', 'SP', 'SSP', 'SEC', 'TD', 'PR'], effectsFile: false,
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['N', 'C', 'CC', 'CR', 'U', 'R', 'RR', 'RR+', 'RRR', 'RRR+', 'SR', 'OFR', 'SP', 'SSP', 'SSP+', 'SEC', 'SEC+', 'TD', 'RE', 'PR', 'PR+'], effectsFile: false,
     copyright: '各作品版權持有人 / bushiroad',
   },
   yugioh: {
@@ -88,7 +88,7 @@ export const GAMES = {
   },
   ultraman: {
     title: 'ULTRAMAN CARD GAME', logo: 'ULTRAMAN CARD GAME', short: 'Ultraman', zh: '超人 Ultraman 卡牌遊戲', color: '#d8272c', data: '/data/ultraman/',
-    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, noShops: true, rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'SP', 'SSSP', 'UR'], effectsFile: false,
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, noShops: true, rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'RRRR', 'SP', 'SSSP', 'UR', 'AP', 'ExP'], effectsFile: false,
     copyright: '円谷プロ',
   },
   nikke: {

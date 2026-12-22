@@ -153,8 +153,9 @@ export function change(id) {
   return !c || c[0] === c[1] ? null : ((c[1] - c[0]) / c[0]) * 100;
 }
 export function filterCards(f) {
-  const q = f.q.trim().toLowerCase();
-  let list = S.g.cards.filter((c) => (!c.lang || c.lang === S.lang) && (!f.set || c.set === f.set) && (!f.rar || c.rarity === f.rar) && (!q || c._q.includes(q)) && (!f.watch || S.watch[wKey(c.id)]));
+  const q = f.q.trim().toLowerCase(), named = (c) => c._q.includes(q);
+  const hit = !q || S.g.cards.some((c) => (!c.lang || c.lang === S.lang) && named(c)) ? named : (c) => (c.setName || '').toLowerCase().includes(q); // 冇卡叫呢個名：當係搵系列
+  let list = S.g.cards.filter((c) => (!c.lang || c.lang === S.lang) && (!f.set || c.set === f.set) && (!f.rar || c.rarity === f.rar) && (!q || hit(c)) && (!f.watch || S.watch[wKey(c.id)]));
   const r = new Map(list.map((c) => [c.id, range(c.id)]));
   if (f.shop) list = list.filter((c) => offers(c.id).some((o) => o.shop === f.shop));
   if (f.priced) list = list.filter((c) => r.get(c.id));

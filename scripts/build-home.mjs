@@ -26,11 +26,12 @@ for (const g of GAMES) {
     return { id, lang, price, number: c.number, rarity: c.rarity, nameEn: c.nameEn, nameZh: c.nameZh || '', img: g.img(c, lang), ...extra };
   };
   // 每張卡每個版本：香港卡舖有貨最低價
-  const lows = [];
+  const lows = [], shopRow = (o) => o.kind === 'shop' && o.region !== 'overseas' && o.inStock;
+  const fresh = Object.values(p.prices).some((l) => l.some((o) => shopRow(o) && !o.stale)); // 今次一間都攞唔到就用上次嘅，好過成個榜空咗
   for (const [id, list] of Object.entries(p.prices)) {
     if (!byId.has(id)) continue;
     for (const lang of g.langs) {
-      const hk = list.filter((o) => o.kind === 'shop' && o.lang === lang && o.region !== 'overseas' && o.inStock && !o.stale).map((o) => o.price);
+      const hk = list.filter((o) => shopRow(o) && o.lang === lang && !(fresh && o.stale)).map((o) => o.price);
       if (hk.length) lows.push({ id, lang, price: Math.min(...hk) });
     }
   }

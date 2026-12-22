@@ -20,6 +20,6 @@ export default {
   shops: [], match: () => null,
   sealed: {
     src: { beehive: 'ultraman-tcg', championhall: (n) => /Ultraman/i.test(n) }, skip: /英文|-EN\]|US\]|collection|extra set/i,
-    set: (t, X) => { const s = t.match(/\b((?:EXB|EXD|EXS|EXC|EX|BP|SD|LTP)\d{2})\b/i)?.[1].toUpperCase(); return s && X.cards.some((c) => c.set === s) ? s : null; }, packs: () => null,
+    set: (t, X) => { const s = t.match(/(?<![A-Z\d])((?:EXB|EXD|EXS|EXC|EX|BP|SD|LTP)\d{2})(?!\d)/i)?.[1].toUpperCase(); return s && X.cards.some((c) => c.set === s) ? s : null; }, packs: () => null,
   },
 };

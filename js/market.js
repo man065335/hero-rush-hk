@@ -990,7 +990,12 @@ const Market = !GAME.trade ? undefined : (() => {
     const langOpts = Object.keys(GAME.langs).map((k) => `<option value="${k}">${esc(LANG_LABEL[k])}</option>`).join('');
     $('#pfLang').innerHTML = $('#bfLang').innerHTML = langOpts;
     $('#mkLang').innerHTML = `<option value="">${T('全部版本')}</option>` + langOpts;
-    $('#pfCards').innerHTML = S.cards.map((c) => `<option value="${esc(c.id)} ${esc(c.nameEn)}${c.nameZh ? ' ' + esc(c.nameZh) : ''}">`).join('');
+    // 打字先出最多 50 個選項：有啲遊戲幾萬張卡，一次過整晒會拖慢成頁
+    for (const s of ['#pfCard', '#slQ']) $(s).addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase(), hit = [];
+      if (q) for (const c of S.cards) if (cardText(c).includes(q) && hit.push(c) >= 50) break;
+      $('#pfCards').innerHTML = hit.map((c) => `<option value="${esc(c.id)} ${esc(c.nameEn)}${c.nameZh ? ' ' + esc(c.nameZh) : ''}">`).join('');
+    });
     $('#pfGame').innerHTML = Object.keys(GAMES).map((g) => `<option value="${g}"${g === GAME_ID ? ' selected' : ''}>${esc(gameTitle(g))}</option>`).join('');
     $('#pfSet').innerHTML = `<option value="">${T('揀系列')}</option>` + [...new Set(S.cards.map((c) => c.set))].map((s) => { const n = setTitle(s); return `<option value="${esc(s)}">${esc(s)}${n && n !== s ? ' ' + esc(n) : ''}</option>`; }).join('');
     bind();

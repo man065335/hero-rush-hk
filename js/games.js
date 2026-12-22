@@ -32,7 +32,7 @@ const GAMES = {
     title: 'Pokémon TCG', short: 'Pokémon', zh: '寶可夢集換式卡牌', logo: 'POKÉMON TCG',
     data: '/data/pokemon/', store: 'pk_', pngKey: 'pokemon-deck', yuyu: 'poc',
     langs: { ja: '日文版', en: '英文版' },
-    setOrder: [], rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'DR', 'TR', 'AR', 'IR', 'SR', 'SAR', 'SIR', 'UR', 'HR', 'MUR', 'MHR', 'ACE', 'S', 'SSR', 'BWR', 'FUR', 'MA', 'PR'],
+    setOrder: [], rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'DR', 'Holo Rare V', 'Holo Rare VMAX', 'Holo Rare VSTAR', 'RAD', 'Amazing Rare', 'TR', 'AR', 'IR', 'SR', 'SAR', 'SIR', 'UR', 'HR', 'MUR', 'MHR', 'ACE', 'S', 'SSR', 'SHR', 'Shiny rare V', 'Shiny rare VMAX', 'SUR', 'BWR', 'FUR', 'MA', 'MAR', 'PR'],
     cardPages: false, trade: true, effectsFile: false, byLang: true, sorted: true, shards: true, overseasFallback: true,
     copyright: 'Pokémon / Nintendo / Creatures / GAME FREAK',
   },
@@ -49,12 +49,12 @@ const GAMES = {
   },
   'union-arena': {
     title: 'UNION ARENA', short: 'Union Arena', zh: 'Union Arena 動漫對戰卡牌', logo: 'UNION ARENA',
-    data: '/data/union-arena/', store: 'ua_', pngKey: 'unionarena-deck', yuyu: 'ua', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['C', 'U', 'R', 'SR', 'UR', 'SP', 'OBC', 'PcC', 'PcR', 'PcSR', 'PR'],
+    data: '/data/union-arena/', store: 'ua_', pngKey: 'unionarena-deck', yuyu: 'ua', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['C', 'U', 'R', 'SR', 'UR', 'SP', 'OBC', 'AP', 'PcC', 'PcR', 'PcSR', 'PR'],
     trade: true, sorted: true, shards: true, copyright: '各作品版權持有人 / BANDAI',
   },
   'weiss-schwarz': {
     title: 'Weiß Schwarz', short: 'WS 黑白雙翼', zh: '黑白雙翼', logo: 'WEIẞ SCHWARZ',
-    data: '/data/weiss-schwarz/', store: 'ws_', pngKey: 'ws-deck', yuyu: 'ws', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['C', 'CC', 'CR', 'U', 'R', 'RR', 'RRR', 'SR', 'SP', 'SSP', 'SEC', 'TD', 'PR'],
+    data: '/data/weiss-schwarz/', store: 'ws_', pngKey: 'ws-deck', yuyu: 'ws', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['N', 'C', 'CC', 'CR', 'U', 'R', 'RR', 'RR+', 'RRR', 'RRR+', 'SR', 'OFR', 'SP', 'SSP', 'SSP+', 'SEC', 'SEC+', 'TD', 'RE', 'PR', 'PR+'],
     trade: true, sorted: true, shards: true, copyright: '各作品版權持有人 / bushiroad',
   },
   yugioh: {
@@ -69,7 +69,7 @@ const GAMES = {
   },
   ultraman: {
     title: 'ULTRAMAN CARD GAME', short: 'Ultraman', zh: '超人 Ultraman 卡牌遊戲', logo: 'ULTRAMAN CARD GAME',
-    data: '/data/ultraman/', store: 'um_', pngKey: 'ultraman-deck', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'SP', 'SSSP', 'UR'],
+    data: '/data/ultraman/', store: 'um_', pngKey: 'ultraman-deck', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'RRRR', 'SP', 'SSSP', 'UR', 'AP', 'ExP'],
     trade: true, sorted: true, shards: true, noShops: true, copyright: '円谷プロ',
   },
   nikke: {

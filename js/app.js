@@ -169,15 +169,18 @@ function fillFilters() {
 // 收卡店篩選：揀咗邊間就用嗰間嘅收價，否則用最高嗰個
 const buyOf = (id) => { const b = $('#fBuy').value; return Own.buys(GAME_ID, id, S.lang).find((x) => !b || b === '*' || x.id === b)?.p ?? null; };
 
+const cardText = (c) => (c._q ||= `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''}`.toLowerCase());
 function filtered() {
   const q = $('#q').value.trim().toLowerCase();
   const set = $('#fSet').value, rar = $('#fRarity').value, shop = $('#fShop').value;
   const priced = $('#fPriced').checked;
   const watch = $('#fWatch').checked, buy = $('#fBuy').value, st = opt.stock, os = opt.overseas;
+  const named = (c) => cardText(c).includes(q);
+  const hit = !q || S.cards.some(named) ? named : (c) => (c.setName || '').toLowerCase().includes(q); // 冇卡叫呢個名：當係搵系列
   const list = S.cards.filter((c) => {
     if (set && c.set !== set) return false;
     if (rar && c.rarity !== rar) return false;
-    if (q && !(c._q ||= `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''}`.toLowerCase()).includes(q)) return false;
+    if (q && !hit(c)) return false;
     if (shop && !offers(c.id, st, os).some((o) => o.shop === shop)) return false;
     if (priced && !offers(c.id, st, os).length) return false;
     if (watch && !isWatched(c.id)) return false;
