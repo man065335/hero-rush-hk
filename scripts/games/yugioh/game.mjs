@@ -103,6 +103,8 @@ export default {
   },
   shops: [hk('beehive', '遊戲王單卡', 'ja'), hk('hktcg', '遊戲王-yu-gi-oh', 'ja'), hk('bg', 'single-card-yu-gi-oh-you-xi-wang', 'ja')],
   match,
+  // BG 嘅標題有香港中文名：「YAC1-JP088 復活史萊姆 | UR | 黑白」。同名嘅卡全部跟用，等人可以打中文搵
+  zh: (r, shop) => { const n = shop === 'bg' && r.title.match(/^\S+-JP\S*\s+([^|]+?)\s*(?:\||$)/)?.[1].replace(/\s*[(（].*$/, ''); return n && /\p{Script=Han}/u.test(n) && !/[\u3040-\u30ff]/.test(n) ? n : null; },
   buy: { src: { beehive: [[2482, 'ja']] }, match },
   sealed: {
     src: { beehive: ['遊戲王', '遊戲王-單包'], bg: 'products-yu-gi-oh' }, skip: /\bAE\b|亞英|亞洲|港版|catalog|book|duel set|artwork series/i, packs: () => null,

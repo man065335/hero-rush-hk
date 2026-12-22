@@ -104,6 +104,7 @@ export async function runCatalog(G) {
   if (ids.size !== cards.length) throw new Error(`${G.id}: ${cards.length - ids.size} duplicate ids`);
   if (cards.length < old.length * 0.95) throw new Error(`${G.id}: only ${cards.length} cards (had ${old.length}), not saved`); // 官網改版或者攞漏咗，唔覆蓋
   await mkdir(new URL(G.dir, root), { recursive: true });
+  if (G.zh) applyZh(cards, await readJson(G.dir + 'names-zh.json', {}));
   await write(G.dir + 'cards.json', packCards(cards));
   console.log(`${G.id}: ${cards.length} cards (${cards.length - old.length >= 0 ? '+' : ''}${cards.length - old.length}), ${new Set(cards.map((c) => c.set)).size} sets`);
   return cards;
@@ -130,6 +131,10 @@ export async function bySet(old, sets, { load, keyOf = (c) => c.src, newest = 3,
 // ---------- 價錢 ----------
 const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
 const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), k = b.length >> 1; return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; };
+// 中文卡名（卡舖標題學返嚟）：data/<遊戲>/names-zh.json = { 日文名: 中文名 }；圖款說明「（擴圖）」照跟
+const bare = (s) => s.replace(/（[^（）]*）$/, '');
+function applyZh(cards, zh) { let n = 0; for (const c of cards) { const z = zh[bare(c.nameJa)], v = z ? z + c.nameJa.slice(bare(c.nameJa).length) : c.nameZh; if (v !== c.nameZh) { c.nameZh = v; n++; } } return n; }
+
 export async function runPrices(G, skipHeavy = false) {
   const cards = unpackCards(await readJson(G.dir + 'cards.json', [])), old = unpackPrices(await readJson(G.dir + 'prices.json', { prices: {} }));
   const X = { cards, byId: new Map(cards.map((c) => [c.id, c])), byNumber: new Map() };
@@ -157,6 +162,7 @@ export async function runPrices(G, skipHeavy = false) {
       if (!rows.length) throw new Error('empty');
       G.prepare?.(rows, X);
       let n = 0;
+      const zh = G.zh && await readJson(G.dir + 'names-zh.json', {});
       const lowest = new Map(); // 同一間舖同一張卡有幾個 listing：有貨先，再揀最平
       for (const r of rows) {
         const price = os ? r1(r.price * rate) : r.price;
@@ -165,11 +171,13 @@ export async function runPrices(G, skipHeavy = false) {
         const id = r.id || G.match(r, X, shop.id);
         if (!id) { unmatched.push(`${shop.id}: ${r.title} $${price} [${r.sku || ''} ${r.file || ''}]`); continue; }
         n++;
+        if (zh) { const z = G.zh(r, shop.id), b = bare(X.byId.get(id).nameJa); if (z) zh[b] ||= z; }
         const k = `${id}|${r.lang}`, was = lowest.get(k), o = { shop: shop.id, price, inStock: !!r.inStock, lang: r.lang, kind: 'shop', ...(os && { region: 'overseas', cur: shop.currency, orig: r.price }) };
         if (!was || (o.inStock && !was.inStock) || (o.inStock === was.inStock && price < was.price)) lowest.set(k, o);
       }
       for (const [k, o] of lowest) add(k.slice(0, k.lastIndexOf('|')), o);
       if (stamp) stamps[shop.id] = stamp;
+      if (zh) { await write(G.dir + 'names-zh.json', zh); const c = applyZh(cards, zh); if (c) { await write(G.dir + 'cards.json', packCards(cards)); report.push(`Chinese names: ${Object.keys(zh).length}, cards updated ${c}`); } }
       report.push(`${shop.id}: ${rows.length} listings, ${n} matched, ${lowest.size} cards (${Date.now() - t0}ms)`);
     } catch (e) { keepOld(`FAILED (${e.message})`); }
   }

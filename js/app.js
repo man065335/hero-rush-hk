@@ -283,7 +283,7 @@ function openCard(id) {
   Mine.seen(id);
   $('#dlgImg').src = img(c);
   $('#dlgTitle').textContent = name(c);
-  $('#dlgMeta').textContent = [c.number, c.rarity, c.setName || c.set, (S.lang === 'zh' ? [c.nameEn] : [c.nameZh, c.nameEn]).find((n) => n && n !== name(c))].filter(Boolean).join(' · ');
+  $('#dlgMeta').textContent = [c.number, c.rarity, c.setName || c.set, (S.lang === 'zh' ? [c.nameEn] : [c.nameZh, c.nameJa, c.nameEn]).find((n) => n && n !== name(c))].filter(Boolean).join(' · ');
   if (c.unofficial) $('#dlgMeta').textContent += ' · ' + T('官方卡表未收錄此版本，圖片暫用普通版');
   $('#dlgPage').parentElement.hidden = !GAME.cardPages;
   $('#dlgPage').href = `/${GAME_ID}/card/` + encodeURIComponent(id);
