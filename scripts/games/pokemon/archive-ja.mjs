@@ -5,6 +5,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { packCards, unpackCards } from '../../pack.mjs';
 import { jaCard, jaName, linkJa, sortJa } from './game.mjs';
+import { addZh } from './zh.mjs';
 
 const root = new URL('../../../', import.meta.url), PC = 'https://www.pokemon-card.com';
 const [cacheFile, mode] = process.argv.slice(2);
@@ -20,7 +21,7 @@ if (mode === 'merge') {
   const have = new Set(cards.map((c) => c.id)), add = Object.values(cache.cards).filter((c) => !have.has(c.id)), ja = [...cards.filter((c) => c.lang === 'ja'), ...add];
   for (const c of ja) c.nameJa = c.nameZh = jaName(c.nameJa);
   await linkJa(ja);
-  await writeFile(cardsFile, JSON.stringify(packCards([...sortJa(ja), ...cards.filter((c) => c.lang !== 'ja')])));
+  await writeFile(cardsFile, JSON.stringify(packCards(addZh([...sortJa(ja), ...cards.filter((c) => c.lang !== 'ja')]))));
   console.log(`merged ${add.length} old cards; ja ${ja.length}`);
   process.exit();
 }

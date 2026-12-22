@@ -171,7 +171,7 @@ function fillFilters() {
 // 收卡店篩選：揀咗邊間就用嗰間嘅收價，否則用最高嗰個
 const buyOf = (id) => { const b = $('#fBuy').value; return Own.buys(GAME_ID, id, S.lang).find((x) => !b || b === '*' || x.id === b)?.p ?? null; };
 
-const cardText = (c) => (c._q ||= `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''} ${c.nameJa && c.nameJa !== c.nameZh ? c.nameJa : ''}`.toLowerCase());
+const cardText = (c) => (c._q ||= `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''} ${c.nameJa && c.nameJa !== c.nameZh ? c.nameJa : ''} ${c.zh || ''}`.toLowerCase());
 function filtered() {
   const q = $('#q').value.trim().toLowerCase();
   const set = $('#fSet').value, rar = $('#fRarity').value, shop = $('#fShop').value;
@@ -286,7 +286,7 @@ function openCard(id) {
   Mine.seen(id);
   $('#dlgImg').src = img(c);
   $('#dlgTitle').textContent = name(c);
-  $('#dlgMeta').textContent = [c.number, c.rarity, c.setName || c.set, (S.lang === 'zh' ? [c.nameEn] : [c.nameZh, c.nameJa, c.nameEn]).find((n) => n && n !== name(c))].filter(Boolean).join(' · ');
+  $('#dlgMeta').textContent = [c.number, c.rarity, c.setName || c.set, ...(S.lang === 'zh' ? [c.nameEn] : [c.zh, c.nameZh, c.nameJa, c.nameEn])].filter((n, i, l) => n && n !== name(c) && l.indexOf(n) === i).join(' · ');
   if (c.unofficial) $('#dlgMeta').textContent += ' · ' + T('官方卡表未收錄此版本，圖片暫用普通版');
   $('#dlgPage').parentElement.hidden = !GAME.cardPages;
   $('#dlgPage').href = `/${GAME_ID}/card/` + encodeURIComponent(id);

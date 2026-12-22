@@ -4,6 +4,7 @@
 import { cardmarket, hk, norm, page, tcgplayer, tcgSealed } from '../engine.mjs';
 import { sleep, tcgcsv } from '../../shops.mjs';
 import { RAR_JA } from './rarity-ja.mjs';
+import { addZh } from './zh.mjs';
 
 const PC = 'https://www.pokemon-card.com', TD = 'https://api.tcgdex.net/v2/en';
 const RAR_EN = {
@@ -131,7 +132,7 @@ export default {
     // 官網封咗或者改版：照用舊卡表，唔好阻到另一邊
     try { ja = [...ja, ...await newJa(ja)]; await linkJa(ja); ja = sortJa(ja); } catch (e) { console.log(`  pokemon ja: ${e.message}`); }
     try { en = await newEn(en); await linkEn(en); } catch (e) { console.log(`  pokemon en: ${e.message}`); }
-    return [...ja, ...en];
+    return addZh([...ja, ...en]);
   },
   index(X) {
     X.at = new Map(); X.any = new Map(); X.vote = new Map(); X.map = new Map();
