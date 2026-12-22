@@ -42,10 +42,12 @@ const META = {
 // 圖檔名好多時就係官方編號，例如 BT27-104_P2.png、UA59BT_UPD-1-081_p2_c777….png
 const fileOf = (src) => decodeURIComponent((src || '').split('/').at(-1).split('?')[0]).replace(/_[0-9a-f]{8}-[0-9a-f-]{27}(?=\.)/, '');
 // 測試用：ROWS_DIR=資料夾 會存低攞過嘅貨品，再行唔使再問卡舖
+const blocked = new Set(); // 今次有舖話請求太多：其他遊戲都唔好再敲佢門，用返上次價錢
 async function rowsOf(id, src) {
   const dir = process.env.ROWS_DIR, f = dir && `${dir}/${id}-${[src].flat().map(String).join('+').replace(/[^\p{L}\p{N}-]+/gu, '_').slice(0, 80)}.json`;
   if (f) try { return JSON.parse(await readFile(f, 'utf8')); } catch {}
-  const rows = await fetchRows(id, src);
+  if (blocked.has(id)) throw new Error('blocked earlier in this run');
+  const rows = await fetchRows(id, src).catch((e) => { if (/^(403|429) /.test(e.message)) blocked.add(id); throw e; });
   if (f) await writeFile(f, JSON.stringify(rows));
   return rows;
 }

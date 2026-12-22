@@ -4,7 +4,8 @@ import { runCatalog, runPrices } from './engine.mjs';
 import { engineGames } from './list.mjs';
 
 const [mode, ...rest] = process.argv.slice(2), skipHeavy = rest.includes('--skip-heavy'), want = rest.filter((a) => !a.startsWith('--'));
-const all = await engineGames();
+// 每日由唔同遊戲行先：卡舖中途唔俾再攞，都唔會成日係同一批遊戲冇得更新
+const list = await engineGames(), turn = Math.floor(Date.now() / 864e5) % list.length, all = [...list.slice(turn), ...list.slice(0, turn)];
 let failed = 0;
 for (const G of all.filter((g) => !want.length || want.includes(g.id))) for (const [m, f] of [['catalog', runCatalog], ['prices', (g) => runPrices(g, skipHeavy)]]) {
   if (mode !== m && mode !== 'all') continue;
