@@ -43,21 +43,22 @@ export default {
   index(X) { X.up = new Map(X.cards.map((c) => [c.number.toUpperCase(), c.id])); X.sets = [...new Map(X.cards.map((c) => [c.set, { set: c.set, kind: c.kind, name: c.setName }])).values()].map((s) => ({ ...s, vol: volOf(s.name), key: clean(s.name) })); },
   shops: [hk('beehive', 'ws單卡', 'ja')],
   match: (r, X) => X.up.get(r.title.toUpperCase().match(NUM)?.[1]) || null,
-  sealed: { src: { beehive: ['weiβ-schwarz', 'ws單包'] }, set: setOf, skip: /英文版|Rose|WSR|Blau|WSB|先攻後攻|已開封|Chronicle|禮盒|套裝/i, packs: () => null },
+  sealed: { src: { beehive: ['weiβ-schwarz', 'ws單包'] }, set: setOf, skip: /英文版|Vol\.1[＆&]Vol\.2|Rose|WSR|Blau|WSB|先攻後攻|已開封|Chronicle|禮盒|套裝/i, packs: () => null },
 };
 function volOf(s) { const m = norm(s).match(/vol\.?\s*(\d+|Ⅱ)/i)?.[1]; return m === 'Ⅱ' ? 2 : Number(m) || 1; }
 function clean(s) {
   return norm(s).replace(/^\[[^\]]*\]/, '').replace(/プレミアムブースター|ブースターパック|ポートレートブースター|コレクションパック|TVアニメ|アニメ|TV動畫|動畫|映画|劇場版|補充包|補充盒|再版|預組|預訂|PACK|BOX/gi, '').replace(/vol\.?\s*(\d+|Ⅱ)/i, '').toLowerCase().replace(/[^\p{L}\p{N}Δ∽∬♭]/gu, '');
 }
+const form = (s) => (/映画|劇場版/.test(s) ? 'm' : /動畫|アニメ/.test(s) ? 'a' : ''); // 同名嘅電影版、動畫版、原版
 function setOf(title, X) {
   const t = norm(title).replace(/[～〜]/g, '~').replace(/，/g, ',');
-  let n = t.includes('「') ? t.slice(t.indexOf('「') - (/劇場版\s*$/.test(t.slice(0, t.indexOf('「'))) ? 3 : 0)).replace(/PACK|預組|補充包.*$/gi, '') : t.replace(/^WS |PACK|預組|補充包.*$/gi, '');
+  let n = t.includes('「') ? t.slice(t.indexOf('「') - (/劇場版\s*$/.test(t.slice(0, t.indexOf('「'))) ? 3 : 0)).replace(/PACK|Premium|預組|補充包.*$/gi, '') : t.replace(/^WS |PACK|預組|補充包.*$/gi, '');
   for (const [zh, ja] of NAMES) { const i = n.toLowerCase().indexOf(norm(zh).replace(/[～〜]/g, '~').toLowerCase()); if (i >= 0) n = n.slice(0, i) + ja + n.slice(i + norm(zh).length); }
   const kinds = /預組/.test(t) ? [3] : /Premium/i.test(t) ? [6] : /額外/.test(t) ? [2] : /實寫/.test(t) ? [4] : /Collection/.test(t) && /世界計畫/.test(t) ? [4] : [1, 2, 6], vol = volOf(t), k = clean(n);
   if (k.length < 2) return null;
   for (const kind of kinds) {
-    const l = X.sets.filter((s) => Number(s.kind) === kind && s.vol === vol && (s.key.includes(k) || k.includes(s.key)) && s.key.length > 1).map((s) => ({ s, r: Math.min(k.length, s.key.length) / Math.max(k.length, s.key.length) })).sort((a, b) => b.r - a.r);
-    if (l[0]?.r > 0.5 && l[0].r > (l[1]?.r || 0)) return l[0].s.set;
+    const l = X.sets.filter((s) => Number(s.kind) === kind && s.vol === vol && (s.key.includes(k) || k.includes(s.key)) && s.key.length > 1).map((s) => ({ s, r: Math.min(k.length, s.key.length) / Math.max(k.length, s.key.length) + (form(t) === form(s.name) ? 0.01 : 0) })).sort((a, b) => b.r - a.r);
+    if (l[0]?.r > 0.5) return l[0].r > (l[1]?.r || 0) ? l[0].s.set : null; // 分唔清就唔要，唔好跌落去第二類
   }
   return null;
 }
