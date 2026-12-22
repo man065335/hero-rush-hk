@@ -82,7 +82,7 @@ tap(r'^M\S+ 盒價$'); time.sleep(3); shot('pokemon-box'); back(); tap(r'^M\S+-\
 tap('^英文'); time.sleep(6); shot('pokemon-en')
 tap('^轉遊戲'); tap('^GUNDAM CARD GAME$', last=True); tab('比價'); find('張卡（', 60); time.sleep(5); shot('gundam')
 tab('交易'); tap('^購物車 [1-9]'); time.sleep(2); find('Hero Rush'); shot('cart-from-gundam'); tab('比價')
-tap(r'^GD\d+-\d+ '); time.sleep(4); shot('gundam-card'); back()
+tap(r'^GD\d+-\d+ '); time.sleep(4); shot('gundam-card'); swipe(); shot('gundam-card-2'); swipe(); shot('gundam-card-3'); back()  # 賣俾卡舖定賣俾玩家
 # 開住 App 即場轉暗黑模式，要即刻變色（之前全部係明亮模式）
 sh('cmd uimode night yes'); time.sleep(3); shot('dark-market')
 tab('主頁'); time.sleep(2); shot('dark-home'); tab('牌組'); shot('dark-deck'); tab('交易'); shot('dark-trade'); tab('我的'); shot('dark-me')
@@ -95,8 +95,8 @@ find('熱門單卡', 40); time.sleep(3); shot('offline-home'); tab('比價'); fi
 tap(r'^GD\d+-\d+ '); time.sleep(3); shot('offline-card')
 # 背景查價：離線時設定（查唔到，冇通知）→ 收埋 App → 開返網絡 → 叫系統即刻行背景工作，應該收到通知
 alert(888, 'alert-offline'); sh('input keyevent 3'); time.sleep(3); sh('cmd statusbar collapse'); sh('svc wifi enable'); sh('svc data enable'); time.sleep(12)
-jobs = [l.strip() for l in sh('dumpsys jobscheduler').splitlines() if PKG in l and 'JOB #' in l]; print('jobs', jobs[:6])
-for j in dict.fromkeys(re.findall(r'JOB #\w+/(\d+)', ' '.join(jobs))):
+jobs = [l.strip() for l in sh('dumpsys jobscheduler').splitlines() if PKG in l and l.strip().startswith('JOB ')]; print('jobs', jobs[:6])  # Android 14 起寫法係「JOB androidx.work.systemjobscheduler:u0a1/3: …」，冇 #
+for j in dict.fromkeys(re.findall(r'JOB \S*?\w+/(\d+):', ' '.join(jobs))):
     for ns in ('', '-n androidx.work.systemjobscheduler '): print(sh(f'cmd jobscheduler run -f {ns}{PKG} {j}').strip())
 time.sleep(30); sh('cmd statusbar expand-notifications'); time.sleep(3); shot('alert-background')
 print('BACKGROUND ALERT', 'ok' if any('跌到 HK' in t and 'GD01-001' in t for t, d, b in nodes()) else 'NOT SEEN'); sh('cmd statusbar collapse')

@@ -171,6 +171,9 @@ appId: hk.cardprice.native.test
     start: 50%, 78%
     end: 50%, 25%
     duration: 900
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "08b-card-sell"
 - swipe:
     start: 50%, 78%
     end: 50%, 25%
