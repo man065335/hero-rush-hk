@@ -180,7 +180,8 @@ export const cheapestBox = (s) => {
 export const boxSets = () => (S.g?.sealed?.byLang ? S.g.sealed.byLang[S.lang] : S.g?.sealed?.sets) || {};
 export function sealedSets() {
   const sets = boxSets(), order = game().setOrder;
-  if (game().byLang) return S.g.sets.filter(([id]) => sets[id]).map(([id]) => [id, sets[id]]);
+  if (game().byLang || game().sorted) return S.g.sets.filter(([id]) => sets[id] && cheapestBox(sets[id])) // 跟卡表次序：新彈排先
+    .map(([id]) => [id, sets[id]]);
   const rank = (x) => { const i = order.findIndex((p) => x.startsWith(p)); return i < 0 ? 99 : i; };
   return Object.keys(sets).filter((id) => sets[id].box.length || sets[id].deck?.length).sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1)).map((id) => [id, sets[id]]);
 }

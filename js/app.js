@@ -725,7 +725,8 @@ async function copy(text, msg) {
 const boxSets = () => (S.sealed?.byLang ? S.sealed.byLang[S.lang] : S.sealed?.sets) || {};
 function sealedSets() {
   const sets = boxSets();
-  if (GAME.byLang) return [...new Set(S.cards.map((c) => c.set))].filter((id) => sets[id]).map((id) => [id, sets[id]]);
+  if (GAME.byLang || GAME.sorted) return [...new Set(S.cards.map((c) => c.set))].filter((id) => sets[id] && cheapestBox(sets[id])) // 跟卡表次序：新彈排先
+    .map((id) => [id, sets[id]]);
   const rank = (x) => { const i = SET_ORDER.findIndex((p) => x.startsWith(p)); return i < 0 ? 99 : i; };
   return Object.keys(sets).filter((id) => sets[id].box.length || sets[id].deck?.length).sort((x, y) => rank(x) - rank(y) || x.localeCompare(y)).map((id) => [id, sets[id]]);
 }
