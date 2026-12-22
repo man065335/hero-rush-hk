@@ -10,7 +10,7 @@ import { marketPrices } from '../../market-prices.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const DIR = 'data/one-piece/';
-const LANGS = ['ja', 'en']; // 官方冇出繁體中文版，香港賣嘅係日文版同英文版
+const LANGS = ['ja']; // One Piece 淨係做日文版（官方冇出繁體中文版）
 const readJson = async (p, fb) => { try { return JSON.parse(await readFile(new URL(p, root), 'utf8')); } catch { return fb; } };
 const cards = await readJson(DIR + 'cards.json', []);
 const old = await readJson(DIR + 'prices.json', { prices: {} });
@@ -176,7 +176,7 @@ await writeFile(new URL(DIR + 'prices.json', root), JSON.stringify({
 }));
 // 每一彈原盒／單包／預組價錢；出錯都唔影響單卡價錢
 if (!only) try {
-  const { data, report: rep } = await buildSealed(fx, await readJson(DIR + 'sealed.json', null), skipHeavy);
+  const { data, report: rep } = await buildSealed(await readJson(DIR + 'sealed.json', null));
   await writeFile(new URL(DIR + 'sealed.json', root), JSON.stringify(data));
   report.push(...rep);
 } catch (e) { report.push(`sealed: FAILED (${e.message})`); }

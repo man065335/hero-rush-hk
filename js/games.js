@@ -12,7 +12,7 @@ const GAMES = {
   'one-piece': {
     title: 'One Piece Card Game', logo: 'ONE PIECE CARD GAME',
     data: '/data/one-piece/', store: 'op_', pngKey: 'onepiece-deck',
-    langs: { ja: '日文版', en: '英文版' },
+    langs: { ja: '日文版' },
     setOrder: ['OP', 'ST', 'EB', 'PRB', 'FAMILY', 'P', 'LTD'],
     rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SEC', 'SP卡', 'TR', 'P'],
     cardPages: false, trade: true, effectsFile: true,
