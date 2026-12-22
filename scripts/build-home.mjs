@@ -62,7 +62,10 @@ for (const g of GAMES) {
   const n = {};
   for (const [id, l] of Object.entries(p.prices)) if (byId.has(id)) for (const s of new Set(l.filter((o) => o.region !== 'overseas' && g.langs.includes(o.lang)).map((o) => o.shop))) n[s] = (n[s] || 0) + 1;
   for (const [s, c] of Object.entries(n)) (out.shops[s] ||= {})[g.id] = c;
-  out.games[g.id] = { cards: cards.length, priced: new Set(lows.map((x) => x.id)).size, updatedAt: p.updatedAt, top, up, wk };
+  // 冇香港單卡價嘅遊戲，主頁要寫清楚有咩價睇
+  const sealed = await readJson(g.dir + 'sealed.json').catch(() => null);
+  const note = Object.values(p.prices).some((l) => l.some((o) => o.region === 'overseas')) ? '海外參考價' : Object.keys(p.buy?.p || {}).length ? '卡舖收卡價' : Object.keys(sealed?.sets || {}).length ? '原盒價' : '暫未有報價';
+  out.games[g.id] = { cards: cards.length, priced: new Set(lows.map((x) => x.id)).size, note, updatedAt: p.updatedAt, top, up, wk };
   console.log(`${g.id}: top ${top.length}, up ${up.length}, week ${wk.from}~${wk.to} +${wk.up.length} -${wk.down.length}`);
 }
 await writeFile(new URL('data/home.json', root), JSON.stringify(out));
