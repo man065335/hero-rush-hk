@@ -50,7 +50,7 @@ export const Empty = ({ t, busy, retry }) => (
 const RAR = { C: '#5b6275', R: '#2f6fbf', SR: '#7d3ec9', UR: '#f5c518', GR: '#1f7d49', ER: '#b8501a', CR: '#c23a7c', PR: '#157f8a', TR: '#c9962e', MR: '#d42f2f', SEC: '#8a4be8', HR: '#ffd700', L: '#d42f2f', LR: '#c9962e', U: '#2f6fbf', UC: '#4a7a4a' };
 export function Rar({ r }) {
   if (!r) return null;
-  const k = r.replace(/\++$/, '');
+  const k = r.replace(/[+★]+$/, '');
   return <View style={[st.tag, { backgroundColor: RAR[k] || '#444b5e' }]}><T s={10} b c={['UR', 'HR', 'TR', 'LR'].includes(k) ? '#000' : '#fff'}>{r}</T></View>;
 }
 export const Tag = ({ t, c }) => <View style={[st.tag, { borderWidth: 1, borderColor: c || C.line }]}><T s={10} c={c || C.muted}>{t}</T></View>;

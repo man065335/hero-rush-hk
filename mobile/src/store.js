@@ -45,18 +45,18 @@ function setCards(g, id, data) {
   const cards = unpackCards(data);
   const { setOrder, rarOrder, byLang, sorted } = GAMES[id];
   const setRank = (s) => { const i = setOrder.findIndex((p) => s.startsWith(p)); return i < 0 ? 99 : i; };
-  const rarRank = (r) => { const i = rarOrder.indexOf(r); return i < 0 ? 99 : i; };
+  const rarRank = (r) => { const b = r.replace(/★+$/, ''), i = rarOrder.indexOf(b); return (i < 0 ? 99 : i) + (r.length - b.length) / 10; }; // R★、SR★★ 跟住 R、SR 排
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   if (!byLang && !sorted) cards.sort((a, b) => setRank(a.set) - setRank(b.set) || cmp(a.set, b.set) || cmp(a.number, b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
   g.cards = cards;
-  g.byId = new Map(cards.map((c, i) => { c._i = i; c._q = `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''}`.toLowerCase(); return [c.id, c]; }));
+  g.byId = new Map(cards.map((c, i) => { c._i = i; c._q = `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''} ${c.nameJa && c.nameJa !== c.nameZh ? c.nameJa : ''}`.toLowerCase(); return [c.id, c]; }));
   g.sets = [...new Map(cards.map((c) => [c.set, c.setNameZh || c.setName])).entries()];
   if (byLang) { // 系列清單跟住而家揀嘅語言
     const by = {};
     for (const c of cards) (by[c.lang] ||= new Map()).set(c.set, c.setName);
     Object.defineProperty(g, 'sets', { get: () => [...(by[S.lang] || [])] });
   }
-  g.rars = [...new Set(cards.map((c) => c.rarity).filter(Boolean))];
+  g.rars = [...new Set(cards.map((c) => c.rarity).filter(Boolean))].sort((a, b) => rarRank(a) - rarRank(b));
 }
 function setPrices(g, data) {
   const p = unpackPrices(data);

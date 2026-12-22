@@ -22,7 +22,6 @@ async function load() {
   S.sealed = await fetch(GAME.data + 'sealed.json').then((r) => (r.ok ? r.json() : { sets: {} })).catch(() => ({ sets: {} }));
   // order: boosters first, then starters, then promos; within a set by number then rarity
   const setRank = (s) => { const i = SET_ORDER.findIndex((p) => s.startsWith(p)); return i < 0 ? 99 : i; };
-  const rarRank = (r) => { const i = RAR_ORDER.indexOf(r); return i < 0 ? 99 : i; };
   if (!GAME.byLang && !GAME.sorted) cards.sort((a, b) => setRank(a.set) - setRank(b.set) || a.set.localeCompare(b.set) || a.number.localeCompare(b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
   // 寶可夢：日文同英文係兩套唔同嘅卡，S.all 係全部，S.cards 淨係而家揀咗嘅語言
   S.all = cards;
@@ -38,6 +37,8 @@ async function load() {
 
 const SET_ORDER = GAME.setOrder;
 const RAR_ORDER = GAME.rarOrder;
+// R★、SR★★ 跟住 R、SR 排
+const rarRank = (r) => { const b = r.replace(/★+$/, ''), i = RAR_ORDER.indexOf(b); return (i < 0 ? 99 : i) + (r.length - b.length) / 10; };
 const img = (c) => { const u = S.lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl; return u ? HR_IMG(u) : '/img/no-card.svg'; };
 // 英文版顯示英文名，其他版本（簡中／日文）顯示中文名
 const name = (c) => (S.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id;
@@ -156,7 +157,7 @@ function fillFilters() {
   for (const id of ['#fSet', '#fRarity', '#fShop']) $(id).innerHTML = $(id).options[0].outerHTML;
   const sets = [...new Map(S.cards.map((c) => [c.set, c.setName])).entries()];
   $('#fSet').innerHTML += sets.map(([s, n]) => `<option value="${esc(s)}">${esc(setCode(s))}${n ? ' ' + esc(n) : ''}</option>`).join('');
-  const rars = [...new Set(S.cards.map((c) => c.rarity).filter(Boolean))];
+  const rars = [...new Set(S.cards.map((c) => c.rarity).filter(Boolean))].sort((a, b) => rarRank(a) - rarRank(b));
   $('#fRarity').innerHTML += rars.map((r) => `<option>${esc(r)}</option>`).join('');
   const group = (label, list) => (list.length ? `<optgroup label="${label}">${list.map((s) => `<option value="${esc(s.id)}">${esc(T(s.name))}${s.country && s.region === 'overseas' ? T('（{c}）', { c: esc(T(s.country)) }) : ''}</option>`).join('')}</optgroup>` : '');
   const shopsAll = Object.values(S.shops);
@@ -170,7 +171,7 @@ function fillFilters() {
 // 收卡店篩選：揀咗邊間就用嗰間嘅收價，否則用最高嗰個
 const buyOf = (id) => { const b = $('#fBuy').value; return Own.buys(GAME_ID, id, S.lang).find((x) => !b || b === '*' || x.id === b)?.p ?? null; };
 
-const cardText = (c) => (c._q ||= `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''}`.toLowerCase());
+const cardText = (c) => (c._q ||= `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''} ${c.nameJa && c.nameJa !== c.nameZh ? c.nameJa : ''}`.toLowerCase());
 function filtered() {
   const q = $('#q').value.trim().toLowerCase();
   const set = $('#fSet').value, rar = $('#fRarity').value, shop = $('#fShop').value;
@@ -202,7 +203,9 @@ function chgTag(id) {
   const p = ((c[1] - c[0]) / c[0]) * 100;
   return `<span class="chg ${p > 0 ? 'up' : 'down'}" title="${T('較上次記錄 {p}', { p: money(c[0]) })}">${p > 0 ? '▲' : '▼'}${Math.abs(p).toFixed(0)}%</span>`;
 }
-const rarTag = (r) => `<span class="rar r-${esc(r || 'x')}">${esc(r || '')}</span>`;
+const rarTag = (r) => `<span class="rar r-${esc((r || 'x').replace(/★+$/, ''))}">${esc(r || '')}</span>`;
+// 同一卡號同罕貴度但係異圖版（官方冇用 ★ 分開）：加個標記，唔使估點解貴咁多
+const altTag = (c) => (/_p\d+$/.test(c.id) && !/★/.test(c.rarity) ? ` <span class="tag">${T('異畫')}</span>` : '');
 const diversity = (n) => T(n > 2 ? '多源' : n === 2 ? '雙源' : '單一來源');
 
 const buyTag = (id) => { const p = ($('#fBuy').value || $('#sort').value === 'buy') && buyOf(id); return p ? `<span class="buyTag">${T('卡舖收 {p}', { p: money(p) })}</span>` : ''; };
@@ -222,7 +225,7 @@ function cardHTML(c) {
     ${typeof Market !== 'undefined' ? `<button class="slAddBtn" title="${T('加入購物車')}" aria-label="${T('加入購物車')}" data-sl-add="${esc(c.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11h10.3l2.2-8H6.3"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg></button>` : ''}
     <div class="imgWrap" data-open="${esc(c.id)}"><img loading="lazy" src="${esc(img(c))}" alt="${esc(name(c))}"></div>
     <div class="body">
-      <span class="num">${esc(c.number)}${rarTag(c.rarity)}</span>
+      <span class="num">${esc(c.number)}${rarTag(c.rarity)}${altTag(c)}</span>
       <span class="name">${esc(name(c))}</span>
       ${price}${buyTag(c.id)}
     </div></div>`;
@@ -242,7 +245,7 @@ function rowHTML(c) {
   }).join('');
   return `<tr class="row ${q ? 'has' : ''}" data-id="${esc(c.id)}">
     <td><img loading="lazy" src="${esc(img(c))}" alt="" data-open="${esc(c.id)}"></td>
-    <td class="nm" data-open="${esc(c.id)}"><span class="num">${esc(c.number)}${rarTag(c.rarity)}</span><br>${esc(name(c))} ${chgTag(c.id)} ${watchTag(c.id)} ${buyTag(c.id)}</td>
+    <td class="nm" data-open="${esc(c.id)}"><span class="num">${esc(c.number)}${rarTag(c.rarity)}${altTag(c)}</span><br>${esc(name(c))} ${chgTag(c.id)} ${watchTag(c.id)} ${buyTag(c.id)}</td>
     ${cells}
     <td class="addc"><button class="addS" data-add="${esc(c.id)}" title="加入牌組">＋</button>${q ? `<span class="inDeckS">×${q}</span>` : ''}</td></tr>`;
 }

@@ -3,7 +3,7 @@ import { FlatList, Keyboard, Pressable, ScrollView, TextInput, useWindowDimensio
 import { C } from '../config';
 import { boxUnit, buyPrice, cheapestBox, emit, filterCards, game, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setCode, setQty, setTitle, switchGame, useS } from '../store';
 import { addCart } from '../cart';
-import { Btn, CardImg, Check, Empty, Hint, Icon, NO_OUTLINE, Pic, Price, Rar, Select, Sheet, st, T } from '../ui';
+import { Btn, CardImg, Check, Empty, Hint, Icon, NO_OUTLINE, Pic, Price, Rar, Select, Sheet, st, T, Tag } from '../ui';
 import { toast } from '../toast';
 import Header from './Header';
 
@@ -12,6 +12,8 @@ const addDeck = (c) => { setQty(c.id, qtyOf(c.id) + 1); toast(`已加入牌組�
 
 // v（狀態版本）只係用嚟令價錢、收藏改咗之後重畫
 const Buy = ({ p }) => (p ? <T s={12} b c={C.ok}>卡舖收 {money(p)}</T> : null);
+// 同一卡號同罕貴度但係異圖版（官方冇用 ★ 分開）
+const Alt = ({ c }) => (/_p\d+$/.test(c.id) && !/★/.test(c.rarity) ? <Tag t="異畫" /> : null);
 const GridCard = memo(function GridCard({ c, w, nav, q, buy }) {
   const round = { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' };
   return (
@@ -19,7 +21,7 @@ const GridCard = memo(function GridCard({ c, w, nav, q, buy }) {
       <Pressable onPress={() => nav.navigate('Card', { id: c.id })} accessibilityRole="button" accessibilityLabel={`${c.number} ${nameOf(c)}`}>
         <CardImg c={c} style={{ width: '100%', borderRadius: 0 }} />
         <View style={{ padding: 9, gap: 3, minHeight: 104 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Hint>{c.number}</Hint><Rar r={c.rarity} /></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Hint>{c.number}</Hint><Rar r={c.rarity} /><Alt c={c} /></View>
           <T s={13} b numberOfLines={2}>{nameOf(c)}</T>
           <Price id={c.id} /><Buy p={buy} />
         </View>
@@ -37,7 +39,7 @@ const ListCard = memo(function ListCard({ c, nav, q, buy }) {
     <Pressable onPress={() => nav.navigate('Card', { id: c.id })} accessibilityRole="button" accessibilityLabel={`${c.number} ${nameOf(c)}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line }}>
       <CardImg c={c} style={{ width: 52 }} />
       <View style={{ flex: 1, gap: 2 }}>
-        <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} />{q ? <T s={12} b c={C.price}>×{q}</T> : null}</View>
+        <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} /><Alt c={c} />{q ? <T s={12} b c={C.price}>×{q}</T> : null}</View>
         <T s={13} b numberOfLines={1}>{nameOf(c)}</T><Price id={c.id} s={15} /><Buy p={buy} />
       </View>
       <Btn icon="add" kind="primary" label="加入牌組" onPress={() => addDeck(c)} />

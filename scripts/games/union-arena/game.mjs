@@ -13,19 +13,29 @@ export default {
       .map(([key, name]) => ({ key, set: name.match(/【([^】]+)】/)?.[1] || { 570901: 'PROMO', 570801: 'LIMITED' }[key] || key, name: name.replace(/\s*【[^】]+】/, '') }))
       .sort((a, b) => (/^(PROMO|LIMITED)$/.test(a.set) - /^(PROMO|LIMITED)$/.test(b.set)) || rank(b.set) - rank(a.set) || b.key - a.key);
     const rar = new Map(old.filter((c) => c.rarity).map((c) => [c.id, c.rarity]));
-    for (const r of RARS) { for (const c of cardsIn((await page(`${LIST}?search=true&${encodeURIComponent('rare[]')}=${r}`)) || '')) rar.set(c.id, r); await sleep(2000); }
+    const setR = (id, r) => { if (!rar.get(id)?.startsWith(r + '★')) rar.set(id, r); }; // 已經知道幾多粒星就唔好蓋走
+    for (const r of RARS) { for (const c of cardsIn((await page(`${LIST}?search=true&${encodeURIComponent('rare[]')}=${r}`)) || '')) setR(c.id, r); await sleep(2000); }
     const l = await bySet(old, sets, {
       newest: 8,
       load: async (s) => {
         const got = cardsIn(await page(`${LIST}?search=true&series=${s.key}`));
         // 全部系列一齊問會俾官網截短，所以 C、U、R 逐個系列問
-        for (const r of ['C', 'U', 'R']) if (got.some((c) => !rar.has(c.id) && !/AP\d+[★_p\d]*$/.test(c.id))) { await sleep(1500); for (const c of cardsIn((await page(`${LIST}?search=true&series=${s.key}&${encodeURIComponent('rare[]')}=${r}`)) || '')) rar.set(c.id, r); }
+        for (const r of ['C', 'U', 'R']) if (got.some((c) => !rar.has(c.id) && !/AP\d+[★_p\d]*$/.test(c.id))) { await sleep(1500); for (const c of cardsIn((await page(`${LIST}?search=true&series=${s.key}&${encodeURIComponent('rare[]')}=${r}`)) || '')) setR(c.id, r); }
         return got.map((c) => ({
         id: c.id, number: c.id.replace(/_p\d+$/, ''), lang: 'ja', src: s.key, set: s.set, setName: s.name, rarity: rar.get(c.id) || (/AP\d+[★_p\d]*$/.test(c.id) ? 'AP' : ''), variant: Number(c.id.match(/_p(\d+)$/)?.[1] || 0), nameJa: c.name, nameZh: c.name, nameEn: '', imageUrl: 'https://www.unionarena-tcg.com' + c.img }));
       },
     });
-    const seen = new Set();
-    return l.filter((c) => !seen.has(c.id) && seen.add(c.id));
+    const seen = new Set(), out = l.filter((c) => !seen.has(c.id) && seen.add(c.id));
+    // 篩選器冇分星數（R 同 R★ 一齊出），異圖卡要逐張睇。平時淨係補最新 8 個系列；STARS=all 就全部補
+    const fresh = new Set(sets.slice(0, 8).map((s) => s.key));
+    let n = 0;
+    for (const c of out) if (c.variant && c.set !== 'PROMO' && !/★/.test(c.rarity) && (process.env.STARS || fresh.has(c.src))) try {
+      await sleep(1200);
+      const t = (await page(`${LIST.replace('index.php', '')}detail_iframe.php?card_no=${c.id}`))?.match(/rareData">([^<]*)</)?.[1];
+      if (t) c.rarity = text(t).trim();
+      if (++n % 200 === 0) console.log(`  union-arena stars: ${n}`);
+    } catch (e) { console.log(`  union-arena stars: stopped at ${n} (${e.message}), rest next time`); break; }
+    return out;
   },
   shops: [
     hk('beehive', 'union-arena-單卡', 'ja'),
@@ -61,6 +71,7 @@ function match(r, X) {
   const l = X.byNumber.get(number);
   if (!l) return null;
   if (!stars) return /異圖|パラレル/.test(r.title) ? null : l.find((c) => !c.variant)?.id || null;
+  if (l.some((c) => /★/.test(c.rarity))) { const m = l.filter((c) => (c.rarity.match(/★/g) || []).length === stars); return m.length === 1 ? m[0].id : null; } // 官方有寫幾多粒星，直接對
   const p = l.filter((c) => c.variant).sort((a, b) => a.variant - b.variant), seen = [...(X.stars?.get(number) || [stars])].sort();
   if (p.length === 1) return seen.length <= 1 ? p[0].id : null; // 得一款特別版，但舖頭有兩種星：分唔到，唔收
   if (p.length === 3) return p[stars - 1]?.id || null;
