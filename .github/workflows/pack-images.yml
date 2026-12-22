@@ -1,0 +1,35 @@
+name: Pack card images
+
+# 將新卡圖縮細打包，等 Cloudflare Worker 放入 R2（詳情睇 scripts/pack-images.mjs）。
+# 第一次有十幾萬張，要分幾轉行（每個工作最長 6 個鐘）；之後每日更新完價錢會自動補新卡（update-prices.yml 嘅 images）。
+on:
+  push:
+    branches: [staging]
+    paths: ['.github/workflows/pack-images.yml', 'scripts/pack-images.mjs']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: images
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm i sharp@0.35 --no-save --no-package-lock --no-audit --no-fund
+      - run: node scripts/pack-images.mjs 330
+        env:
+          GH_TOKEN: ${{ github.token }}

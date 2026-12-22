@@ -109,3 +109,22 @@ jobs:
             sleep 5
           done
           exit 1
+
+  # 新卡圖縮細打包，等 Worker 放入 R2
+  images:
+    needs: more-games
+    if: ${{ !cancelled() && needs.more-games.result != 'skipped' && github.ref_name == 'staging' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    concurrency: images
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm i sharp@0.35 --no-save --no-package-lock --no-audit --no-fund
+      - run: node scripts/pack-images.mjs 60
+        env:
+          GH_TOKEN: ${{ github.token }}
