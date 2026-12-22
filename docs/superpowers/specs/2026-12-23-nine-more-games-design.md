@@ -7,7 +7,7 @@
 - **共用引擎** `scripts/games/engine.mjs`：攞卡表、攞價、配對、走勢、收卡價、盒價、海外參考價。每隻遊戲只需要一個 `scripts/games/<遊戲>/game.mjs`，寫三樣嘢：點攞官方卡表、點由卡舖標題認返張卡、點由原盒標題認返系列。
 - **慳位格式** `scripts/pack.mjs`：67,000 張卡嘅 WS 卡表壓縮後 0.6 MB。網站 `js/pack.js`、App `mobile/src/pack.js` 有同一套解開程式，`scripts/pack-test.mjs` 核對。走勢分 64 份，開一張卡只攞一份。
 - **每日更新**：`update-prices.yml` 嘅 `more-games` 一日行一次。卡表只補新系列；某間舖攞唔到就沿用上次價錢並標明。
-- **卡圖**：`data/img-sync/*.json` 列晒來源網址，Cloudflare Worker 每分鐘補最多 45 張入 R2（縮到 400px WebP）。未入 R2 嘅圖，網站同 App 會先用 wsrv 縮圖，再唔得先用原圖。
+- **卡圖**：`data/img-sync/*.json` 列晒來源網址（「~」= 要縮細）。GitHub 流程 `pack-images.yml` 由官方來源慢慢讀原圖、縮到 400px WebP，每 200 張夾成一個檔放上 Release `images-transfer`；Cloudflare Worker 每分鐘拆一個入 R2，入完就刪檔。冇「~」嘅由 Worker 直接抄。唔經第三方縮圖服務做大量搬運（wsrv.nl 2026-12-23 02:54 開始拒絕咗）。未入 R2 嘅圖，網站同 App 會由用戶自己部機逐張經 wsrv.nl 或者官方來源顯示。
 
 ## 資料來源
 | 遊戲 | 卡表同卡圖 | 香港售價 | 收卡價 | 海外參考 |
