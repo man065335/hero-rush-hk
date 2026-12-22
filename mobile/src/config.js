@@ -51,7 +51,7 @@ export const GAMES = {
   // 寶可夢：日文同英文係兩套唔同嘅卡（卡號、系列都唔同），每張卡有 lang，淨係顯示揀咗嗰個語言
   pokemon: {
     title: 'Pokémon TCG', logo: 'POKÉMON TCG', short: 'Pokémon', zh: '寶可夢集換式卡牌', color: '#d6a400', data: '/data/pokemon/', yuyu: 'poc',
-    langs: { ja: '日文版', en: '英文版' }, setOrder: [], byLang: true, overseasFallback: true,
+    langs: { ja: '日文版', en: '英文版' }, setOrder: [], byLang: true, sorted: true, shards: true, overseasFallback: true,
     rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'DR', 'TR', 'AR', 'IR', 'SR', 'SAR', 'SIR', 'UR', 'HR', 'MUR', 'MHR', 'ACE', 'S', 'SSR', 'BWR', 'FUR', 'MA', 'PR'], effectsFile: false,
     copyright: 'Pokémon / Nintendo / Creatures / GAME FREAK',
   },

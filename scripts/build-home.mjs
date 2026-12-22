@@ -11,8 +11,7 @@ const GAMES = [
   { id: 'hero-rush', dir: 'data/', langs: ['en', 'zh'], img: (c, lang) => (lang === 'zh' && c.imageUrlZh) || c.imageUrl },
   { id: 'one-piece', dir: 'data/one-piece/', langs: ['ja'], img: (c) => c.imageUrl },
   { id: 'gundam', dir: 'data/gundam/', langs: ['ja', 'en'], img: (c) => c.imageUrl },
-  { id: 'pokemon', dir: 'data/pokemon/', langs: ['ja', 'en'], img: (c) => c.imageUrl, overseas: true },
-  ...(await engineGames()).filter((g) => g.id !== 'pokemon').map((g) => ({ id: g.id, dir: g.dir, langs: g.langs, img: (c) => c.imageUrl, overseas: g.shops.some((s) => s.region === 'overseas') })),
+  ...(await engineGames()).map((g) => ({ id: g.id, dir: g.dir, langs: g.langs, img: (c) => c.imageUrl, overseas: g.shops.some((s) => s.region === 'overseas') })),
 ];
 const N = 12;
 const WK = 10, WK_MIN = 20; // 每週升跌榜：升、跌各 10 張，HK$20 以上先計

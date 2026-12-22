@@ -93,6 +93,7 @@ export async function switchGame(id, fresh = false) {
   if (!S.decks.length) newDeck('我的第一副牌');
   if (!S.decks.some((d) => d.id === S.activeId)) S.activeId = S.decks[0].id;
   if (fresh) delete cache[id];
+  for (const k of Object.keys(cache)) if (k !== id && cache[k].cards.length > 15000) delete cache[k]; // 幾萬張卡嘅遊戲唔好一齊留喺記憶體，購物車要用會再載入
   S.g = cache[id] || S.g; S.loading = !cache[id]; S.error = '';
   if (!cache[id]) S.g = null;
   emit();

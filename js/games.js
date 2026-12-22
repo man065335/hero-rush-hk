@@ -33,7 +33,7 @@ const GAMES = {
     data: '/data/pokemon/', store: 'pk_', pngKey: 'pokemon-deck', yuyu: 'poc',
     langs: { ja: '日文版', en: '英文版' },
     setOrder: [], rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'DR', 'TR', 'AR', 'IR', 'SR', 'SAR', 'SIR', 'UR', 'HR', 'MUR', 'MHR', 'ACE', 'S', 'SSR', 'BWR', 'FUR', 'MA', 'PR'],
-    cardPages: false, trade: true, effectsFile: false, byLang: true, overseasFallback: true,
+    cardPages: false, trade: true, effectsFile: false, byLang: true, sorted: true, shards: true, overseasFallback: true,
     copyright: 'Pokémon / Nintendo / Creatures / GAME FREAK',
   },
   // ---- 以下遊戲用共用引擎（scripts/games/engine.mjs）：卡表已經排好次序（sorted），走勢分 64 份（shards）----

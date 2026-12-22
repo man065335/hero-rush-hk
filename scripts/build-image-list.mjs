@@ -1,6 +1,6 @@
 // R2 圖片清單：全部卡圖、原盒、散包、預組圖 → data/img-sync/0.json … 143.json（[來源網址, …]，跟 R2 名排好次序）
 // 網址前面有「~」= 縮細先放上 R2（400px 闊 WebP，一張約 25–60 KB）；R2 名一定係用原本網址計
-// workers/card-images.js 每 5 分鐘讀一份（一日讀兩轉），將 R2 未有嘅圖補返上去，所以新卡、新盒最遲一日內會自動有圖。
+// workers/card-images.js 每分鐘讀一份（一日讀十轉），將 R2 未有嘅圖補返上去，所以新卡、新盒最遲一日內會自動有圖。
 // 卡表或者盒價更新之後執行：node scripts/build-image-list.mjs
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { unpackCards } from './pack.mjs';
@@ -17,7 +17,7 @@ export const imgKey = (u) => {
 };
 
 const list = new Map();
-const add = (u, small) => { if (u) list.set(imgKey(u), small ? '~' + u : u); };
+const add = (u, small) => { if (u) list.set(imgKey(u), small && !u.includes('//tcgplayer-cdn.') ? '~' + u : u); }; // TCGplayer 本身已經係 400px，而且唔俾 wsrv 攞
 const small = new Set(['data/pokemon/', ...(await engineGames()).map((g) => g.dir)]);
 for (const dir of new Set(['data/', 'data/one-piece/', 'data/gundam/', ...small])) {
   for (const c of unpackCards((await readJson(dir + 'cards.json')) || [])) { add(c.imageUrl, small.has(dir)); add(c.imageUrlZh); }

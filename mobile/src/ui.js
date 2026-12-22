@@ -110,16 +110,17 @@ export function Sheet({ visible, onClose, title, children, footer, scroll = true
 }
 // 揀選欄：opts = [[值, 字, 卡（可以冇，有就顯示卡圖）]]
 export function Select({ label, value, opts, onChange, style, placeholder = '', disabled }) {
-  const [on, setOn] = useState(false);
-  const cur = opts.find(([v]) => v === value);
+  const [on, setOn] = useState(false), [q, setQ] = useState('');
+  const cur = opts.find(([v]) => v === value), k = q.trim().toLowerCase(), many = opts.length > 40;
   return (
     <View style={style}>
       {label ? <Hint style={{ marginBottom: 5 }}>{label}</Hint> : null}
-      <Pressable onPress={() => setOn(true)} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${label || ''} ${cur?.[1] || ''}`} style={[st.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: disabled ? 0.5 : 1 }]}>
+      <Pressable onPress={() => { setQ(''); setOn(true); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${label || ''} ${cur?.[1] || ''}`} style={[st.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: disabled ? 0.5 : 1 }]}>
         <T numberOfLines={1} c={cur ? C.text : C.muted} style={{ flex: 1 }}>{cur?.[1] ?? placeholder}</T><Icon n="chevron-down" s={16} c={C.muted} />
       </Pressable>
       <Sheet visible={on} onClose={() => setOn(false)} title={label || '揀選'} scroll={false}>
-        <FlatList style={{ flexGrow: 0 }} data={opts} keyExtractor={([v]) => String(v)} initialNumToRender={15}
+        {many ? <TextInput value={q} onChangeText={setQ} placeholder={`搜尋（共 ${opts.length} 個）`} placeholderTextColor={C.muted} accessibilityLabel={`搜尋${label || ''}`} autoCorrect={false} style={[st.input, NO_OUTLINE, { marginBottom: 8 }]} /> : null}
+        <FlatList style={{ flexGrow: 0 }} data={k ? opts.filter(([, t]) => t.toLowerCase().includes(k)) : opts} keyExtractor={([v]) => String(v)} initialNumToRender={15} keyboardShouldPersistTaps="handled"
           renderItem={({ item: [v, t, c] }) => (
             <Pressable onPress={() => { setOn(false); onChange(v); }} style={st.opt} accessibilityRole="button">
               {c ? <CardImg c={c} style={{ width: 40, marginVertical: 5, marginRight: 10 }} /> : null}

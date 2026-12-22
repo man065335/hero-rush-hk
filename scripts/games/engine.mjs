@@ -1,7 +1,7 @@
 // 新遊戲共用引擎。每隻遊戲只需要喺 scripts/games/<遊戲>/game.mjs 寫：點攞官方卡表（catalog）、點由卡舖標題配返張卡（match）、原盒標題點認系列（sealed）。
 // 輸出全部用慳位格式（scripts/pack.mjs）：cards.json、prices.json、history/<0–63>.json、sealed.json、shop-days.json
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { sleep, shopifyCollection, shopage, tcgcsv } from '../shops.mjs';
+import { sleep, shopifyCollection, shopage, tcgcsv, overtimeSealed } from '../shops.mjs';
 import { fetchFx } from '../overseas.mjs';
 import { marketPrices } from '../market-prices.mjs';
 import { shopDays } from '../shop-days.mjs';
@@ -36,6 +36,7 @@ const META = {
   bg: { id: 'bg', name: 'BATTLEGROUND (BG TCG)', url: 'https://bgtcg.com', platform: 'Shopify', host: 'bgtcg.com', gap: 4000 },
   cardslash: { id: 'cardslash', name: 'Card Slash', url: 'https://www.cardslash.com.hk', platform: 'Shopage', domain: 'www.cardslash.com.hk' },
   championhall: { id: 'championhall', name: 'Champion Hall TCG', url: 'https://www.championhalltcg.com', platform: 'Shopage', domain: 'www.championhalltcg.com' },
+  overtime: { id: 'overtime', name: 'OverTime TCG', url: 'https://ottcg.hk', platform: 'Storeberry' }, // 淨係原盒
 };
 // 圖檔名好多時就係官方編號，例如 BT27-104_P2.png、UA59BT_UPD-1-081_p2_c777….png
 const fileOf = (src) => decodeURIComponent((src || '').split('/').at(-1).split('?')[0]).replace(/_[0-9a-f]{8}-[0-9a-f-]{27}(?=\.)/, '');
@@ -50,6 +51,7 @@ async function rowsOf(id, src) {
 async function fetchRows(id, src) {
   const m = META[id];
   if (process.env.SKIP_SHOPS?.split(',').includes(id)) throw new Error('skipped for this run');
+  if (id === 'overtime') return (await overtimeSealed()).filter((r) => src.test(r.title)).map((r) => ({ ...r, sku: '', img: r.imageUrl, file: '', tags: '', type: '' }));
   if (m.domain) return (await shopage(m.domain, src)).map((r) => ({ title: r.title, price: r.price, inStock: r.inStock, sku: r.sku || '', img: r.imageUrl, file: fileOf(r.imageUrl), tags: '', type: '' }));
   const out = [], seen = new Set();
   for (const h of [src].flat()) {
@@ -152,6 +154,7 @@ export async function runPrices(G, skipHeavy = false) {
       if (!rate) throw new Error(`no ${shop.currency} rate`);
       const rows = await shop.fetchListings(cards);
       if (!rows.length) throw new Error('empty');
+      G.prepare?.(rows, X);
       let n = 0;
       const lowest = new Map(); // 同一間舖同一張卡有幾個 listing：有貨先，再揀最平
       for (const r of rows) {
@@ -263,12 +266,12 @@ export async function buildSealed(G, X, old, fx, skipHeavy) {
     }
     report.push(`sealed ${id}: ${rows.length} products, ${n} kept`);
   } catch (e) { keepOld(id, `FAILED (${e.message})`); }
-  for (const sets of Object.values(by)) for (const [set, s] of Object.entries(sets)) {
+  for (const [lang, sets] of Object.entries(by)) for (const [set, s] of Object.entries(sets)) {
     // 一包唔會貴過一盒嘅三分一（標題寫錯）；一盒唔會平過 5 包
     const box = median(s.box.map((o) => o.price)), pack = median(s.pack.map((o) => o.price));
     if (box) s.pack = s.pack.filter((o) => o.price <= box / 3);
     if (pack && s.box.length > 1) s.box = s.box.filter((o) => o.price > pack * 3);
-    s.packsPerBox = s.box.find((o) => o.packs)?.packs || S.packs?.(set) || null;
+    s.packsPerBox = s.box.find((o) => o.packs)?.packs || S.packs?.(set, lang) || null;
     const all = [...s.box, ...s.deck, ...s.pack];
     s.img = (all.find((o) => o.img && o.shop === 'tcgplayer') || all.find((o) => o.img))?.img || null;
     for (const t of ['box', 'pack', 'deck']) s[t] = s[t].map(({ img, packs, ...o }) => o).sort((a, b) => (b.inStock - a.inStock) || a.price - b.price);
@@ -283,7 +286,7 @@ export async function buildSealed(G, X, old, fx, skipHeavy) {
 export const tcgSealed = (cat, lang, setOf, { box = /Booster (?:Box|Display)$/i, pack = /Booster Pack$/i, deck = /Deck\b(?!.*(?:Case|Display|Set of))/i } = {}) => async (X) => {
   const out = [];
   for (const g of await tcgcsv(`tcgplayer/${cat}/groups`)) {
-    const set = setOf(g, X);
+    const set = await setOf(g, X);
     if (!set) continue;
     const items = (await tcgcsv(`tcgplayer/${cat}/${g.groupId}/products`)).filter((p) => !p.extendedData.some((e) => e.name === 'Number') && !/\bcase\b|sleeved|half|enhanced|deluxe|code card|\bset of\b/i.test(p.name));
     if (!items.length) continue;
@@ -297,5 +300,3 @@ export const tcgSealed = (cat, lang, setOf, { box = /Booster (?:Box|Display)$/i,
   }
   return out;
 };
-// 卡舖標題配卡嘅共用規則：同一卡號有幾款，stars = 第幾款異畫（0 = 原版）
-export const pickVariant = (list, n) => list?.find((c) => (c.variant || 0) === n)?.id || null;

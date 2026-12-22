@@ -75,11 +75,15 @@ async function beehive(handles, skip) {
 
 // ---------- TCGCSV（TCGplayer 每日公開價）----------
 // 佢嘅規則（tcgcsv.com/docs）：用自己嘅 User-Agent、每個請求停 100ms 以上、每日最多同步一次、先睇 last-updated.txt 有冇更新
+const csvSeen = new Map(); // 同一次執行入面問過嘅唔再問
 async function tcgcsv(path) {
   const txt = path.endsWith('.txt');
+  if (csvSeen.has(path)) return csvSeen.get(path);
   const r = await get(`https://tcgcsv.com/${path}`, { json: !txt, headers: { 'user-agent': 'hk-card-price-site/1.0' } });
   await sleep(150);
-  return txt ? r.trim() : r.results;
+  const out = txt ? r.trim() : r.results;
+  if (!path.endsWith('/products')) csvSeen.set(path, out); // 貨品清單好大份，唔存
+  return out;
 }
 
 // ---------- OverTime TCG 原盒分類（Storeberry，全部遊戲撈埋，得幾版）。佢好多缺貨品仲標住舊價，所以只要有貨嘅 ----------
