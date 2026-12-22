@@ -163,7 +163,7 @@ const TYPE = { pack: '卡包', deck: '預組' };
 function calRow(x, soon) {
   const day = x.d.length > 7, n = day ? Math.round((new Date(x.d) - new Date(hk())) / 864e5) : null, u = safe(x.url), T = u ? `a href="${esc(u)}" target="_blank" rel="noopener"` : 'div';
   return `<li><${T}><span class="d">${day ? `<b>${+x.d.slice(8)}</b><small>${soon ? '' : +x.d.slice(5, 7) + ' 月 '}週${'日一二三四五六'[new Date(x.d).getUTCDay()]}</small>` : '<small>日期<br>未定</small>'}</span>
-    ${x.img ? `<img class="im" loading="lazy" src="${esc(HR_IMG(x.img))}" alt="" onerror="if(!HR_IMG.from.get(this.src)||this.dataset.x)this.style.visibility='hidden';this.dataset.x=1">` : '<span class="im ph">未有圖</span>'}
+    ${x.img ? `<img class="im" loading="lazy" src="${esc(HR_IMG(x.img))}" alt="">` : '<span class="im ph">未有圖</span>'}
     <span class="n"><small>${esc(GAMES[x.g][0])} · ${esc(GAMES[x.g][1][x.l] || x.l)} · ${TYPE[x.t]}</small><b>${x.c && x.c !== x.n ? esc(x.c) + ' ' : ''}${esc(x.n)}</b>${x.p ? `<small>官方定價 ${esc(x.p)}</small>` : ''}</span>
     ${soon && day ? `<span class="left">${n ? `仲有 ${n} 日` : '今日'}</span>` : ''}</${u ? 'a' : 'div'}></li>`;
 }
