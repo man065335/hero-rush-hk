@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, GAMES } from '../config';
 import { best, card, deckRows, ensureGame, game, money, nameOf, read, S, save, switchGame, useS } from '../store';
 import { setCart } from '../cart';
+import { suggest } from '../own';
 import { COND, CONTACT, createListing, refreshMarket, uploadPhotos } from '../market';
 import { user } from '../auth';
 import { CH } from '../chat';
@@ -14,9 +15,9 @@ import { afterSheet, Btn, CardImg, Check, Empty, Field, Hint, Qty, Rar, Seg, Sel
 import { toast } from '../toast';
 import { confirm } from './Listing';
 
-const start = ({ card: id, from }) => (from === 'list' ? S.cart.filter((r) => r.g === S.gameId && !r.l && card(r.c)).map((r) => ({ ...r }))
+const start = ({ card: id, from, qty }) => (from === 'list' ? S.cart.filter((r) => r.g === S.gameId && !r.l && card(r.c)).map((r) => ({ ...r }))
   : from === 'deck' ? deckRows().map((r) => ({ c: r.c.id, q: r.q, p: r.custom ?? null }))
-    : id ? [{ c: id, q: 1, p: null }] : []).map((r) => ({ ...r, p: r.p ? String(r.p) : '' }));
+    : id ? [{ c: id, q: Math.min(99, qty || 1), p: null }] : []).map((r) => ({ ...r, p: r.p ? String(r.p) : '' }));
 
 // 同一編號有幾個版本：寫埋稀有度同異畫／再版
 const optLabel = (c) => {
@@ -51,7 +52,7 @@ export default function Post({ route, navigation }) {
   const ins = useSafeAreaInsets();
   const saved = read('contact', {}), me = CH.info;
   const [items, setItems] = useState(() => (S.g ? start(route.params) : []));
-  const [f, setF] = useState({ type: route.params.type || 'sell', lang: S.lang, cond: '', area: saved.area || me.area || '', ct: saved.type || 'dm', contact: saved.type === 'dm' ? '' : saved.contact || '', nick: saved.nickname || me.nickname || '', note: '' });
+  const [f, setF] = useState({ type: route.params.type || 'sell', lang: route.params.lang || S.lang, cond: '', area: saved.area || me.area || '', ct: saved.type || 'dm', contact: saved.type === 'dm' ? '' : saved.contact || '', nick: saved.nickname || me.nickname || '', note: '' });
   const [split, setSplit] = useState(route.params.type !== 'want'), [photos, setPhotos] = useState([]), [pick, setPick] = useState(false), [busy, setBusy] = useState(false);
   const gameId = useRef(S.gameId);
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
@@ -73,6 +74,12 @@ export default function Post({ route, navigation }) {
     switchGame(g);
     setF((x) => ({ ...x, lang: S.lang }));
     return true;
+  };
+  // 未填價嘅先填
+  const fillAll = () => {
+    let n = 0;
+    setItems(items.map((r) => { const s = !r.p && suggest(r.c, f.lang, f.cond); if (s) n++; return s ? { ...r, p: String(s.p) } : r; }));
+    toast(n ? `已填 ${n} 款建議價，記得睇一次先放帖` : '暫時冇參考價可以填');
   };
   const addPhoto = async (camera) => {
     if (photos.length >= 4) return toast('每個帖最多 4 張相');
@@ -108,7 +115,7 @@ export default function Post({ route, navigation }) {
       <ScrollView contentContainerStyle={{ padding: 14, gap: 14, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
         <Seg value={f.type} onChange={(t) => { set('type')(t); setSplit(t === 'sell'); }} opts={[['sell', '出售'], ['want', '徵求']]} />
         {items.map((r) => {
-          const c = card(r.c), b = best(r.c);
+          const c = card(r.c), b = best(r.c), sg = sell ? suggest(r.c, f.lang, f.cond) : null;
           if (!c) return null;
           return (
             <View key={r.c} style={[st.panel, { flexDirection: 'row', alignItems: 'center' }]}>
@@ -119,12 +126,18 @@ export default function Post({ route, navigation }) {
                   <Qty q={r.q} min={1} onChange={(q) => upd(r.c, { q })} />
                   <Field style={{ flex: 1 }} accessibilityLabel={sell ? '售價 HK$' : '預算 HK$'} value={r.p} onChangeText={(p) => upd(r.c, { p })} keyboardType="decimal-pad" placeholder={b ? `參考 ${b.price}` : sell ? 'HK$' : '可議'} />
                 </View>
+                {sg ? (
+                  <Pressable onPress={() => upd(r.c, { p: String(sg.p) })} accessibilityRole="button" accessibilityLabel={`用建議價 HK$${sg.p}`} style={{ minHeight: 40, justifyContent: 'center' }}>
+                    <T s={13} b c={C.price}>建議 HK${sg.p}{r.p === String(sg.p) ? '（已填）' : '，撳一下填入'}</T><Hint s={11}>{sg.why}</Hint>
+                  </Pressable>
+                ) : null}
               </View>
               <Btn icon="close" kind="ghost" label="移除" style={{ position: 'absolute', top: 2, right: 0 }} onPress={() => setItems((l) => l.filter((x) => x.c !== r.c))} />
             </View>
           );
         })}
         <Btn icon="add" t={items.length ? '加多張卡' : '揀卡牌'} onPress={() => setPick(true)} />
+        {sell && items.length > 1 && items.some((r) => !r.p) ? <Btn t="全部填建議價" onPress={fillAll} /> : null}
         {total ? <T c={C.muted}>合共 {money(total)}（單價以港幣計）</T> : null}
         {items.length > 1 ? <Check t="逐張分開放帖（唔剔就合併做一個帖）" value={split} onChange={setSplit} /> : null}
         <View style={{ flexDirection: 'row', gap: 10 }}>

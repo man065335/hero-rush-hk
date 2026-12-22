@@ -29,8 +29,6 @@ export const itemsOf = (l) => rawItems(l).filter((it) => card(it.c));
 export const isMine = (l) => l.mine || !!read('mykeys', {})[l.id];
 export const photoUrls = (l) => (l.photos || []).filter((p) => /^[0-9a-f]{32}\/[0-3]\.(jpg|webp)$/.test(p)).map((p) => `${SUPABASE_URL}/storage/v1/object/public/listing-photos/${p}`);
 
-export const cartSync = (set, del, merge) => api('rpc/cart_sync', { p_set: set, p_del: del, p_merge: merge });
-
 export async function refreshMarket(id = S.gameId) {
   const g = gameData(id);
   if (!g) return;

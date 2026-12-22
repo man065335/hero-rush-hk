@@ -24,7 +24,7 @@ const Row = ({ a, c }) => (
   </View>
 );
 
-function Lines({ days, ser, at, setAt }) {
+export function Lines({ days, ser, at, setAt }) {
   const [W, setW] = useState(0);
   const n = days.length;
   const vals = ser.flatMap((s) => s.data.filter((v) => v != null));

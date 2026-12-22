@@ -7,7 +7,7 @@ import { getJson } from './files';
 export const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', CNY: '¥' };
 export const S = {
   ready: false, gameId: 'hero-rush', g: null, loading: true, error: '', cur: 'HKD', theme: 'auto',
-  lang: 'en', stock: false, overseas: false, decks: [], activeId: null, watch: {}, cart: [], mode: 'grid',
+  lang: 'en', stock: false, overseas: false, decks: [], activeId: null, watch: {}, cart: [], owned: [], mode: 'grid',
 };
 let version = 0;
 const subs = new Set();
@@ -236,8 +236,8 @@ export async function loadEffect(c) {
   const e = (await g.effects)[c.id];
   return e && (S.lang === 'en' ? e[1] || e[0] : e[0] || e[1]);
 }
-export function loadHistory() {
-  const g = S.g;
-  g.history ||= getJson(game().data + 'history.json', (d) => { g.history = Promise.resolve(d); }).catch(() => { g.history = null; return { days: [], s: {} }; });
+export function loadHistory(id = S.gameId) {
+  const g = cache[id];
+  g.history ||= getJson(GAMES[id].data + 'history.json', (d) => { g.history = Promise.resolve(d); }).catch(() => { g.history = null; return { days: [], s: {} }; });
   return g.history;
 }

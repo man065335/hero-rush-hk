@@ -5,10 +5,12 @@ import { C } from '../config';
 import { best, boxSets, card, cheapestBox, langLabel, loadEffect, markSeen, money, nameOf, offers, qtyOf, S, setQty, setTitle, shopName, toggleWatch, useS, watchDrop, wKey } from '../store';
 import { itemsOf } from '../market';
 import { addCart } from '../cart';
+import { findOwn } from '../own';
 import { Btn, CardImg, Empty, Hint, open, Pic, Qty, Rar, st, T, Tag } from '../ui';
 import { toast } from '../toast';
 import Chart from './Chart';
 import Listing from './Listing';
+import { OwnSheet } from './Own';
 
 const verLabel = (v, first) => [v.rarity, v.set !== first.set ? v.set : '', /_p\d+$/.test(v.id) ? '異畫' : /_r\d+$/.test(v.id) ? '再版' : ''].filter(Boolean).join(' ');
 
@@ -37,7 +39,7 @@ export default function Card({ route, navigation }) {
   const ins = useSafeAreaInsets();
   const { id } = route.params;
   const c = card(id);
-  const [fx, setFx] = useState('');
+  const [fx, setFx] = useState(''), [own, setOwn] = useState(null);
   useEffect(() => {
     let live = true;
     setFx('');
@@ -46,7 +48,7 @@ export default function Card({ route, navigation }) {
   }, [id, S.lang, !!c]);
   if (!c) return <View style={{ flex: 1, backgroundColor: C.bg }}><Empty busy={S.loading} t={S.loading ? '載入緊…' : S.error || '搵唔到呢張卡'} /></View>;
   const b = best(id), all = offers(id, false, true), vers = S.g.cards.filter((v) => v.number === c.number);
-  const watched = S.watch[wKey(id)], drop = watchDrop(id);
+  const mine = findOwn(S.gameId, id, S.lang), watched = S.watch[wKey(id)], drop = watchDrop(id);
   const price = (l) => itemsOf(l).find((x) => x.c === id)?.p;
   // 出售由平至貴，之後先到徵求（由高至低）
   const has = S.g.listings.filter((l) => itemsOf(l).some((it) => it.c === id));
@@ -62,6 +64,7 @@ export default function Card({ route, navigation }) {
             <Hint>{[c.setNameZh || c.setName || c.set, S.lang === 'en' ? c.nameZh : c.nameEn].filter((x) => x && x !== nameOf(c)).join(' · ')}</Hint>
             <T s={27} b c={C.price}>{money(b?.price)}</T>
             <Hint>{b ? `最平：${shopName(b.shop)}${b.inStock ? '' : '（缺貨）'}` : `暫無${langLabel(S.lang)}公開報價`}</Hint>
+            <Btn icon={mine ? 'checkmark' : 'add'} t={mine ? `我有 ${mine.q} 張` : '我有呢張'} style={{ alignSelf: 'flex-start', minHeight: 40 }} onPress={() => setOwn({ g: S.gameId, c: id, l: S.lang })} />
             {c.unofficial ? <Hint c={C.price}>官方卡表未收錄此版本，圖片暫用普通版</Hint> : null}
           </View>
         </View>
@@ -101,6 +104,7 @@ export default function Card({ route, navigation }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Qty q={qtyOf(id)} onChange={(q) => setQty(id, q)} /><Hint>張在牌組</Hint></View>
         <Btn icon={watched ? 'star' : 'star-outline'} t={drop ? `平咗 ${money(drop.was - drop.now)}` : watched ? '已收藏' : '收藏'} onPress={() => toast(toggleWatch(id) ? '已收藏，減價會喺列表標示' : '已取消收藏')} />
       </View>
+      <OwnSheet item={own} onClose={() => setOwn(null)} />
     </View>
   );
 }

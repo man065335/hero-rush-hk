@@ -24,6 +24,7 @@ import Post from './src/screens/Post';
 import Checkout from './src/screens/Checkout';
 import Chats, { Chat } from './src/screens/Chat';
 import Settings from './src/screens/Settings';
+import Own from './src/screens/Own';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -68,6 +69,7 @@ export default function App() {
           <Stack.Screen name="Chats" component={Chats} options={{ title: '信箱' }} />
           <Stack.Screen name="Chat" component={Chat} options={{ title: '訊息' }} />
           <Stack.Screen name="Settings" component={Settings} options={{ title: '設定' }} />
+          <Stack.Screen name="Own" component={Own} options={{ title: '我的卡冊' }} />
           <Stack.Screen name="Watch" component={Watch} options={{ title: '收藏' }} />
           <Stack.Screen name="Seen" component={Seen} options={{ title: '瀏覽紀錄' }} />
         </Stack.Navigator>

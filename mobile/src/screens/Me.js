@@ -5,6 +5,7 @@ import { C, GAMES, SITE } from '../config';
 import { bestIn, clearSeen, ensureGame, favs, game, gameData, langOf, money, S, seen, setLang, switchGame, unfav, useS } from '../store';
 import { signIn, signUp, user } from '../auth';
 import { cartRows } from '../cart';
+import { ownRows } from '../own';
 import { CH } from '../chat';
 import { isMine, itemsOf } from '../market';
 import { Btn, CardImg, Empty, Field, Hint, Icon, open, Rar, Seg, st, T } from '../ui';
@@ -48,6 +49,7 @@ export default function Me({ navigation }) {
         <View style={{ flex: 1 }}><T s={18} b c="#fff" numberOfLines={1}>{u ? u.name : '登入／註冊'}</T><T s={13} c="#ffdcdc">{u ? '會員資料、更改密碼、登出' : '登入之後先可以放帖同私訊'}</T></View>
         <Icon n="chevron-forward" c="#fff" />
       </Pressable>
+      <View style={[st.panel, { padding: 0, gap: 0 }]}><View style={{ flexDirection: 'row' }}>{quad('book-outline', '我的卡冊', ownRows().length, go('Own'))}</View></View>
       <View style={[st.panel, { padding: 0, gap: 0 }]}>
         <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: C.line }}>{quad('time-outline', '瀏覽紀錄', 0, go('Seen'))}{V}{quad('albums-outline', '我的牌組', 0, go('Deck'))}</View>
         <View style={{ flexDirection: 'row' }}>{quad('star-outline', '收藏', favs().length, go('Watch'))}{V}{quad('mail-outline', '信箱', CH.n, go('Chats'), true)}</View>

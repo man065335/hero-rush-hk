@@ -1,55 +1,14 @@
 // 購物車：三隻遊戲共用一架，登入咗跟帳號，同網站同步（規則同網站 js/cart.js 一致；資料庫：supabase/cart.sql）。
 // 一行 = { g: 遊戲, c: 卡, q: 數量, p: 自訂單價, l: 賣家帖子 id（冇就係未揀賣家）}
-import { AppState } from 'react-native';
 import { GAMES } from './config';
-import { bestIn, card, emit, ensureGame, gameData, langOf, onReady, read, S, save } from './store';
-import { cartSync, isMine, rawItems, refreshMarket } from './market';
-import { onAuth, onSignOut, user } from './auth';
+import { bestIn, card, ensureGame, gameData, langOf, read, S, save } from './store';
+import { isMine, rawItems, refreshMarket } from './market';
+import { syncList } from './sync';
 import { toast } from './toast';
 
 export const key = (r) => `${r.g}|${r.c}|${r.l || ''}`;
-const load = () => S.cart;
-const put = (l) => { S.cart = l; save('cart', l); emit(); };
-
-// ---------- 同步 ----------
-// a 相對 b 改過／加咗（set）同刪咗（del）嘅行
-function diff(a, b) {
-  const m = new Map(b.map((r) => [key(r), r])), now = new Set(a.map(key));
-  return {
-    set: a.filter((r) => { const o = m.get(key(r)); return !o || o.q !== r.q || (o.p ?? null) !== (r.p ?? null); }),
-    del: b.filter((r) => !now.has(key(r))).map(({ g, c, l }) => ({ g, c, l: l || null })),
-  };
-}
-let running = null, again = false, epoch = 0; // epoch：登出後，未完嘅同步要作廢
-async function run() {
-  const uid = user()?.id;
-  if (!uid) return;
-  let base = read('cartBase'); // { uid, rows }：上次同步完，資料庫入面嘅樣
-  if (base && base.uid !== uid) { put([]); base = null; } // 上一個帳號嘅車，唔好撈亂
-  const at = epoch, sent = load(), d = diff(sent, base?.rows || []);
-  const rows = await cartSync(d.set, d.del, !base);
-  if (at !== epoch || user()?.id !== uid) return;
-  // 同步期間喺呢部機再改過嘅，照留低，下次再傳
-  const late = diff(load(), sent), m = new Map(rows.map((r) => [key(r), r]));
-  late.del.forEach((r) => m.delete(key(r)));
-  late.set.forEach((r) => m.set(key(r), r));
-  save('cartBase', { uid, rows });
-  put([...m.values()]);
-  if (late.set.length || late.del.length) again = true;
-}
-// 冇網絡就算數，改動留喺部機，下次再傳
-export function sync() {
-  if (!S.ready) return Promise.resolve();
-  again = true;
-  running ||= (async () => { while (again) { again = false; await run().catch((e) => { if (e.message === 'cart full') toast('購物車最多 300 款卡'); }); } })().finally(() => { running = null; });
-  return running;
-}
-let timer = 0;
-export function setCart(l) { put(l); clearTimeout(timer); timer = setTimeout(sync, 400); }
-
-onReady(() => {
-  // 舊版每隻遊戲各有一架：搬晒入嚟
-  let l = read('cart', []);
+// 舊版每隻遊戲各有一架：搬晒入嚟
+function prepare(l) {
   for (const g of Object.keys(GAMES)) {
     const old = read(`${g}:sellList`);
     if (!old?.length) continue;
@@ -57,17 +16,9 @@ onReady(() => {
     l = [...l, ...old.map((r) => ({ ...r, g })).filter((r) => !has.has(key(r)))];
     save(`${g}:sellList`, []);
   }
-  put(l);
-  sync();
-});
-onAuth(() => { if (user()) sync(); });
-// 登出：先傳埋未傳嘅改動，再清走呢部機嗰份（架車仲喺帳號度）
-onSignOut(async () => {
-  clearTimeout(timer);
-  await Promise.race([sync(), new Promise((r) => setTimeout(r, 4000))]);
-  epoch++; save('cartBase', null); put([]);
-});
-AppState.addEventListener('change', (s) => { if (s === 'active') sync(); }); // 喺另一部機改過，返嚟就更新
+  return l;
+}
+export const { set: setCart } = syncList({ name: 'cart', rpc: 'cart_sync', key, prepare, del: ({ g, c, l }) => ({ g, c, l: l || null }), full: ['cart full', '購物車最多 300 款卡'] });
 
 // ---------- 睇同改 ----------
 const loading = {};

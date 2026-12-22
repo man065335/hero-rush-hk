@@ -54,6 +54,24 @@ appId: hk.cardprice.native.test
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "07-card"
+- tapOn:
+    text: "我有呢張"
+- extendedWaitUntil:
+    visible: "儲存"
+    timeout: 30000
+- tapOn:
+    text: "每張買入價.*"
+    index: 1
+- inputText: "100"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "07b-own-sheet"
+- tapOn:
+    text: "儲存"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "我有 1 張"
+    timeout: 30000
 - swipe:
     direction: UP
 - waitForAnimationToEnd:
@@ -122,6 +140,16 @@ appId: hk.cardprice.native.test
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "16-me"
+- tapOn:
+    text: "我的卡冊.*"
+- extendedWaitUntil:
+    visible: "總值.*"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "16a-collection"
+- tapOn:
+    id: "BackButton"
 - tapOn:
     text: "瀏覽紀錄"
 - waitForAnimationToEnd:

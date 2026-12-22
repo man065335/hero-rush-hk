@@ -55,8 +55,8 @@ function Boxes({ nav }) {
           <Pressable key={id} onPress={() => nav.navigate('Box', { set: id })} accessibilityRole="button" accessibilityLabel={`${id} 盒價`} style={{ width: 188, flexDirection: 'row', gap: 9, backgroundColor: C.panel, borderRadius: 11, borderWidth: 1, borderColor: C.line, padding: 8 }}>
             {s.img ? <Pic u={s.img} style={{ width: 50, height: 54, borderRadius: 5, backgroundColor: '#fff' }} contentFit="contain" /> : <Icon n="cube" s={40} c={C.muted} />}
             <View style={{ flex: 1 }}>
-              <T s={13} b>{id}</T><Hint s={11} numberOfLines={1}>{setTitle(id)}</Hint>
-              <T s={12} b c={C.price} numberOfLines={1}>{boxUnit(s)} {money(b.price)}{b.region === 'overseas' ? ' 海外' : b.inStock ? '' : ' 缺貨'}</T>
+              <T s={13} b>{id}{b.region === 'overseas' ? <Hint s={11}>  海外</Hint> : b.inStock ? null : <Hint s={11}>  缺貨</Hint>}</T><Hint s={11} numberOfLines={1}>{setTitle(id)}</Hint>
+              <T s={12} b c={C.price} numberOfLines={1}>{boxUnit(s)} {money(b.price)}</T>
               {s.packsPerBox ? <Hint s={11} numberOfLines={1}>每包約 {money(b.price / s.packsPerBox)}</Hint> : null}
             </View>
           </Pressable>
