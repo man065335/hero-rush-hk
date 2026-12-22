@@ -254,7 +254,7 @@ export async function buildSealed(G, X, old, fx, skipHeavy) {
     for (const [lang, sets] of Object.entries(old?.byLang || { [G.langs[0]]: old?.sets || {} })) for (const [set, s] of Object.entries(sets)) for (const type of ['box', 'pack', 'deck']) for (const o of s[type] || []) if (o.shop === shop) { put(lang, set, type, { ...o, stale: true, img: s.img }); n++; }
     report.push(`sealed ${shop}: ${why}, kept ${n} old`);
   };
-  const S = G.sealed;
+  const S = G.sealed, deckSets = new Set(X.cards.filter((c) => /デッキ|\bdeck\b/i.test(c.setName || '')).map((c) => c.set));
   if (S.us) {
     if (skipHeavy) keepOld('tcgplayer', 'skipped (heavy)');
     else try { let n = 0; for (const { lang, set, type, orig, ...o } of await S.us(X)) if (orig > 0) { put(lang, set, type, { ...o, shop: 'tcgplayer', price: r1(orig * fx.USD), inStock: true, region: 'overseas', cur: 'USD', orig }); n++; } report.push(`sealed tcgplayer: ${n} prices`); } catch (e) { keepOld('tcgplayer', `FAILED (${e.message})`); }
@@ -267,7 +267,8 @@ export async function buildSealed(G, X, old, fx, skipHeavy) {
       const title = norm(r.title), lang = S.lang ? S.lang(title) : G.langs[0];
       if (!lang || SKIP.test(title) || S.skip?.test(title) || !(r.price > 0 && r.price < 99999) || r.price === 9999) continue;
       const set = S.set(title, X, lang, r);
-      const type = set && (S.type?.(title, set, r) || (DECK.test(title) ? 'deck' : PACK.test(title) ? 'pack' : BOX.test(title) ? 'box' : null));
+      let type = set && (S.type?.(title, set, r) || (DECK.test(title) ? 'deck' : PACK.test(title) ? 'pack' : BOX.test(title) ? 'box' : null));
+      if (type === 'box' && deckSets.has(set)) type = 'deck'; // 系列本身係預組，標題寫「原盒」都係一副
       if (!type) { if (!set) lost.push(`sealed ${id}: ${title} $${r.price}`); continue; }
       // 同海外參考價差太遠，多數唔係同一樣嘢
       const ref = by[lang]?.[set]?.[type].find((o) => o.shop === 'tcgplayer')?.price;
@@ -277,6 +278,12 @@ export async function buildSealed(G, X, old, fx, skipHeavy) {
     }
     report.push(`sealed ${id}: ${rows.length} products, ${n} kept`);
   } catch (e) { keepOld(id, `FAILED (${e.message})`); }
+  // 缺貨、冇第二間舖對得返、又貴過同一隻遊戲原盒中位數 8 倍：多數係成箱價或者亂標，唔收
+  for (const [lang, sets] of Object.entries(by)) {
+    const mid = median(Object.values(sets).flatMap((s) => s.box.map((o) => o.price)));
+    for (const [set, s] of Object.entries(sets)) if (s.box.length === 1 && !s.box[0].inStock && s.box[0].price > mid * 8) { report.push(`  sealed dropped: ${set} ${lang} ${s.box[0].title} $${s.box[0].price} (median $${mid})`); s.box = []; }
+    by[lang] = Object.fromEntries(Object.entries(sets).filter(([, s]) => s.box.length || s.pack.length || s.deck.length));
+  }
   for (const [lang, sets] of Object.entries(by)) for (const [set, s] of Object.entries(sets)) {
     // 一包唔會貴過一盒嘅三分一（標題寫錯）；一盒唔會平過 5 包
     const box = median(s.box.map((o) => o.price)), pack = median(s.pack.map((o) => o.price));
