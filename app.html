@@ -134,6 +134,12 @@
       <button id="mkRefresh" title="重新載入">⟳</button>
       <button class="primary mkNew">＋ 放帖（出售／徵求）</button>
     </div>
+    <div class="mkBar mkMore">
+      <select id="mkSort" aria-label="排序"><option value="new">最新放帖</option><option value="low">價錢低至高</option><option value="high">價錢高至低</option><option value="deal">最抵：平過卡舖最多</option></select>
+      <select id="mkArea" aria-label="地區"></select>
+      <select id="mkCond" aria-label="卡況"><option value="">全部卡況</option><option value="new">全新</option><option value="near">近全新</option><option value="played">有使用痕跡</option></select>
+    </div>
+    <div class="mkMatch" id="mkMatch"></div>
     <p class="hint" id="mkCount"></p>
     <div class="mkList" id="mkList"></div>
     </div>
@@ -413,6 +419,16 @@
       <p class="hint">本站唔會代收錢。唔好喺私訊俾人密碼、驗證碼或者信用卡資料。</p>
     </div>
   </div>
+</dialog>
+
+<dialog id="editDlg">
+  <form class="reportForm" id="editForm">
+    <h3>修改帖子</h3>
+    <div class="row2 editOne"><label><span id="edPriceLabel">售價 HK$</span><input id="edPrice" type="number" min="1" max="100000" step="0.5"></label><label>數量<input id="edQty" type="number" min="1" max="99"></label></div>
+    <label>備註（可留空）<textarea id="edNote" maxlength="200" rows="2"></textarea></label>
+    <p class="hint">儲存之後，有效期會重新計 30 日。</p>
+    <div class="formBtns"><button type="button" id="edCancel">取消</button><button type="submit" class="primary" id="edGo">儲存</button></div>
+  </form>
 </dialog>
 
 <dialog id="reportDlg">
