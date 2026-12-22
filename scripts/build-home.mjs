@@ -2,6 +2,8 @@
 // 價格更新之後執行：node scripts/build-home.mjs
 import { readFile, writeFile } from 'node:fs/promises';
 import { changes } from './shop-days.mjs';
+import { unpackCards, unpackPrices } from './pack.mjs';
+import { engineGames } from './games/list.mjs';
 
 const root = new URL('..', import.meta.url);
 const readJson = async (p) => JSON.parse(await readFile(new URL(p, root), 'utf8'));
@@ -10,12 +12,15 @@ const GAMES = [
   { id: 'one-piece', dir: 'data/one-piece/', langs: ['ja'], img: (c) => c.imageUrl },
   { id: 'gundam', dir: 'data/gundam/', langs: ['ja', 'en'], img: (c) => c.imageUrl },
   { id: 'pokemon', dir: 'data/pokemon/', langs: ['ja', 'en'], img: (c) => c.imageUrl, overseas: true },
+  ...(await engineGames()).filter((g) => g.id !== 'pokemon').map((g) => ({ id: g.id, dir: g.dir, langs: g.langs, img: (c) => c.imageUrl, overseas: g.shops.some((s) => s.region === 'overseas') })),
 ];
 const N = 12;
 const WK = 10, WK_MIN = 20; // 每週升跌榜：升、跌各 10 張，HK$20 以上先計
 const out = { updatedAt: new Date().toISOString(), games: {}, shops: {} };
 for (const g of GAMES) {
-  const [cards, p] = await Promise.all([readJson(g.dir + 'cards.json'), readJson(g.dir + 'prices.json')]);
+  const got = await Promise.all([readJson(g.dir + 'cards.json'), readJson(g.dir + 'prices.json')]).catch((e) => console.log(`${g.id}: skipped (${e.code || e.message})`));
+  if (!got) continue; // 新遊戲第一次攞價之前未有檔案
+  const cards = unpackCards(got[0]), p = unpackPrices(got[1]);
   const byId = new Map(cards.map((c) => [c.id, c]));
   const pick = (id, lang, price, extra = {}) => {
     const c = byId.get(id);

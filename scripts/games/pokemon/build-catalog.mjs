@@ -1,11 +1,12 @@
-// 寶可夢卡表（只做近年：朱&紫 + MEGA）→ data/pokemon/cards.json
+// 寶可夢卡表 → data/pokemon/cards.json
 // 日文：日本官方卡牌網站（pokemon-card.com）。佢搜尋頁嘅「商品名」清單啱啱好係朱&紫同 MEGA 年代嘅產品，
 //       逐款攞卡，再逐張開詳細頁攞卡號同稀有度（上次攞過嘅唔再攞）。
-// 英文：TCGdex（https://tcgdex.dev，免費公開），Scarlet & Violet 同 Mega Evolution 系列。
+// 英文：TCGdex（https://tcgdex.dev，免費公開），1999 年起全部系列。舊日文卡：archive-ja.mjs。
 // 日文同英文嘅卡號、系列唔同，所以每張卡有 lang，網站淨係顯示揀咗嗰個語言嘅卡。
 // 執行：node scripts/games/pokemon/build-catalog.mjs [ja] [en]
 // 日文詳細頁好慢咁攞（每 2 秒一張）；JA_CACHE=檔案 會每 50 張儲低一次，中途停咗下次由嗰度繼續；JA_MAX=數目 限制今次攞幾多張
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { RAR_JA } from './rarity-ja.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const OUT = process.env.OUT ? new URL('file:///' + process.env.OUT.replace(/\\/g, '/')) : new URL('data/pokemon/cards.json', root);
@@ -18,7 +19,7 @@ const old = await readFile(OUT, 'utf8').then(JSON.parse).catch(() => []);
 async function get(url, json = true) {
   for (let i = 0; ; i++) {
     const res = await fetch(url, { headers: UA }).catch((e) => ({ ok: false, status: e.message }));
-    if (res.ok) return json ? res.json() : res.text();
+    if (res.ok) try { return await (json ? res.json() : res.text()); } catch (e) { if (i >= 3) throw e; } // 傳到一半斷線：再試
     if (res.status === 404) return null;
     if (res.status === 403) throw Object.assign(new Error(`${url}: HTTP 403`), { blocked: true }); // 人哋封咗就即刻停，唔好再試
     if (i >= 3) throw new Error(`${url}: HTTP ${res.status}`);
@@ -36,8 +37,6 @@ async function pool(items, n, gap, fn) {
 
 // ---------- 日文 ----------
 const PC = 'https://www.pokemon-card.com';
-// 官方稀有度圖示檔名 → 卡舖慣用寫法
-const RAR_JA = { c: 'C', u: 'U', r: 'R', rr: 'RR', rrr: 'RRR', ar: 'AR', sr: 'SR', sar: 'SAR', ur: 'UR', ace: 'ACE', s: 'S', s_2: 'S', ssr: 'SSR', chr: 'CHR', csr: 'CSR', k: 'K', pr: 'PR', ma: 'MA', mur: 'MUR', bwr: 'BWR' };
 async function buildJa() {
   const page = await get(`${PC}/card-search/`, false);
   const all = [...page.matchAll(/\{ name: "pg", value: "([^"]+)", group: "[^"]*", label: "([^"]*)" \}/g)].map((m) => ({ pg: m[1], name: m[2].normalize('NFKC') }));
@@ -99,12 +98,13 @@ async function buildJa() {
   // 新產品排先（官方清單本身係新到舊）
   const order = new Map(products.map((p, i) => [p.pg, /プロモ/.test(p.name) ? 1000 + i : i])); // 宣傳卡排最尾
   // 未攞到詳細資料（卡號、稀有度）嘅卡今次唔放入，下次再攞
-  return ids.filter((id) => known.has(id)).map((id) => known.get(id)).sort((a, b) => order.get(a.pg) - order.get(b.pg) || a.localId.localeCompare(b.localId, 'en', { numeric: true }));
+  const now = ids.filter((id) => known.has(id)).map((id) => known.get(id)).sort((a, b) => order.get(a.pg) - order.get(b.pg) || a.localId.localeCompare(b.localId, 'en', { numeric: true }));
+  return [...now, ...old.filter((c) => c.lang === 'ja' && !seen.has(c.cid))]; // 舊系列（archive-ja.mjs）照留
 }
 
 // ---------- 英文 ----------
 const TD = 'https://api.tcgdex.net/v2/en';
-const SERIES = ['sv', 'me'];
+const SKIP_SERIES = ['tcgp']; // Pokémon TCG Pocket 係手機遊戲，冇實體卡
 const RAR_EN = {
   'Common': 'C', 'Uncommon': 'U', 'Rare': 'R', 'Rare Holo': 'R', 'Holo Rare': 'R', 'Double rare': 'DR', 'Triple Rare': 'TR',
   'Illustration rare': 'IR', 'Special illustration rare': 'SIR', 'Ultra Rare': 'UR', 'Hyper rare': 'HR', 'Secret Rare': 'SR',
@@ -113,26 +113,36 @@ const RAR_EN = {
 };
 async function buildEn() {
   const sets = [];
-  for (const s of SERIES) sets.push(...((await get(`${TD}/series/${s}`))?.sets || []));
+  for (const { id: s } of (await get(`${TD}/series`)).filter((x) => !SKIP_SERIES.includes(x.id))) sets.push(...((await get(`${TD}/series/${s}`))?.sets || []));
   const details = (await pool(sets, 3, 200, (s) => get(`${TD}/sets/${encodeURIComponent(s.id)}`))).filter(Boolean);
   details.sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || ''));
   const list = details.flatMap((s) => (s.cards || []).map((c) => ({ s, c })));
   console.log(`en: ${details.length} sets, ${list.length} cards`);
   const rars = new Map();
-  const cards = await pool(list, 4, 100, async ({ s, c }) => {
+  // 攞過嘅卡唔再逐張問；EN_CACHE=檔案 會每 500 張儲低一次，中途停咗下次由嗰度繼續
+  const CACHE = process.env.EN_CACHE, cached = CACHE ? await readFile(CACHE, 'utf8').then(JSON.parse).catch(() => []) : [];
+  const known = new Map([...old, ...cached].filter((c) => c.lang === 'en' && 'tp' in c).map((c) => [c.tid, c]));
+  let done = 0;
+  const cards = await pool(list.filter(({ c }) => !known.has(c.id)), 3, 120, async ({ s, c }) => {
+    if (++done % 500 === 0) { console.log(`en: ${done}`); if (CACHE) await writeFile(CACHE, JSON.stringify([...known.values()])); }
     const d = (await get(`${TD}/cards/${encodeURIComponent(c.id)}`)) || {};
     rars.set(d.rarity, (rars.get(d.rarity) || 0) + 1);
     const code = s.id.toUpperCase();
-    return {
+    const tp = Object.values(d.pricing?.tcgplayer || {}).find((v) => v?.productId)?.productId || null; // 每日價錢用：TCGplayer、Cardmarket 產品編號
+    const card = {
       id: `en-${c.id}`.replace(/[^\w-]/g, '-'), tid: c.id, lang: 'en', set: code, setName: s.name,
       number: `${code}-${c.localId}`, localId: c.localId, total: s.cardCount?.official ? String(s.cardCount.official).padStart(3, '0') : '',
       rarity: d.rarity in RAR_EN ? RAR_EN[d.rarity] : (d.rarity || ''), nameEn: c.name, nameZh: '', nameJa: '',
-      dex: d.dexId?.[0] || null,
+      dex: d.dexId?.[0] || null, tp, cm: d.pricing?.cardmarket?.idProduct || null,
       imageUrl: c.image ? `${c.image}/high.webp` : '',
     };
+    known.set(c.id, card);
+    return card;
   });
+  if (CACHE) await writeFile(CACHE, JSON.stringify([...known.values()]));
   console.log('en rarities:', Object.fromEntries(rars));
-  return cards;
+  console.log(`en: ${cards.length} new`);
+  return list.map(({ c }) => known.get(c.id)).filter(Boolean);
 }
 
 const ja = doLang('ja') ? await buildJa() : old.filter((c) => c.lang === 'ja');

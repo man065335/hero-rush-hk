@@ -9,13 +9,15 @@ window.HR_CONFIG = {
   imgBase: '',
 };
 
+const R2_TEST = 'https://pub-cd9695d8eb5249baa81db5e475566a43.r2.dev'; // R2 測試網址（有限速）。正式用之前要換做自己網域
+if (location.hostname === 'localhost') window.HR_CONFIG.imgBase = R2_TEST; // 本機試版面
 // 測試場（staging 分支同其他預覽網址）用另一個 Supabase 項目，唔會掂到正式資料。
 if (/^(?!herorushcardprice-hk\.pages\.dev$).+\.herorushcardprice-hk\.pages\.dev$/.test(location.hostname)) {
   Object.assign(window.HR_CONFIG, {
     supabaseUrl: 'https://isrlzvoplebmtryzaedl.supabase.co',
     supabaseAnonKey: 'sb_publishable_CQXPxUFmclNefp2RhJDjKA_GHSJeBu5',
     turnstileSiteKey: '', // 測試場網址未加入 Turnstile
-    imgBase: 'https://pub-cd9695d8eb5249baa81db5e475566a43.r2.dev', // R2 測試網址（有限速）。正式用之前要換做自己網域
+    imgBase: R2_TEST,
   });
 }
 
@@ -31,9 +33,11 @@ window.HR_IMG = (u) => {
     key = 'x/' + (a >>> 0).toString(36) + (b >>> 0).toString(36);
   }
   const r = `${window.HR_CONFIG.imgBase}/${key}`;
-  HR_IMG.from.set(r, u);
+  const small = /^https?:/.test(u) ? `https://wsrv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//, ''))}&w=400&output=webp&q=70` : u;
+  HR_IMG.from.set(r, small);
+  if (small !== u) HR_IMG.from.set(small, u);
   return r;
 };
-// 新卡嘅圖未上到 R2（最遲一日內會有）：先用原本網址
+// 新卡嘅圖未上到 R2：先用縮圖服務嘅細圖（有啲官網唔准直接嵌圖，原圖亦可以成 1 MB），再唔得先用原本網址
 HR_IMG.from = new Map();
 document.addEventListener('error', (e) => { const o = e.target.tagName === 'IMG' && HR_IMG.from.get(e.target.src); if (o) e.target.src = o; }, true);

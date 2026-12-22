@@ -10,16 +10,7 @@ const History = (() => {
     { name: T('海外最低'), color: '#00a888' },
     { name: T('玩家放售最低'), color: '#d28e05' },
   ];
-  let data = null;
-  let loading = null;
   let range = 30;
-
-  async function load() {
-    if (data) return data;
-    loading ||= fetch(GAME.data + 'history.json').then((r) => (r.ok ? r.json() : { days: [], s: {} })).catch(() => ({ days: [], s: {} }));
-    data = await loading;
-    return data;
-  }
 
   const fmtDay = (d) => d.slice(5).replace('-', '/');
   const pct = (a, b) => ((b - a) / a) * 100;
@@ -104,7 +95,7 @@ const History = (() => {
   // ---------- public ----------
   async function render(id, el) {
     el.innerHTML = '<p class="hint">載入價格走勢…</p>';
-    const h = await load();
+    const h = await Pack.history(GAME, id);
     if (S.dlgCard !== id) return; // 用戶已經揀咗另一張卡
     const ser = h.s[`${id}|${S.lang}`];
     if (!ser) { el.innerHTML = `<h4>${T('價格走勢')}</h4><p class="hint">${T('暫時未有{l}價格記錄。', { l: LANG_LABEL[S.lang] })}</p>`; return; }
@@ -161,5 +152,5 @@ const History = (() => {
     el.innerHTML = `<div class="hChart">${geom.svg}<div class="htip" hidden></div></div>`;
     bindHover(el.firstChild, days, series, geom);
   }
-  return { render, load, line };
+  return { render, line };
 })();

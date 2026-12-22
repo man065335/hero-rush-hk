@@ -4,6 +4,7 @@
 //      node shops.mjs acard bg   (subset by id)
 
 import { pathToFileURL } from 'node:url';
+import { unpackCards } from './pack.mjs';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -13,7 +14,7 @@ const CARD_NO = /\b(BP|SP|LP|SD|PB|PR)\d{2}-\d{3}/i;
 async function get(url, { json = false, headers = {}, retries = 2 } = {}) {
   for (let i = 0; ; i++) {
     const res = await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'zh-HK,zh;q=0.9,en;q=0.8', ...headers } });
-    if (res.ok) return json ? res.json() : res.text();
+    if (res.ok) try { return await (json ? res.json() : res.text()); } catch (e) { if (i >= retries) throw e; await sleep(5000); continue; } // 傳到一半斷線：再試
     if (i >= retries || ![429, 500, 502, 503, 504].includes(res.status)) throw new Error(`${res.status} ${url}`);
     await sleep(Number(res.headers.get('retry-after') || 5) * 1000);
   }
@@ -37,14 +38,14 @@ async function mapLimit(items, limit, fn) {
 // ---------- Shopify ----------
 // IMPORTANT: Shopify Markets returns prices in the visitor's geo currency (e.g. TWD/USD on CI runners).
 // Force HKD with ?currency=HKD&country=HK.
-async function shopifyCollection(host, handle) {
+async function shopifyCollection(host, handle, gap = 1000) {
   const all = [];
   for (let page = 1; ; page++) {
     const j = await get(`https://${host}/collections/${handle}/products.json?limit=250&page=${page}&currency=HKD&country=HK`,
       { json: true, headers: { accept: 'application/json', cookie: 'cart_currency=HKD; localization=HK' } });
     all.push(...j.products);
     if (j.products.length < 250) break;
-    await sleep(1000);
+    await sleep(gap);
   }
   return all;
 }
@@ -54,7 +55,7 @@ async function shopifyCollection(host, handle) {
 // 由卡表搵出有邊幾彈（例如 GD01…GD06），新彈出咗唔使改程式
 async function setsOf(game, re) {
   const { readFile } = await import('node:fs/promises');
-  const cards = JSON.parse(await readFile(new URL(`../data/${game}/cards.json`, import.meta.url), 'utf8'));
+  const cards = unpackCards(JSON.parse(await readFile(new URL(`../data/${game}/cards.json`, import.meta.url), 'utf8')));
   return [...new Set(cards.map((c) => c.set).filter((s) => re.test(s)))].sort();
 }
 async function beehive(handles, skip) {

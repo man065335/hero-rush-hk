@@ -441,7 +441,7 @@ const Market = !GAME.trade ? undefined : (() => {
   async function loadOther(g) {
     const conf = GAMES[g], json = (f) => fetch(conf.data + f).then((x) => x.json());
     try {
-      const [cards, prices, posts] = await Promise.all([json('cards.json'), json('prices.json').catch(() => ({})),
+      const [cards, prices, posts] = await Promise.all([json('cards.json').then(Pack.cards), json('prices.json').then(Pack.prices).catch(() => ({})),
         CLOUD ? api(`public_listings?select=*&game=eq.${g}&type=eq.sell&order=created_at.desc&limit=2000`).then((x) => x.map(fromRow)).catch(() => null) : null]);
       const saved = localStorage.getItem(conf.store + 'lang'), lang = conf.langs[saved] ? saved : Object.keys(conf.langs)[0];
       const byId = new Map(cards.map((c) => [c.id, c]));
