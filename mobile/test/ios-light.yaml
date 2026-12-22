@@ -140,6 +140,26 @@ appId: hk.cardprice.native.test
 - extendedWaitUntil:
     visible: "我有 1 張"
     timeout: 30000
+- tapOn:
+    text: "減價通知"
+- tapOn:
+    text: "跌到呢個價.*"
+    index: 1
+- eraseText: 8
+- inputText: "999"
+- takeScreenshot: "07c-alert-sheet"
+- tapOn:
+    text: "儲存"
+    retryTapIfNoChange: true
+- tapOn:
+    text: "Allow|允許"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "07d-alert-banner"
+- extendedWaitUntil:
+    visible: "減價通知 HK.*"
+    timeout: 30000
 - swipe:
     start: 50%, 78%
     end: 50%, 25%

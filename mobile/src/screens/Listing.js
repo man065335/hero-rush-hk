@@ -8,13 +8,15 @@ import { picked, pickSeller } from '../cart';
 import { dmDraft, startChat } from '../chat';
 import { Btn, CardImg, Field, Hint, open, Rar, Sheet, st, T, Tag } from '../ui';
 import { toast } from '../toast';
+import { DealSheet, Rep } from '../deals';
+import { user } from '../auth';
 
 export const confirm = (msg, yes, onYes, onNo) => (Platform.OS === 'web' ? (window.confirm(msg) ? onYes() : onNo?.())
   : Alert.alert('', msg, [{ text: '取消', style: 'cancel', onPress: onNo }, { text: yes, style: 'destructive', onPress: onYes }], { cancelable: false }));
 
 // 一個交易帖。focus：喺卡牌詳情入面，只顯示嗰張卡嘅價錢
 export default function Listing({ l, focus, nav }) {
-  const [all, setAll] = useState(false), [edit, setEdit] = useState(null), [busy, setBusy] = useState(false);
+  const [all, setAll] = useState(false), [edit, setEdit] = useState(null), [busy, setBusy] = useState(false), [deal, setDeal] = useState(false);
   const its = itemsOf(l);
   if (!its.length) return null;
   const sell = l.type === 'sell', multi = its.length > 1, own = isMine(l), dm = l.seller && !own, link = contactLink(l.contactType, l.contact), photos = photoUrls(l);
@@ -60,6 +62,7 @@ export default function Listing({ l, focus, nav }) {
           {!focus && !multi ? <T b numberOfLines={1}>{nameOf(c)}</T> : null}
           {one ? <T s={18} b c={C.price}>{one.p ? money(one.p) : '價錢可議'} <Hint>× {one.q} 張</Hint></T> : <T s={18} b c={C.price}>{total ? `合共 ${money(total)}` : '價錢可議'}</T>}
           <Hint style={{ lineHeight: 18 }}>{[l.condition && COND[l.condition], l.area && `📍${l.area}`, l.nickname || '匿名', ago(l.createdAt)].filter(Boolean).join(' · ')}</Hint>
+          <Rep l={l} />
           {l.note ? <T s={13}>{l.note}</T> : null}
         </View>
       </View>
@@ -74,9 +77,10 @@ export default function Listing({ l, focus, nav }) {
         {link ? <Btn kind={dm ? undefined : 'primary'} t={`聯絡 ${CONTACT[l.contactType]}`} onPress={() => open(link)} /> : l.contactType === 'dm' ? null : <T s={13} selectable>{CONTACT[l.contactType]}：{l.contact}</T>}
         {pick(focus ? [focus] : its.map((it) => it.c))}
         {own && !multi ? <Btn t="改價" onPress={() => setEdit(l.price == null ? '' : String(l.price))} /> : null}
-        {own ? <Btn t="已成交／落架" busy={busy} onPress={() => confirm('確定將呢個帖標為已成交／落架？', '落架', () => act(() => closeListing(l), '已落架'))} />
+        {own ? <Btn t="已成交／落架" busy={busy} onPress={() => (user() && l.mine ? setDeal(true) : confirm('確定將呢個帖標為已成交／落架？', '落架', () => act(() => closeListing(l), '已落架')))} />
           : <Btn kind="ghost" t="檢舉" busy={busy} onPress={() => confirm('檢舉呢個帖（例如假帖、洗版、不當內容）？', '檢舉', () => act(() => reportListing(l), '多謝檢舉'))} />}
       </View>
+      {own ? <DealSheet l={l} visible={deal} onClose={() => setDeal(false)} /> : null}
       <Sheet visible={edit != null} onClose={() => setEdit(null)} title="改價" footer={<Btn kind="primary" t="儲存" busy={busy} onPress={savePrice} />}>
         <Field label={sell ? '新售價（HK$）' : '新預算（HK$，留空即可議）'} value={edit ?? ''} onChangeText={setEdit} keyboardType="decimal-pad" autoFocus />
       </Sheet>

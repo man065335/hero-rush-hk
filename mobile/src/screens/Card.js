@@ -5,12 +5,14 @@ import { C } from '../config';
 import { best, boxSets, card, cheapestBox, langLabel, loadEffect, markSeen, money, nameOf, offers, qtyOf, S, setQty, setTitle, shopName, toggleWatch, useS, watchDrop, wKey } from '../store';
 import { itemsOf } from '../market';
 import { addCart } from '../cart';
-import { findOwn } from '../own';
-import { Btn, CardImg, Empty, Hint, open, Pic, Qty, Rar, st, T, Tag } from '../ui';
+import { findOwn, quote } from '../own';
+import { Btn, CardImg, Empty, Field, Hint, open, Pic, Qty, Rar, Sheet, st, T, Tag } from '../ui';
 import { toast } from '../toast';
 import Chart from './Chart';
 import Listing from './Listing';
 import { OwnSheet } from './Own';
+import { setAlert } from '../alerts';
+import { CardDeals } from '../deals';
 
 const verLabel = (v, first) => [v.rarity, v.set !== first.set ? v.set : '', /_p\d+$/.test(v.id) ? '異畫' : /_r\d+$/.test(v.id) ? '再版' : ''].filter(Boolean).join(' ');
 
@@ -34,12 +36,37 @@ function Offer({ o, url, tags }) {
   );
 }
 
+// 減價通知：設定目標價
+function AlertSheet({ id, visible, onClose }) {
+  const now = quote(S.gameId, id, S.lang)?.p, cur = S.watch[wKey(id)]?.a, [p, setP] = useState('');
+  useEffect(() => { if (visible) setP(cur ? String(cur) : now ? String(cut(now, 10)) : ''); }, [visible]);
+  const save = async (a) => {
+    if (a !== null && !(a >= 0.1 && a <= 1000000)) return toast('請填目標價');
+    onClose();
+    const ok = await setAlert(id, a);
+    toast(a === null ? '已取消減價通知' : ok ? `跌到 HK$${a} 或以下就會通知你` : '手機未准呢個 App 發通知，可以喺手機設定開返');
+  };
+  return (
+    <Sheet visible={visible} onClose={onClose} title="減價通知">
+      <T c={C.muted}>{now ? `而家卡舖最平 HK$${now}` : '卡舖暫時未有報價，有價之後先會開始比較'}</T>
+      <Field label="跌到呢個價或者以下就通知我（HK$）" value={p} onChangeText={setP} keyboardType="decimal-pad" maxLength={9} />
+      {now ? <View style={{ flexDirection: 'row', gap: 8 }}>{[5, 10, 20].map((n) => <Btn key={n} t={`平 ${n}%`} style={{ flex: 1 }} onPress={() => setP(String(cut(now, n)))} />)}</View> : null}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {cur ? <Btn t="取消通知" style={{ flex: 1 }} onPress={() => save(null)} /> : null}
+        <Btn t="儲存" kind="primary" style={{ flex: 2 }} onPress={() => save(Math.round(Number(p) * 10) / 10)} />
+      </View>
+      <Hint style={{ lineHeight: 18 }}>淨係計卡舖有貨價。App 收埋咗之後，手機一日會喺背景查幾次，唔係即時。iPhone 如果掃走咗 App，要再開返先會繼續查。</Hint>
+    </Sheet>
+  );
+}
+const cut = (n, pct) => { const v = n * (1 - pct / 100); return v >= 20 ? Math.round(v) : Math.round(v * 10) / 10; };
+
 export default function Card({ route, navigation }) {
   useS();
   const ins = useSafeAreaInsets();
   const { id } = route.params;
   const c = card(id);
-  const [fx, setFx] = useState(''), [own, setOwn] = useState(null);
+  const [fx, setFx] = useState(''), [own, setOwn] = useState(null), [bell, setBell] = useState(false);
   useEffect(() => {
     let live = true;
     setFx('');
@@ -64,7 +91,10 @@ export default function Card({ route, navigation }) {
             <Hint>{[c.setNameZh || c.setName || c.set, S.lang === 'en' ? c.nameZh : c.nameEn].filter((x) => x && x !== nameOf(c)).join(' · ')}</Hint>
             <T s={27} b c={C.price}>{money(b?.price)}</T>
             <Hint>{b ? `最平：${shopName(b.shop)}${b.inStock ? '' : '（缺貨）'}` : `暫無${langLabel(S.lang)}公開報價`}</Hint>
-            <Btn icon={mine ? 'checkmark' : 'add'} t={mine ? `我有 ${mine.q} 張` : '我有呢張'} style={{ alignSelf: 'flex-start', minHeight: 40 }} onPress={() => setOwn({ g: S.gameId, c: id, l: S.lang })} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Btn icon={mine ? 'checkmark' : 'add'} t={mine ? `我有 ${mine.q} 張` : '我有呢張'} style={{ minHeight: 40, paddingHorizontal: 10 }} onPress={() => setOwn({ g: S.gameId, c: id, l: S.lang })} />
+              <Btn icon={watched?.a ? 'notifications' : 'notifications-outline'} t={watched?.a ? `≤ HK$${watched.a}` : '減價通知'} label={watched?.a ? `減價通知 HK$${watched.a}` : '減價通知'} style={{ minHeight: 40, paddingHorizontal: 10 }} onPress={() => setBell(true)} />
+            </View>
             {c.unofficial ? <Hint c={C.price}>官方卡表未收錄此版本，圖片暫用普通版</Hint> : null}
           </View>
         </View>
@@ -93,6 +123,7 @@ export default function Card({ route, navigation }) {
           {ls.map((l) => <Listing key={l.id} l={l} focus={id} nav={navigation} />)}
           {ls.length ? null : <Hint style={{ lineHeight: 19 }}>暫時未有玩家放售呢張卡。有卡想賣？撳「出售」做第一個！</Hint>}
         </View>
+        <CardDeals id={id} />
         <View style={{ gap: 2 }}>
           <T s={16} b style={{ marginBottom: 4 }}>各卡店報價</T>
           {all.map((o, i) => <Offer key={i} o={o} url={o.url || S.g.shops[o.shop]?.url} tags={o.kind === 'listing' ? <Tag t={`玩家 ${o.seller || '匿名'}`} /> : null} />)}
@@ -105,6 +136,7 @@ export default function Card({ route, navigation }) {
         <Btn icon={watched ? 'star' : 'star-outline'} t={drop ? `平咗 ${money(drop.was - drop.now)}` : watched ? '已收藏' : '收藏'} onPress={() => toast(toggleWatch(id) ? '已收藏，減價會喺列表標示' : '已取消收藏')} />
       </View>
       <OwnSheet item={own} onClose={() => setOwn(null)} />
+      <AlertSheet id={id} visible={bell} onClose={() => setBell(false)} />
     </View>
   );
 }

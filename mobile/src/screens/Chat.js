@@ -8,6 +8,7 @@ import { user } from '../auth';
 import { blockChat, CH, loadChats, readChat, sendChat } from '../chat';
 import { afterSheet, Btn, Empty, Hint, NO_OUTLINE, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
+import { ChatDeals } from '../deals';
 import { confirm } from './Listing';
 
 const p2 = (n) => String(n).padStart(2, '0');
@@ -65,6 +66,7 @@ export function Chat({ route, navigation }) {
   };
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding" keyboardVerticalOffset={ins.top + 56}>
+      <ChatDeals chat={id} tick={msgs?.at(-1)?.id} />
       {!msgs ? <View style={{ flex: 1 }}><Empty busy={!err} t={err ? `載入唔到訊息：${err}` : '載入緊…'} retry={err ? () => load().catch((e) => setErr(e.message)) : null} /></View>
         : !msgs.length ? <View style={{ flex: 1 }}><Empty t="傳第一個訊息，問下對方仲有冇貨、點樣交收。" /></View>
           : <FlatList inverted style={{ flex: 1 }} data={[...msgs].reverse()} keyExtractor={(m) => String(m.id)} contentContainerStyle={{ padding: 14, gap: 10 }} keyboardShouldPersistTaps="handled"

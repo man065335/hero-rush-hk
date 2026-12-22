@@ -173,7 +173,7 @@ export const seen = () => read('seen', []);
 export function markSeen(c) { save('seen', [{ g: S.gameId, c, l: S.lang, t: Date.now() }, ...seen().filter((r) => !(r.g === S.gameId && r.c === c && r.l === S.lang))].slice(0, 100)); emit(); }
 export function clearSeen() { save('seen', []); emit(); }
 const watchOf = (g) => (g === S.gameId ? S.watch : read(`${g}:watch`, {}));
-export const favs = () => Object.keys(GAMES).flatMap((g) => Object.entries(watchOf(g)).map(([k, w]) => { const [c, l] = k.split('|'); return { g, c, l, t: w.t || 0 }; })).sort((a, b) => b.t - a.t);
+export const favs = () => Object.keys(GAMES).flatMap((g) => Object.entries(watchOf(g)).map(([k, w]) => { const [c, l] = k.split('|'); return { g, c, l, t: w.t || 0, a: w.a }; })).sort((a, b) => b.t - a.t);
 export function unfav({ g, c, l }) {
   const w = { ...watchOf(g) };
   delete w[`${c}|${l}`];
@@ -186,6 +186,12 @@ export function toggleWatch(id) {
   if (w[k]) delete w[k]; else w[k] = { p: best(id)?.price ?? null, t: Date.now() };
   S.watch = w; save(K('watch'), w); emit();
   return !!w[k];
+}
+// 目標價（減價通知）：未收藏就順手收藏。a = null 取消。n = 通知上面顯示嘅卡名
+export function setWatchAlert(id, a) {
+  const k = wKey(id), w = { ...S.watch }, c = card(id);
+  w[k] = { ...(w[k] || { p: best(id)?.price ?? null, t: Date.now() }), a, n: `${c.number} ${nameOf(c)}` };
+  S.watch = w; save(K('watch'), w); emit();
 }
 export function watchDrop(id) {
   const w = S.watch[wKey(id)], now = best(id)?.price;

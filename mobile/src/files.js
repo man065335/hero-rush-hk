@@ -24,6 +24,9 @@ async function download(path, etag) {
   } finally { clearTimeout(timer); }
 }
 
+// 直接問網站攞最新（背景查價用，唔存低）
+export const fetchJson = async (path) => JSON.parse((await download(path)).text);
+
 // 回傳資料；如果用緊舊版而網站有新版，遲啲會 call onFresh(新資料)
 export async function getJson(path, onFresh) {
   if (WEB) return JSON.parse((await download(path)).text);

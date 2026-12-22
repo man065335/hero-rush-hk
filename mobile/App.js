@@ -3,13 +3,14 @@ import * as SystemUI from 'expo-system-ui';
 import { Appearance, useColorScheme, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { createNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { C } from './src/config';
-import { boot, deckRows, emit, S, useS } from './src/store';
+import { boot, deckRows, emit, S, setLang, switchGame, useS } from './src/store';
+import { onAlertTap } from './src/alerts';
 import { initAuth } from './src/auth';
 import { CH } from './src/chat';
 import { Toast } from './src/toast';
@@ -43,6 +44,7 @@ function Tabs() {
     </Tab.Navigator>
   );
 }
+const nav = createNavigationContainerRef();
 export default function App() {
   useS();
   const phone = useColorScheme() === 'dark' ? 'dark' : 'light', name = S.theme === 'auto' ? phone : S.theme;
@@ -53,13 +55,27 @@ export default function App() {
   useEffect(() => { if (S.ready) Appearance.setColorScheme?.(S.theme === 'auto' ? 'unspecified' : dark ? 'dark' : 'light'); }, [S.ready, S.theme]);
   const [fonts] = useFonts(Ionicons.font);
   useEffect(() => { initAuth().then(boot); }, []);
-  if (!S.ready || !fonts) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
+  const ready = S.ready && fonts;
+  useEffect(() => {
+    if (!ready) return undefined;
+    // 撳減價通知：等畫面開好先轉去嗰張卡
+    return onAlertTap(({ g, c, l }) => {
+      const go = (n = 0) => {
+        if (!nav.isReady()) { if (n < 50) setTimeout(go, 100, n + 1); return; }
+        if (g !== S.gameId) switchGame(g);
+        if (l !== S.lang) setLang(l);
+        nav.navigate('Card', { id: c });
+      };
+      go();
+    });
+  }, [ready]);
+  if (!ready) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   const base = dark ? DarkTheme : DefaultTheme;
   const theme = { ...base, colors: { ...base.colors, primary: C.price, background: C.bg, card: C.bar, border: C.line, text: C.text } };
   return (
     <SafeAreaProvider>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <NavigationContainer theme={theme} documentTitle={{ enabled: false }}>
+      <NavigationContainer ref={nav} theme={theme} documentTitle={{ enabled: false }}>
         <Stack.Navigator screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
           <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
           <Stack.Screen name="Card" component={Card} options={{ title: '卡牌詳情' }} />
