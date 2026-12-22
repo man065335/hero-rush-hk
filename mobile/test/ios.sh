@@ -10,6 +10,8 @@ xcrun simctl list devices available | grep iPhone
 DEV=$(xcrun simctl list devices available | grep -E "iPhone [0-9]+ \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
 xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b > /dev/null
 xcrun simctl ui "$DEV" appearance light
+# 新開嘅模擬器會喺背景建索引，部機慢到撳掣都冇反應：等負載落返先開始，最多等 4 分鐘
+for i in $(seq 1 24); do L=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$L" -lt 6 ] && break; sleep 10; done; echo "load $L after $((i * 10))s"
 xcrun simctl install "$DEV" "$T/Payload/App.app"
 crash() { ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -v -i "maestro\|xctest" || true; cp ~/Library/Logs/DiagnosticReports/*.ips shots/ 2>/dev/null || true; }
 walk() { (cd shots && maestro --device "$DEV" test "../test/ios-$1.yaml"); }
@@ -19,7 +21,8 @@ siri() { maestro --device "$DEV" hierarchy 2>/dev/null | grep -q "Apple Intellig
 keep() { find ~/.maestro/tests -name '[0-9][0-9]*-*.png' -exec cp {} shots/ \; ; }
 trap keep EXIT
 run() {
-  walk "$1" || { siri && walk "$1"; } || { xcrun simctl io "$DEV" screenshot shots/failed.png; maestro --device "$DEV" hierarchy > shots/hierarchy.json 2>/dev/null; python3 test/labels.py shots/hierarchy.json; crash; exit 1; }
+  # 雲端 Mac 有時慢到測試工具自己卡住：成個流程由頭重跑一次先當失敗，第一次停喺邊會印出嚟
+  walk "$1" || { xcrun simctl io "$DEV" screenshot "shots/first-try-$1.png" || true; { siri || [ "$1" = light ]; } && echo "FIRST TRY FAILED ($1), running the whole flow once more" && sleep 30 && walk "$1"; } || { xcrun simctl io "$DEV" screenshot shots/failed.png; maestro --device "$DEV" hierarchy > shots/hierarchy.json 2>/dev/null; python3 test/labels.py shots/hierarchy.json; crash; exit 1; }
 }
 run light
 xcrun simctl ui "$DEV" appearance dark; sleep 2

@@ -103,8 +103,9 @@ appId: hk.cardprice.native.test
 - takeScreenshot: "13-cart"
 - tapOn:
     text: "結算.*"
+    retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: "賣家：.*"
+    visible: "逐個賣家聯絡.*"
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 4000

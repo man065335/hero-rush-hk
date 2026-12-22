@@ -38,13 +38,13 @@ export const GAMES = {
   },
   'one-piece': {
     title: 'One Piece Card Game', logo: 'ONE PIECE CARD GAME', short: 'One Piece', zh: '航海王卡牌遊戲', color: '#1d5fc4', data: '/data/one-piece/',
-    langs: { ja: '日文版', tc: '繁中版', en: '英文版' }, setOrder: ['OP', 'ST', 'EB', 'PRB', 'FAMILY', 'P', 'LTD'],
+    langs: { ja: '日文版', en: '英文版' }, setOrder: ['OP', 'ST', 'EB', 'PRB', 'FAMILY', 'P', 'LTD'],
     rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SEC', 'SP卡', 'TR', 'P'], effectsFile: true,
     copyright: '尾田栄一郎／集英社・フジテレビ・東映アニメーション / BANDAI',
   },
   gundam: {
     title: 'GUNDAM CARD GAME', logo: 'GUNDAM CARD GAME', short: 'Gundam', zh: '高達卡牌遊戲', color: '#22335c', data: '/data/gundam/',
-    langs: { ja: '日文版', tc: '繁中版', en: '英文版' }, setOrder: ['GD', 'ST', 'EB', 'SC', 'LTD', 'BETA', 'BASIC', 'P'],
+    langs: { ja: '日文版', en: '英文版' }, setOrder: ['GD', 'ST', 'EB', 'SC', 'LTD', 'BETA', 'BASIC', 'P'],
     rarOrder: ['C', 'U', 'R', 'LR', 'P'], effectsFile: true,
     copyright: '創通・サンライズ / BANDAI',
   },

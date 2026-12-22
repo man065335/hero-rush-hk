@@ -19,7 +19,7 @@ function Offer({ o, url, tags }) {
       <View style={{ flex: 1, gap: 3 }}>
         <T numberOfLines={1}>{shopName(o.shop)}</T>
         <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
-          {o.region === 'overseas' ? <Tag t={S.g.shops[o.shop]?.country || '海外'} c={C.info} /> : null}{tags}
+          {o.region === 'overseas' ? <Tag t={(S.g.shops[o.shop] || S.g.sealed.shops?.[o.shop])?.country || '海外'} c={C.info} /> : null}{tags}
           <T s={11} c={o.inStock ? C.ok : C.muted}>{o.inStock ? '有貨' : '缺貨'}</T>
         </View>
       </View>

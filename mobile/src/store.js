@@ -158,8 +158,8 @@ export const cheapestBox = (s) => {
   const list = s.box.length ? s.box : s.deck?.length ? s.deck : s.pack;
   return list.find((o) => o.inStock && o.region !== 'overseas') || list.find((o) => o.inStock) || list[0];
 };
-// 日文、英文卡表分開嘅遊戲（寶可夢）：盒價都分語言，次序跟卡表（新系列排先）
-export const boxSets = () => (game().byLang ? S.g?.sealed?.byLang?.[S.lang] : S.g?.sealed?.sets) || {};
+// 有 byLang 嘅（寶可夢、One Piece）：盒價跟住揀咗嘅語言轉
+export const boxSets = () => (S.g?.sealed?.byLang ? S.g.sealed.byLang[S.lang] : S.g?.sealed?.sets) || {};
 export function sealedSets() {
   const sets = boxSets(), order = game().setOrder;
   if (game().byLang) return S.g.sets.filter(([id]) => sets[id]).map(([id]) => [id, sets[id]]);
