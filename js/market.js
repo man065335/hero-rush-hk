@@ -409,6 +409,30 @@ const Market = !GAME.trade ? undefined : (() => {
       ? [...sells, ...wants].map((l) => pmRow(l, id)).join('')
       : `<p class="empty">${T('暫時未有玩家放售呢張卡。有卡想賣？撳「出售呢張卡」做第一個！')}</p>`;
     markPicked();
+    renderBuy(id, wants);
+  }
+  // ---------- 賣俾卡舖定賣俾玩家：卡舖最高收價，對放售建議價同其他玩家嘅徵求價（App：mobile/src/own.js 一致） ----------
+  function sellAdvice(shop, player, want) {
+    const p = Math.max(player || 0, want || 0), d = p - shop, n = Math.round((d / shop) * 100);
+    if (want > shop) return ['player', T('有玩家出 {p} 徵求緊，高過卡舖 {d}，可以直接搵佢。', { p: money(want), d: money(want - shop) })];
+    if (!p) return ['shop', T('未有售價可以比較，暫時知道賣俾卡舖有呢個價。')];
+    if (d <= 0) return ['shop', T('卡舖收得唔低過市面售價，賣俾卡舖着數。')];
+    if (d < 5) return ['shop', T('只係差 {d}，夾埋幾張一齊賣俾卡舖會慳時間。', { d: money(d) })];
+    if (n <= 20) return ['', T('放俾玩家大約多收 {d}（多 {n}%）。想即刻收錢就賣俾卡舖，唔急就放售。', { d: money(d), n })];
+    return ['player', T(n > 200 ? '放俾玩家大約多收 {d}，不過要等到買家先收到錢。' : '放俾玩家大約多收 {d}（多 {n}%），不過要等到買家先收到錢。', { d: money(d), n })];
+  }
+  function renderBuy(id, wants) {
+    const el = $('#dlgBuy'), l = Own.buys(GAME_ID, id, S.lang), s = suggest(id, S.lang);
+    const want = Math.max(0, ...wants.filter((w) => w.lang === S.lang && !isMine(w.id)).map((w) => itemsOf(w).find((x) => x.c === id).p || 0));
+    const head = `<h4>${T('賣俾卡舖定賣俾玩家？')}</h4>`;
+    if (!l.length) { el.innerHTML = head + `<p class="hint">${T('暫時未有卡舖喺網上公開收呢張卡嘅價錢。可以放售俾玩家，或者直接問卡舖。')}</p>`; return; }
+    const top = l[0], [win, say] = sellAdvice(top.p, s?.p, want), left = (x) => (x.left ? T('仲收 {n} 張', { n: x.left }) : '');
+    el.innerHTML = `${head}
+      <div class="vs"><div class="${win === 'shop' ? 'win' : ''}"><small>${T('賣俾卡舖')}</small><b>${money(top.p)}</b><small>${[esc(T(top.name)), left(top)].filter(Boolean).join(' · ')}</small></div>
+        <div class="${win === 'player' ? 'win' : ''}"><small>${T('賣俾玩家')}</small><b>${s ? T('約 {p}', { p: money(s.p) }) : '—'}</b><small>${want ? T('玩家徵求價 {p}', { p: money(want) }) : s ? T(s.os && !s.player ? '跟海外參考價' : '放售建議價') : T('未有售價')}</small></div></div>
+      <p class="say">${say}</p>
+      <ul>${l.map((x) => `<li><span>${esc(T(x.name))} <small>${left(x)}</small></span><b>${money(x.p)}</b><a href="${esc(x.url)}" target="_blank" rel="noopener">${T('去收卡頁')} ↗</a></li>`).join('')}</ul>
+      <p class="hint">${T('收卡價係卡舖喺網上公布嘅參考價，以全新無瑕計，實際以舖面驗卡為準。')}${top.p >= 3000 ? T('貴價卡出手前最好問多幾間。') : ''}</p>`;
   }
 
   // ---------- 購物車（三隻遊戲共用，儲存同同步喺 cart.js）----------
@@ -428,12 +452,12 @@ const Market = !GAME.trade ? undefined : (() => {
         const o = (prices.prices?.[id] || []).concat(sells[id] || []).filter((x) => (x.lang || 'en') === lang && x.region !== 'overseas').sort((a, b) => a.price - b.price);
         return o.find((x) => x.inStock) || o[0] || null;
       };
-      other[g] = { byId, lang, best, shopOffers, posts: posts || [], ok: !!posts };
+      other[g] = { byId, lang, best, shopOffers, buy: prices.buy, posts: posts || [], ok: !!posts };
       renderSL();
     } catch {} finally { delete loading[g]; }
   }
   const needGame = async (g) => { if (!info(g)) await (loading[g] ||= loadOther(g)); return info(g); };
-  const info = (g) => (g === GAME_ID ? { byId: S.byId, lang: S.lang, best, shopOffers: (id) => S.prices[id] || [], posts: all, ok: loaded } : other[g]);
+  const info = (g) => (g === GAME_ID ? { byId: S.byId, lang: S.lang, best, shopOffers: (id) => S.prices[id] || [], buy: S.buy, posts: all, ok: loaded } : other[g]);
   const gameTitle = (g) => GAMES[g].title.replace(/^Marvel | Card Game$/gi, '');
   const verOf = (g, lang) => T(GAMES[g].langs[lang] || lang);
   const cardOf = (r) => info(r.g)?.byId.get(r.c);
@@ -663,7 +687,8 @@ const Market = !GAME.trade ? undefined : (() => {
     const s = $('#pfType').value === 'sell' && id && suggest(id, $('#pfLang').value, cond), el = $('#pfSuggest');
     el.hidden = !s;
     if (!s) return;
-    el.innerHTML = `<span><b>${T('建議 {p}', { p: 'HK$' + s.p })}</b> <small>${[s.shop && T(s.os ? '海外參考價 {p}' : '卡舖最低 {p}', { p: 'HK$' + s.shop }), s.player && T('其他玩家最低 {p}', { p: 'HK$' + s.player }), COND_RATE[cond] && T('{c}減 {n}%', { c: COND[cond], n: Math.round((1 - COND_RATE[cond]) * 100) })].filter(Boolean).join(' · ')}</small></span><button type="button" data-suggest="${s.p}">${T('用呢個價')}</button>`;
+    const buy = Own.buys(GAME_ID, id, $('#pfLang').value)[0];
+    el.innerHTML = `<span><b>${T('建議 {p}', { p: 'HK$' + s.p })}</b> <small>${[s.shop && T(s.os ? '海外參考價 {p}' : '卡舖最低 {p}', { p: 'HK$' + s.shop }), s.player && T('其他玩家最低 {p}', { p: 'HK$' + s.player }), buy && T(buy.p > s.p && !COND_RATE[cond] ? '卡舖收 {p}，高過建議價，可以考慮直接賣俾卡舖' : '卡舖收 {p}', { p: 'HK$' + buy.p }), COND_RATE[cond] && T('{c}減 {n}%', { c: COND[cond], n: Math.round((1 - COND_RATE[cond]) * 100) })].filter(Boolean).join(' · ')}</small></span><button type="button" data-suggest="${s.p}">${T('用呢個價')}</button>`;
   }
   async function submitPost(e) {
     e.preventDefault();

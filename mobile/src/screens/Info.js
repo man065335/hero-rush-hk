@@ -151,7 +151,7 @@ export function Shops() {
             </View>
           ))}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Btn t="網店" onPress={() => open(x.url)} />{x.ig ? <Btn t="Instagram" onPress={() => open(x.ig)} /> : null}
+            <Btn t="網店" onPress={() => open(x.url)} />{x.buy ? <Btn t="收卡表" onPress={() => open(x.buy)} /> : null}{x.ig ? <Btn t="Instagram" onPress={() => open(x.ig)} /> : null}
             {[x.phone, ...x.places.map((p) => p.phone)].filter(Boolean).map((p) => <Btn key={p} icon="call" t={p} label={`致電 ${p}`} onPress={() => open(`tel:+852${p.replace(/\D/g, '')}`)} />)}
           </View>
         </View>

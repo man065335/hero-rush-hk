@@ -17,6 +17,11 @@ const Own = (() => {
     return use.length ? { p: Math.min(...use.map((o) => o.price)), os: !hk.length } : null;
   }
   const value = (g, id, lang) => quote(g, id, lang)?.p ?? null;
+  // 卡舖收卡價（scripts/buy-prices.mjs），由高至低。left = 仲收幾多張，null = 冇講
+  function buys(g, id, lang) {
+    const b = Market.gameInfo(g)?.buy;
+    return (b?.p[`${id}|${lang}`] || []).map(([i, p, left, ref]) => { const s = b.shops[i]; return { id: s.id, name: s.name, p, left, url: ref && s.item ? s.item.replace('{id}', ref) : s.url }; });
+  }
 
   // 總值走勢：用而家有嘅卡乘每日價錢。某日冇價就用前一個價，記錄開始之前用第一個價，免得假升假跌
   const hist = {};
@@ -40,12 +45,12 @@ const Own = (() => {
     return `<span class="chg ${d > 0 ? 'up' : 'down'}">${T(d > 0 ? '▲ 賺' : '▼ 蝕')} ${money(Math.abs(d))}${cost ? `（${Math.abs((d / cost) * 100).toFixed(0)}%）` : ''}</span>`;
   };
   function rowHTML({ r, c, v }) {
-    const k = esc(Owned.key(r));
+    const k = esc(Owned.key(r)), b = buys(r.g, r.c, r.l)[0];
     return `<li data-k="${k}">
       <button type="button" class="ownCard" data-own-open>${c ? `<img loading="lazy" src="${esc(HR_IMG((r.l === 'zh' && c.imageUrlZh) || c.imageUrl))}" alt="">` : '<span class="noImg"></span>'}
         <span class="n" data-noi18n><small>${esc(c?.number || r.c)} ${c ? rarTag(c.rarity) : ''} <span class="tag">${esc(T(GAMES[r.g].langs[r.l]))}</span></small>
           <b>${esc(c ? nameOf(r) : T('載入緊…'))}</b>
-          <small>${T('{n} 張', { n: r.q })}${v ? ' × ' + money(v) : ''}${r.p != null ? ' · ' + T('買入 {p}', { p: money(r.p) }) : ''}</small></span></button>
+          <small>${T('{n} 張', { n: r.q })}${v ? ' × ' + money(v) : ''}${r.p != null ? ' · ' + T('買入 {p}', { p: money(r.p) }) : ''}${b ? ' · ' + T('卡舖收 {p}', { p: money(b.p) }) : ''}</small></span></button>
       <span class="r"><b>${v ? money(v * r.q) : T('未有價')}</b>${v && r.p != null ? gainHTML(r.p * r.q, v * r.q) : ''}
         <span class="b"><button type="button" data-own-edit>${T('修改')}</button><button type="button" data-own-sell>${T('放售')}</button></span></span></li>`;
   }
@@ -73,6 +78,10 @@ const Own = (() => {
     $('#ownTotal').textContent = wait.length ? T('計算緊…') : money(total);
     $('#ownGain').innerHTML = known.length ? `${gainHTML(cost, sum(known, (x) => x.v))} <span class="hint">${T('成本 {p}', { p: money(cost) })}${known.length < list.length ? T('（只計有填買入價嘅 {n} 款）', { n: known.length }) : ''}</span>` : `<span class="hint">${T('填咗買入價就會計賺蝕')}</span>`;
     $('#ownInfo').textContent = T('{k} 款 · {n} 張', { k: list.length, n: list.reduce((a, x) => a + x.r.q, 0) }) + (missing && !wait.length ? T(' · {n} 款未有價，冇計入總值', { n: missing }) : '');
+    // 賣晒俾卡舖值幾多：每款用收得最高嗰間，張數唔超過佢仲收幾多張
+    const sold = list.map((x) => [x, buys(x.r.g, x.r.c, x.r.l)[0]]).filter(([, b]) => b);
+    $('#ownBuy').hidden = !sold.length || !!wait.length;
+    $('#ownBuy').innerHTML = `${T('賣俾卡舖大約')} <b data-noi18n>${money(sold.reduce((a, [x, b]) => a + b.p * Math.min(x.r.q, b.left ?? x.r.q), 0))}</b> <span class="hint">${T('（{n} 款有卡舖收緊，每款計收價最高嗰間）', { n: sold.length })}</span>`;
     const gain = (x) => (x.v && x.r.p != null ? (x.v - x.r.p) * x.r.q : -Infinity);
     list.sort({ new: (a, b) => (b.r.t || 0) - (a.r.t || 0), high: (a, b) => (b.v || 0) * b.r.q - (a.v || 0) * a.r.q, gain: (a, b) => gain(b) - gain(a) }[$('#ownSort').value]);
     $('#ownList').innerHTML = list.map(rowHTML).join('');
@@ -145,5 +154,5 @@ const Own = (() => {
     });
     render();
   }
-  return { init, render, button, value, quote };
+  return { init, render, button, value, quote, buys };
 })();

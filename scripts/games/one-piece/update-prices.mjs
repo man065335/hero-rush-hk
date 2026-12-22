@@ -8,6 +8,7 @@ import { yuyutei, kyo } from '../../overseas-games.mjs';
 import { fetchFx } from '../../overseas.mjs';
 import { marketPrices } from '../../market-prices.mjs';
 import { shopDays } from '../../shop-days.mjs';
+import { buyPrices } from '../../buy-prices.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const DIR = 'data/one-piece/';
@@ -45,14 +46,22 @@ export function matchTitle(title) {
     const r = cands.filter((c) => /_r\d+$/.test(c.id) && c.set === (re[1] + re[2]).toUpperCase());
     return r.length === 1 ? r[0].id : null;
   }
+  // ACard 會寫【 [OP09] OP05-067 SP 】、BG 會寫「OP14-041 … P-L 異圖卡(EB05)」：用佢揀邊一彈出嘅版本
+  const set = (t.match(/[[(](OP|EB|ST|PRB)(\d{2})[\])]/i) || []).slice(1).join('').toUpperCase();
+  if (/(?:^|[\s|【\]])TR(?=[\s|】]|$)/.test(t)) {
+    const tr = cands.filter((c) => c.rarity === 'TR' && (!set || c.set === set));
+    return tr.length === 1 ? tr[0].id : null;
+  }
   if (SP.test(t.replace(m[0], ''))) {
-    // ACard 會寫【 [OP09] OP05-067 SP 】：用 [OP09] 揀邊一彈嘅 SP 卡
-    const set = (t.match(/\[(OP|EB|ST|PRB)(\d{2})\]/i) || []).slice(1).join('').toUpperCase();
     const sp = cands.filter((c) => c.rarity === 'SP卡' && (!set || c.set === set));
     return sp.length === 1 ? sp[0].id : null;
   }
   if (PARALLEL.test(t)) {
     if (!base) return null;
+    if (set && set !== base.set) {
+      const v = cands.filter((c) => /_p\d+$/.test(c.id) && c.set === set && c.rarity === base.rarity);
+      return v.length === 1 ? v[0].id : null;
+    }
     // 原本嗰彈最細號碼嘅異畫（_p1）；同彈第二張異畫通常係特別異畫／漫畫，價錢差好遠
     const p = cands.filter((c) => /_p\d+$/.test(c.id) && c.set === base.set && c.rarity === base.rarity)
       .sort((a, b) => Number(a.id.split('_p')[1]) - Number(b.id.split('_p')[1]));
@@ -63,6 +72,20 @@ export function matchTitle(title) {
   const rar = t.replace(m[0], ' ').match(/(?:^|[\s|【\]])(L|C|UC|R|SR|SEC)(?=[\s|】]|$)/);
   if (rar && rar[1] !== base.rarity) return null;
   return base.id;
+}
+
+// ---------- 卡舖收卡表 → 卡 ----------
+// 有官方版本編號就用佢，但稀有度同系列要對得上先信；冇編號就跟標題配（超級異畫 P-SRP 呢類冇編號就唔配）
+function matchBuy(r) {
+  if (r.img || r.special) return byId.has(r.img) ? r.img : null; // HKTCG
+  const rar = (r.rar || '').match(/^(P-)?(L|C|UC|R|SR|SEC|SP|TR|P)(P?)$/), set = r.title.match(/^【(OP|EB|ST|PRB)-?(\d{2})】/);
+  if (r.sku == null) return matchTitle(r.title);
+  if (!rar) return null;
+  const c = byId.get(r.sku), from = set && set[1] + set[2], n = Number(r.sku.split('_p')[1] || 0);
+  const same = c && (!from || c.set === from) && (rar[2] === 'SP' ? c.rarity === 'SP卡' : c.rarity === rar[2] && (rar[1] ? n >= (rar[3] ? 2 : 1) : !n || !!from || rar[2] === 'TR'));
+  if (same) return c.id;
+  if (rar[3] || (from && rar[2] !== 'SP')) return null;
+  return matchTitle(r.title.replace(/^【([^】]+)】/, '[$1] '));
 }
 
 // ---------- 海外：罕貴度同系列都分開列明 ----------
@@ -130,6 +153,17 @@ for (const shop of shops.filter((s) => !s.disabled)) {
 }
 for (const list of Object.values(prices)) list.sort((a, b) => a.price - b.price);
 
+// 卡舖收卡價：每日一次。有官方版本編號就直接用，冇就跟卡舖標題配
+const { buy, report: buyRep, unmatched: buyUn } = await buyPrices({ beehive: [[1599, 'ja']], hktcg: 'onepiece', bg: 'One Piece' }, matchBuy, old.buy, prices, only ? !only.includes('buy') : skipHeavy);
+report.push(...buyRep); unmatched.push(...buyUn);
+// BG 嘅超級異畫（OP18-065_p2）標題同普通異畫（_p1）一模一樣：售價貴過其他報價 5 倍，又去到收卡表嗰張超級異畫嘅價位，就搬返去 _p2
+for (const [id, list] of Object.entries(prices)) {
+  const c = byId.get(id), up = /_p1$/.test(id) && byId.get(id.replace(/_p1$/, '_p2')), top = up && up.set === c.set && up.rarity === c.rarity && buy.p[`${up.id}|ja`]?.[0][1];
+  if (!top) continue;
+  const low = Math.min(...list.map((o) => o.price)), far = list.filter((o) => o.price > low * 5 && o.price >= top * 0.8);
+  if (far.length) { prices[id] = list.filter((o) => !far.includes(o)); far.forEach((o) => add(up.id, o)); }
+}
+
 // ---------- 每日價格記錄（同 Hero Rush 一樣格式） ----------
 const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
 const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), k = b.length >> 1; return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; };
@@ -169,7 +203,7 @@ const chg = await shopDays(new URL(DIR + 'shop-days.json', root), prices, LANGS)
 await writeFile(new URL(DIR + 'prices.json', root), JSON.stringify({
   updatedAt: new Date().toISOString(), fx, chg,
   shops: shops.filter((s) => !s.disabled).map((s) => ({ id: s.id, name: s.name, url: s.url, platform: s.platform, region: s.region || 'hk', country: s.country || '香港', currency: s.currency || 'HKD' })),
-  prices,
+  prices, buy,
 }));
 // 每一彈原盒／單包／預組價錢；出錯都唔影響單卡價錢
 if (!only) try {
