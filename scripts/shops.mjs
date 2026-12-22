@@ -49,6 +49,29 @@ async function shopifyCollection(host, handle) {
   return all;
 }
 
+// ---------- 皇巢 Beehive（Shopify，單卡逐彈一個分類，全部日文版） ----------
+// handles：分類名；skip：唔配嘅標題（超級異畫、再版異畫等，配唔準寧願唔要）
+// 由卡表搵出有邊幾彈（例如 GD01…GD06），新彈出咗唔使改程式
+async function setsOf(game, re) {
+  const { readFile } = await import('node:fs/promises');
+  const cards = JSON.parse(await readFile(new URL(`../data/${game}/cards.json`, import.meta.url), 'utf8'));
+  return [...new Set(cards.map((c) => c.set).filter((s) => re.test(s)))].sort();
+}
+async function beehive(handles, skip) {
+  const out = [];
+  for (const h of handles) {
+    for (const p of await shopifyCollection('beehivetcg.com', h)) {
+      if (skip.test(p.title) || /PSA|BGS|CGC|鑑定/i.test(p.title)) continue;
+      out.push({
+        title: p.title, price: Number(p.variants[0]?.price), inStock: p.variants.some((v) => v.available),
+        url: `https://beehivetcg.com/products/${p.handle}`, imageUrl: p.images?.[0]?.src || null, lang: 'ja',
+      });
+    }
+    await sleep(1500);
+  }
+  return out;
+}
+
 // ---------- Shopline (classic, server-rendered category pages) ----------
 function parseShoplineCategoryHtml(html, origin) {
   const rows = [];
@@ -221,4 +244,4 @@ if (isMain) {
   }
 }
 
-export { get, sleep, guessLang, shopifyCollection, shoplineCategory, shopage, CARD_NO };
+export { get, sleep, guessLang, shopifyCollection, shoplineCategory, shopage, beehive, setsOf, CARD_NO };

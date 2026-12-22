@@ -1,7 +1,7 @@
 // 香港賣高達卡牌遊戲（GUNDAM CARD GAME）單卡嘅卡舖。每間：fetchListings() -> [{title, price, inStock, url, imageUrl, lang}]
 // 用法：node scripts/games/gundam/shops.mjs [overtime bg playersclub cardslash]
 import { pathToFileURL } from 'node:url';
-import { get, sleep, shopifyCollection, shopage } from '../../shops.mjs';
+import { get, sleep, shopifyCollection, shopage, beehive, setsOf } from '../../shops.mjs';
 
 const CARD_NO = /\b(GD|ST|EB|PR|EXB?R?P?)\d{2}-\d{3}\b|\bEX[A-Z]{1,3}-\d{3}\b/i;
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
@@ -62,6 +62,14 @@ export const shops = [
         }
       }
       return out;
+    },
+  },
+  {
+    id: 'beehive', name: '皇巢卡店 Beehive', url: 'https://beehivetcg.com', platform: 'Shopify',
+    async fetchListings() {
+      // 每彈一個分類（gd01…）；TOKEN、SP 卡唔配
+      const sets = (await setsOf('gundam', /^GD\d{2}$/)).map((s) => s.toLowerCase());
+      return (await beehive(sets, /TOKEN|\bSP\b|^【/)).filter((r) => CARD_NO.test(r.title));
     },
   },
   {

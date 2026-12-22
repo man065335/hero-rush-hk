@@ -40,24 +40,35 @@ const PC = 'https://www.pokemon-card.com';
 const RAR_JA = { c: 'C', u: 'U', r: 'R', rr: 'RR', rrr: 'RRR', ar: 'AR', sr: 'SR', sar: 'SAR', ur: 'UR', ace: 'ACE', s: 'S', ssr: 'SSR', chr: 'CHR', csr: 'CSR', k: 'K', pr: 'PR', ma: 'MA', mur: 'MUR', bwr: 'BWR' };
 async function buildJa() {
   const page = await get(`${PC}/card-search/`, false);
-  const products = [...page.matchAll(/\{ name: "pg", value: "([^"]+)", group: "[^"]*", label: "([^"]*)" \}/g)].map((m) => ({ pg: m[1], name: m[2] }));
-  if (products.length < 50) throw new Error(`only ${products.length} products on the official search page`);
+  const all = [...page.matchAll(/\{ name: "pg", value: "([^"]+)", group: "[^"]*", label: "([^"]*)" \}/g)].map((m) => ({ pg: m[1], name: m[2] }));
+  // 只要擴充包、強化包、高級包同宣傳卡；預組、禮盒入面多數係重印卡，卡舖散卡都係賣擴充包嘅
+  const products = all.filter((p) => /パック|プロモ/.test(p.name));
+  if (all.length < 50) throw new Error(`only ${products.length} products on the official search page`);
   const CACHE = process.env.JA_CACHE;
   const cached = CACHE ? await readFile(CACHE, 'utf8').then(JSON.parse).catch(() => []) : [];
   const known = new Map([...old, ...cached].filter((c) => c.lang === 'ja').map((c) => [c.cid, c]));
   const saveCache = () => CACHE && writeFile(CACHE, JSON.stringify([...known.values()]));
+  const LIST = CACHE && CACHE.replace(/\.json$/, '') + '.list.json';
+  const listed = LIST ? new Map(await readFile(LIST, 'utf8').then(JSON.parse).catch(() => [])) : new Map(); // 產品 → 卡清單（今次行過就唔再攞）
   const seen = new Map(); // cardID → { product, thumb, name }
   for (const p of products) {
+    if (listed.has(p.pg)) { for (const [id, v] of listed.get(p.pg)) if (!seen.has(id)) seen.set(id, { ...v, product: p }); continue; }
+    const mine = [];
     for (let pageNo = 1; ; pageNo++) {
       const d = await get(`${PC}/card-search/resultAPI.php?keyword=&se_ta=&regulation_sidebar_form=all&pg=${encodeURIComponent(p.pg)}&illust=&sm_and_keyword=true&page=${pageNo}`);
-      for (const c of d?.cardList || []) if (!seen.has(c.cardID)) seen.set(c.cardID, { product: p, thumb: c.cardThumbFile, name: c.cardNameViewText });
+      for (const c of d?.cardList || []) {
+        mine.push([c.cardID, { thumb: c.cardThumbFile, name: c.cardNameViewText }]);
+        if (!seen.has(c.cardID)) seen.set(c.cardID, { product: p, thumb: c.cardThumbFile, name: c.cardNameViewText });
+      }
       await sleep(1500);
       if (!d || pageNo >= d.maxPage) break;
     }
+    listed.set(p.pg, mine);
+    if (LIST) await writeFile(LIST, JSON.stringify([...listed]));
   }
   const ids = [...seen.keys()];
   const todo = ids.filter((id) => !known.has(id)).slice(0, Number(process.env.JA_MAX) || Infinity);
-  console.log(`ja: ${products.length} products, ${ids.length} cards, ${todo.length} new`);
+  console.log(`ja: ${products.length} of ${all.length} products, ${ids.length} cards, ${todo.length} new`);
   const icons = new Map();
   let done = 0;
   for (const cid of todo) {

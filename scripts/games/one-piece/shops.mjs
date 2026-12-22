@@ -2,7 +2,7 @@
 // 用法：node scripts/games/one-piece/shops.mjs [overtime acard bg]
 // Card's Village 冇公開價錢（列表價錢係空），所以冇加。
 import { pathToFileURL } from 'node:url';
-import { get, sleep, shopifyCollection, shoplineCategory } from '../../shops.mjs';
+import { get, sleep, shopifyCollection, shoplineCategory, beehive, setsOf } from '../../shops.mjs';
 
 const CARD_NO = /\b(OP|ST|EB|PRB)\d{2}-\d{3}\b|\bP-\d{3}\b/i;
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
@@ -49,6 +49,15 @@ export const shops = [
     async fetchListings() {
       const rows = await shoplineCategory('https://www.acardtcg.com', encodeURIComponent('海賊王'));
       return rows.filter((r) => CARD_NO.test(r.title)).map((r) => ({ ...r, lang: guessLang(r.title) }));
+    },
+  },
+  {
+    id: 'beehive', name: '皇巢卡店 Beehive', url: 'https://beehivetcg.com', platform: 'Shopify',
+    async fetchListings() {
+      // 每彈一個分類；超級異畫（P-SRP、P-LP）、開頭【OPxx】嘅再版異畫、DON 卡唔配
+      const sets = (await setsOf('one-piece', /^(OP|EB|PRB)\d{2}$/)).map((s) => 'opcg' + s.toLowerCase());
+      const rows = await beehive(sets, /P-SRP|P-LP|\bSRP\b|DON|^\s*【/);
+      return rows.filter((r) => CARD_NO.test(r.title));
     },
   },
   {
