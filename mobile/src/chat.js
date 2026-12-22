@@ -22,7 +22,7 @@ export async function loadInfo() {
 }
 export async function saveInfo(v) {
   await api('rpc/save_my_info', { p_nickname: v.nickname, p_phone: v.phone, p_area: v.area });
-  CH.info = v; emit();
+  CH.info = { ...CH.info, ...v }; emit();
 }
 export const readChat = (id) => api('rpc/chat_read', { p_chat: id });
 export const sendChat = (id, listing, body) => api('rpc/chat_send', { p_chat: id, p_listing: id ? null : listing, p_body: body });
@@ -31,12 +31,13 @@ export const blockChat = (id, on, report) => api('rpc/chat_block', { p_chat: id,
 // 由交易帖開始：draft = 預先寫好嘅訊息（撳傳送先會傳）
 export async function startChat(nav, l, draft) {
   if (!user()) { toast('私訊要先登入'); return nav.navigate('Login'); }
-  try { const r = await api('rpc/chat_with', { p_listing: l.id }); nav.navigate('Chat', { id: r.chat, listing: l.id, name: r.name, draft }); }
+  try { const r = await api('rpc/chat_with', { p_listing: l.id }); nav.navigate('Chat', { id: r.chat, listing: l.id, name: r.name, no: r.no, draft }); }
   catch (e) { toast(e.message); }
 }
-export function dmDraft(l, focus) {
+export function dmDraft(l, focus, offer) {
   const its = itemsOf(l), it = its.find((x) => x.c === focus) || (its.length === 1 ? its[0] : null), c = it && card(it.c);
   const x = c ? `${c.number} ${c.rarity || ''} ${nameOf(c)}（${langLabel(l.lang)}${it.p ? '，' + money(it.p) : ''}）` : `你個多卡帖（${its.length} 款）`;
+  if (offer) return `你好，${x} 我出 HK$${offer}，得唔得？`;
   return l.type === 'sell' ? `你好，想問下 ${x} 仲有冇？` : `你好，見到你徵求 ${x}，我有。`;
 }
 

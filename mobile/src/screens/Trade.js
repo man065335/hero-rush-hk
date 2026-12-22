@@ -4,7 +4,8 @@ import { C, GAMES } from '../config';
 import { card, deckRows, langOf, money, qtyOf, S, switchGame, useS } from '../store';
 import { addCart, cardOf, cartCount, cartRows, cartSum, delCart, key, marketOk, needGames, plain, refPrice, sellerCount, sellerOf, setCart, titleOf, updCart } from '../cart';
 import { isMine, itemsOf, refreshMarket } from '../market';
-import { Btn, CardImg, Check, Empty, Field, Hint, Qty, Seg, st, T, Tag } from '../ui';
+import { Btn, CardImg, Check, Empty, Field, Hint, Qty, Seg, Select, st, T, Tag } from '../ui';
+import { dealOf, MATCH } from '../own';
 import { toast } from '../toast';
 import Header from './Header';
 import Listing, { confirm } from './Listing';
@@ -54,13 +55,18 @@ function Cart({ nav }) {
   </>);
 }
 
+const low = (l) => Math.min(...itemsOf(l).map((it) => it.p || Infinity)), best = (l) => Math.max(0, ...itemsOf(l).map((it) => dealOf(l, it))), num = (v) => (v === Infinity ? -1 : v);
+const SORT = { new: ['最新放帖'], low: ['價錢低至高', (a, b) => low(a) - low(b)], high: ['價錢高至低', (a, b) => num(low(b)) - num(low(a))], deal: ['最抵：平過卡舖最多', (a, b) => best(b) - best(a)] };
 export default function Trade({ navigation, route }) {
   useS();
   const [tab, setTab] = useState('feed'), [type, setType] = useState(''), [q, setQ] = useState(''), [deckOnly, setDeckOnly] = useState(false), [busy, setBusy] = useState(false);
+  const [sort, setSort] = useState('new'), [area, setArea] = useState(''), [match, setMatch] = useState('');
   useEffect(() => { if (route.params?.tab) setTab(route.params.tab); }, [route.params]);
   const all = (S.g?.listings || []).filter((l) => itemsOf(l).length), mine = all.filter(isMine), k = q.trim().toLowerCase();
-  const list = tab === 'mine' ? mine : all.filter((l) => (!type || l.type === type) && (!deckOnly || itemsOf(l).some((it) => qtyOf(it.c)))
+  const areas = [...new Set(all.map((l) => l.area).filter(Boolean))].sort(), hits = Object.entries(MATCH).map(([m, [t, f]]) => [m, t, all.filter(f).length]).filter((x) => x[2]), on = hits.some((x) => x[0] === match) ? match : '';
+  const list = tab === 'mine' ? mine : all.filter((l) => (!type || l.type === type) && (!area || l.area === area) && (!on || MATCH[on][1](l)) && (!deckOnly || itemsOf(l).some((it) => qtyOf(it.c)))
     && (!k || `${itemsOf(l).map((it) => card(it.c)._q).join(' ')} ${l.area || ''} ${l.nickname || ''}`.toLowerCase().includes(k)));
+  if (tab !== 'mine' && SORT[sort][1]) list.sort(SORT[sort][1]);
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Header />
@@ -72,9 +78,11 @@ export default function Trade({ navigation, route }) {
             <View style={{ gap: 8 }}>
               <Seg value={type} onChange={setType} opts={[['', '全部'], ['sell', '出售'], ['want', '徵求']]} />
               <Field accessibilityLabel="搜尋帖子" value={q} onChangeText={setQ} placeholder="搜尋卡名、編號、地區、賣家" />
+              <View style={{ flexDirection: 'row', gap: 8 }}><Select style={{ flex: 1.4 }} label="排序" value={sort} onChange={setSort} opts={Object.entries(SORT).map(([k2, [t]]) => [k2, t])} /><Select style={{ flex: 1 }} label="地區" value={areas.includes(area) ? area : ''} onChange={setArea} opts={[['', '全部地區'], ...areas.map((a) => [a, a])]} /></View>
               <Check t="只顯示我牌組入面嘅卡" value={deckOnly} onChange={setDeckOnly} />
+              {hits.map(([m, t, n]) => <Btn key={m} icon={on === m ? 'checkmark' : 'sparkles-outline'} t={t.replace('#', n)} onPress={() => setMatch(on === m ? '' : m)} style={{ borderColor: C.ok }} />)}
             </View>) : null}
-          ListEmptyComponent={S.g.marketError ? <Empty t={S.g.marketError} retry={() => refreshMarket()} /> : <Empty t={tab === 'mine' ? '你未有帖子。登入之後撳右下角「放帖」。' : k || type || deckOnly ? '搵唔到符合條件嘅帖子' : '暫時未有帖子。做第一個放帖嘅人啦！'} />}
+          ListEmptyComponent={S.g.marketError ? <Empty t={S.g.marketError} retry={() => refreshMarket()} /> : <Empty t={tab === 'mine' ? '你未有帖子。登入之後撳右下角「放帖」。' : k || type || deckOnly || area || on ? '搵唔到符合條件嘅帖子' : '暫時未有帖子。做第一個放帖嘅人啦！'} />}
           ListFooterComponent={<Hint style={{ lineHeight: 18, marginTop: 6 }}>本 App 只提供刊登及配對，交易由買賣雙方自行聯絡進行。建議面交或使用有保障的付款方式，小心騙徒。</Hint>} />
       )}
       {S.g && tab !== 'list' ? <Btn kind="primary" icon="add" t="放帖" onPress={() => navigation.navigate('Post', { type: 'sell' })} style={{ position: 'absolute', right: 14, bottom: 14, borderRadius: 26, minHeight: 52, paddingHorizontal: 20, elevation: 6 }} /> : null}

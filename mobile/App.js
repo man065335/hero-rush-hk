@@ -14,6 +14,7 @@ import { onAlertTap } from './src/alerts';
 import { initAuth } from './src/auth';
 import { CH } from './src/chat';
 import { Toast } from './src/toast';
+import { StampHost } from './src/stamp';
 import { applyTheme } from './src/ui';
 import Home from './src/screens/Home';
 import Market from './src/screens/Market';
@@ -59,9 +60,10 @@ export default function App() {
   useEffect(() => {
     if (!ready) return undefined;
     // 撳減價通知：等畫面開好先轉去嗰張卡
-    return onAlertTap(({ g, c, l }) => {
+    return onAlertTap(({ g, c, l, chat, name: who }) => {
       const go = (n = 0) => {
         if (!nav.isReady()) { if (n < 50) setTimeout(go, 100, n + 1); return; }
+        if (chat) return nav.navigate('Chat', { id: chat, name: who });
         if (g !== S.gameId) switchGame(g);
         if (l !== S.lang) setLang(l);
         nav.navigate('Card', { id: c });
@@ -75,6 +77,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style={dark ? 'light' : 'dark'} />
+      <StampHost />
       <NavigationContainer ref={nav} theme={theme} documentTitle={{ enabled: false }}>
         <Stack.Navigator screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
           <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />

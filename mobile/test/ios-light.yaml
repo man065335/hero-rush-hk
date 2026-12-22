@@ -266,6 +266,25 @@ appId: hk.cardprice.native.test
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "18-settings"
+- scrollUntilVisible:
+    element:
+      text: "睇下相片水印效果"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "睇下相片水印效果"
+- extendedWaitUntil:
+    visible: "水印示範圖"
+    timeout: 40000
+- takeScreenshot: "18b-watermark"
+- tapOn:
+    text: "關閉"
+    index: 1
+- scrollUntilVisible:
+    element:
+      text: "背景色 米色"
+    direction: UP
+    timeout: 20000
 - tapOn:
     text: "背景色 米色"
 - waitForAnimationToEnd:

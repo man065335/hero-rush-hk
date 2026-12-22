@@ -1,13 +1,15 @@
 // 設定：背景色、貨幣、會員資料、改密碼、登入登出
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, useColorScheme, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, SITE, THEME_NAME, THEMES } from '../config';
-import { CURRENCIES, S, save, setCur, setTheme, useS } from '../store';
+import { CURRENCIES, imgOf, r2, S, save, setCur, setTheme, useS } from '../store';
 import { setPassword, signOut, user } from '../auth';
 import { CH, loadInfo, saveInfo } from '../chat';
-import { Btn, Field, Hint, open, Select, st, T } from '../ui';
+import { Btn, Check, Field, Hint, open, Select, Sheet, st, T } from '../ui';
 import { deleteAccount } from '../market';
+import { stampPhoto } from '../stamp';
+import { dmNotify, setDmNotify } from '../alerts';
 import { toast } from '../toast';
 import { confirm } from './Listing';
 
@@ -48,6 +50,31 @@ function Password() {
       <View style={{ flexDirection: 'row', gap: 10 }}><Btn t="取消" style={{ flex: 1 }} onPress={() => setOn(false)} /><Btn kind="primary" t="儲存密碼" style={{ flex: 1 }} busy={busy} onPress={go} /></View>
     </View>
   );
+}
+
+// 用一張卡圖示範水印會變成點
+function StampDemo() {
+  const [uri, setUri] = useState(''), [busy, setBusy] = useState(false);
+  const go = async () => {
+    const c = S.g?.cards.find((x) => imgOf(x)); if (!c) return;
+    setBusy(true);
+    try { setUri(await stampPhoto(r2(imgOf(c)), 750, 1050, CH.info.no || 1234567, 0.85)); } catch { toast('整唔到示範，請檢查網絡再試'); } finally { setBusy(false); }
+  };
+  return (
+    <>
+      <Btn icon="images-outline" t="睇下相片水印效果" busy={busy} onPress={go} />
+      <Sheet visible={!!uri} onClose={() => setUri('')} title="相片水印效果">
+        {uri ? <Image source={{ uri }} accessibilityLabel="水印示範圖" style={{ width: '100%', aspectRatio: 750 / 1050, borderRadius: 8 }} resizeMode="contain" /> : null}
+        <Hint style={{ lineHeight: 18 }}>你放帖上載嘅相，會自動印上自己嘅會員編號。買家見到水印編號同賣家編號唔同，就知張相可能係偷返嚟。</Hint>
+      </Sheet>
+    </>
+  );
+}
+function DmNotify() {
+  const [on, setOn] = useState(null);
+  useEffect(() => { dmNotify().then(setOn); }, []);
+  if (on === null) return null;
+  return <Check t="有新私訊就通知我" value={on} onChange={async (v) => { const ok = await setDmNotify(v); setOn(ok && v); if (v && !ok) toast('手機未准呢個 App 發通知，可以喺手機設定開返'); }} />;
 }
 
 // 刪除帳戶：要再輸入密碼
@@ -94,9 +121,10 @@ export default function Settings({ navigation }) {
         <View style={st.panel}><Select label="顯示貨幣" value={S.cur} onChange={setCur} opts={Object.entries(CUR_NAME).map(([k, t]) => [k, `${t} ${CURRENCIES[k]}`])} /></View>
         <View style={st.panel}>
           <T s={16} b>會員</T>
-          {u ? <>{line('登入 ID', u.name)}{line('電郵', u.email)}<Info key={u.id + JSON.stringify(CH.info)} /><Password /></>
+          {u ? <>{line('會員編號', CH.info.no ? `M${CH.info.no}` : '…')}{line('登入 ID', u.name)}{line('電郵', u.email)}<Info key={u.id + JSON.stringify(CH.info)} /><Password /><DmNotify /></>
             : <><Hint style={{ lineHeight: 18 }}>登入之後可以放帖、私訊賣家，購物車會跟住帳號。</Hint><Btn kind="primary" t="登入／註冊" onPress={() => navigation.navigate('Login')} /></>}
         </View>
+        <StampDemo />
         {u ? <Btn icon="log-out-outline" t="登出" onPress={() => confirm('登出呢部手機？', '登出', () => signOut().then(() => toast('已登出')))} /> : null}
         <Btn kind="ghost" icon="shield-checkmark-outline" t="私隱政策" onPress={() => open(`${SITE}/privacy/`)} />
         {u ? <DeleteAccount /> : null}

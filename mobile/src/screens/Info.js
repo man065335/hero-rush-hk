@@ -1,6 +1,6 @@
 // 行情：升跌榜（可以出圖分享）、發售日曆、香港卡舖。資料同網站 /info/ 一樣：home.json、releases.json、shops.json
 import { useEffect, useRef, useState } from 'react';
-import { Image as RNImage, Pressable, ScrollView, View } from 'react-native';
+import { Image as RNImage, PixelRatio, Pressable, ScrollView, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { C, GAMES, SITE } from '../config';
@@ -60,7 +60,7 @@ export function Movers({ navigation }) {
   const go = (x) => { if (g !== S.gameId) switchGame(g); if (x.lang !== S.lang) setLang(x.lang); navigation.navigate('Card', { id: x.id }); };
   const send = async () => {
     setBusy(true);
-    try { await Sharing.shareAsync(await captureRef(pic, { format: 'png', width: 1080 }), { mimeType: 'image/png', UTI: 'public.png', dialogTitle: '分享升跌榜' }); }
+    try { await Sharing.shareAsync(await captureRef(pic, { format: 'png', width: 1080 / PixelRatio.get() }), { mimeType: 'image/png', UTI: 'public.png', dialogTitle: '分享升跌榜' }); }
     catch { toast('出唔到圖，請再試'); } finally { setBusy(false); }
   };
   const list = (t, l) => (

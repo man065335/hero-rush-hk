@@ -37,9 +37,9 @@ export default function Chats({ navigation }) {
 export function Chat({ route, navigation }) {
   useS();
   const ins = useSafeAreaInsets();
-  const [id, setId] = useState(route.params.id), [name, setName] = useState(route.params.name), [msgs, setMsgs] = useState(route.params.id ? null : []), [blocked, setBlocked] = useState(false);
+  const [id, setId] = useState(route.params.id), [name, setName] = useState(route.params.name), [no, setNo] = useState(route.params.no), [msgs, setMsgs] = useState(route.params.id ? null : []), [blocked, setBlocked] = useState(false);
   const [text, setText] = useState(route.params.draft || ''), [busy, setBusy] = useState(false), [menu, setMenu] = useState(false), [err, setErr] = useState('');
-  const load = async (c = id) => { const r = await readChat(c); setMsgs(r.msgs); setBlocked(r.blocked); setName(r.name); setErr(''); };
+  const load = async (c = id) => { const r = await readChat(c); setMsgs(r.msgs); setBlocked(r.blocked); setName(r.name); setNo(r.no); setErr(''); };
   // 開住就每 5 秒更新
   useEffect(() => {
     if (!id) return;
@@ -47,7 +47,7 @@ export function Chat({ route, navigation }) {
     const t = setInterval(() => { if (AppState.currentState === 'active') load().catch(() => {}); }, 5000);
     return () => { clearInterval(t); loadChats().catch(() => {}); };
   }, [id]);
-  useEffect(() => { navigation.setOptions({ title: name, headerRight: () => (id ? <Btn kind="ghost" icon="ellipsis-vertical" label="更多" onPress={() => setMenu(true)} /> : null) }); }, [name, id, C.bg]);
+  useEffect(() => { navigation.setOptions({ title: no ? `${name} · M${no}` : name, headerRight: () => (id ? <Btn kind="ghost" icon="ellipsis-vertical" label="更多" onPress={() => setMenu(true)} /> : null) }); }, [name, no, id, C.bg]);
   const send = async () => {
     const body = text.trim();
     if (!body || busy) return;

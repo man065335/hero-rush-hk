@@ -42,6 +42,17 @@ export async function totals(rows) {
   return { days, sum };
 }
 
+// 平過卡舖幾多（%）；冇香港卡舖價或者平少過 5% 就係 0（同網站 js/market.js 一致）
+export function dealOf(l, it) {
+  const q = l.type === 'sell' && it.p && quote(l.game, it.c, l.lang);
+  return q && !q.os && it.p <= q.p * 0.95 ? Math.round((1 - it.p / q.p) * 100) : 0;
+}
+// 配對：有人徵求我卡冊有嘅卡；有人放售我收藏咗嘅卡
+export const MATCH = {
+  want: ['有 # 個帖徵求你卡冊入面嘅卡', (l) => l.type === 'want' && !isMine(l) && itemsOf(l).some((it) => findOwn(l.game, it.c, l.lang))],
+  fav: ['你收藏嘅卡有 # 個放售帖', (l) => l.type === 'sell' && !isMine(l) && itemsOf(l).some((it) => S.watch[`${it.c}|${l.lang}`])],
+};
+
 // 放售建議價：卡舖最低價同其他玩家最低價，揀平嗰個；唔係全新就再減（同網站 js/market.js 一致）
 const COND_RATE = { near: 0.9, played: 0.7 };
 export function suggest(id, lang, cond) {
