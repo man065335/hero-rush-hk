@@ -538,3 +538,22 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .suggest[hidden] { display: none; }
 .suggest small { display: block; color: var(--muted); font-size: 12px; }
 .suggest button { flex: none; min-height: 36px; }
+
+/* ---------- 成交紀錄同評價 ---------- */
+.rep { min-height: 0; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+.good { color: var(--ok); font-weight: 700; } .bad { color: var(--bad); font-weight: 700; }
+#dlgDeals h4 { margin: 14px 0 6px; }
+.dealRow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.dealRow > span { grid-column: 1 / -1; font-size: 14px; }
+#dealForm .chk { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 10px 0; }
+#dealForm .chk input { width: auto; }
+[hidden].dealOnly { display: none !important; }
+.deal { margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--accent2); border-radius: 10px; background: var(--panel2); font-size: 14px; }
+.deal p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.deal .rate { display: flex; flex-wrap: wrap; gap: 6px; }
+.deal .rate input { flex: 1 1 100%; min-width: 0; }
+.deal .rate button { flex: 1; min-height: 40px; }
+#repDlg { max-width: 460px; }
+#repList { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; }
+#repList li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); font-size: 14px; }
+#repList small { flex: none; color: var(--muted); }

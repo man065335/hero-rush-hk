@@ -54,6 +54,7 @@ const Chat = (() => {
     $('#chatBlock').textContent = T(blocked ? '解除封鎖' : '封鎖');
     $('#chatBlock').dataset.on = blocked ? '' : '1';
     $('#chatForm').hidden = !!blocked;
+    Deals.panel(cur?.id); // 有新訊息先再問，唔使每 5 秒問一次
   }
   async function loadChat() {
     const c = cur;

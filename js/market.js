@@ -244,7 +244,7 @@ const Market = !GAME.trade ? undefined : (() => {
         <div class="mkPrice">${total ? T(l.type === 'want' ? (priced ? '總預算 ' : '部分預算 ') : (priced ? '合共 ' : '已標價部分 ')) + money(total) : (l.type === 'want' ? T('價錢可議') : '—')}</div>
         ${photosHTML(l)}
         <details class="mkDetails"><summary>${T('睇晒卡牌清單')}</summary><ul>${rows}</ul></details>
-        <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), ago(l.createdAt)].filter(Boolean).join(' · ')}</div>
+        <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), ago(l.createdAt)].filter(Boolean).join(' · ')} ${Deals.repHTML(l)}</div>
         ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}
         <div class="mkActions">
           ${contactHTML(l)}
@@ -267,7 +267,7 @@ const Market = !GAME.trade ? undefined : (() => {
         <div class="mkName" data-open="${esc(c.id)}">${esc(name(c))}</div>
         <div class="mkPrice">${l.price ? money(l.price) : (l.type === 'want' ? T('價錢可議') : '—')} <small>${T('× {n} 張', { n: l.qty })}</small></div>
         ${photosHTML(l)}
-        <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), ago(l.createdAt)].filter(Boolean).join(' · ')}</div>
+        <div class="mkMeta">${[l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), ago(l.createdAt)].filter(Boolean).join(' · ')} ${Deals.repHTML(l)}</div>
         ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}
         <div class="mkActions">
           ${contactHTML(l)}
@@ -321,7 +321,7 @@ const Market = !GAME.trade ? undefined : (() => {
       <div class="pmPrice">${it.p ? money(it.p) : T(l.type === 'want' ? '可議' : '—')}<small>${T('× {n} 張', { n: it.q })}</small></div>
       <div class="pmInfo">
         <div><span class="mkType">${T(l.type === 'sell' ? '出售' : '徵求')}</span> <span class="tag">${LANG_LABEL[l.lang]}</span>${isMulti(l) ? ` <span class="tag">${T('多卡帖（共 {k} 款）', { k: itemsOf(l).length })}</span>` : ''}</div>
-        <div class="hint">${meta}</div>
+        <div class="hint">${meta} ${Deals.repHTML(l)}</div>
         ${l.note ? `<div class="mkNote">${esc(l.note)}</div>` : ''}
         ${photosHTML(l)}
       </div>
@@ -531,7 +531,7 @@ const Market = !GAME.trade ? undefined : (() => {
   }
 
   async function refresh() {
-    try { all = await db.list(); loaded = true; } catch (e) { loaded = false; toast(T('交易區載入失敗：') + e.message); all = []; }
+    try { [all] = await Promise.all([db.list(), Deals.loadRep()]); loaded = true; } catch (e) { loaded = false; toast(T('交易區載入失敗：') + e.message); all = []; }
     syncOffers();
     render();
     renderDeckAll();
@@ -840,6 +840,8 @@ const Market = !GAME.trade ? undefined : (() => {
           await db.update(l.id, { price: p === '' ? null : Number(p), qty: l.qty, note: l.note });
           toast(T('已更新，有效期重新計 30 日'));
         } else if (t.dataset.mkClose) {
+          const l = all.find((x) => x.id === t.dataset.mkClose);
+          if (CLOUD && l?.mine) return Deals.close(l, itemsOf(l), afterChange); // 登入咗：可以記低成交
           if (!confirm(T('確定將呢個帖標為已成交／落架？'))) return;
           await db.close(t.dataset.mkClose);
           toast(T('已落架'));
@@ -848,12 +850,12 @@ const Market = !GAME.trade ? undefined : (() => {
           await db.report(t.dataset.mkReport);
           toast(T('多謝檢舉'));
         }
-        await refresh();
-        renderGrid(false);
-        if ($('#cardDlg').open) renderCard(S.dlgCard);
+        await afterChange();
       } catch (err) { toast(T('操作失敗：') + err.message); }
     });
   }
+
+  async function afterChange() { await refresh(); renderGrid(false); if ($('#cardDlg').open) renderCard(S.dlgCard); }
 
   async function init() {
     $('#mkMode').hidden = CLOUD;
@@ -870,6 +872,7 @@ const Market = !GAME.trade ? undefined : (() => {
     Auth.onChange(refresh); // 登入／登出後重新載入，「我的帖子」會跟住變
     Cart.onChange(() => { if (!typing) renderSL(); });
     Chat.init();
+    Deals.init();
     Settings.init();
     await refresh();
     Cart.init();
@@ -888,5 +891,5 @@ const Market = !GAME.trade ? undefined : (() => {
     return { sell, want };
   }
 
-  return { init, refresh, render, renderCard, deckMatches, setTab, openPost, gameInfo: (g) => info(g), needGame };
+  return { init, refresh, render, renderCard, deckMatches, setTab, openPost, closePost: (id) => db.close(id), gameInfo: (g) => info(g), needGame };
 })();

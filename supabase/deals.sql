@@ -77,12 +77,14 @@ end $$;
 -- 對方確認（true）或者話唔啱（false）
 create or replace function deal_answer(p_deal uuid, p_ok boolean) returns void
 language plpgsql security definer set search_path = public as $$
-declare uid uuid := auth.uid();
+declare uid uuid := auth.uid(); ch uuid;
 begin
   if uid is null then raise exception 'login required'; end if;
   update deals set status = case when p_ok then 'ok' else 'no' end, done_at = now()
-   where id = p_deal and status = 'pending' and uid = case when by_seller then buyer else seller end;
+   where id = p_deal and status = 'pending' and uid = case when by_seller then buyer else seller end returning chat_id into ch;
   if not found then raise exception 'no deal'; end if;
+  begin perform chat_send(ch, null, case when p_ok then '【成交】已確認，可以喺呢度互相評價。' else '【成交】我覺得資料唔啱，請再核對。' end);
+  exception when others then null; end; -- 傳唔到訊息（例如封鎖咗）都照樣記低
 end $$;
 
 -- 評價對方（之後可以改）

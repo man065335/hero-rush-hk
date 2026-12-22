@@ -1,7 +1,7 @@
 // 離線快取：先用網絡（保證價錢係最新），網絡唔通先用上次存低嘅版本。
 // 只處理本站 GET 請求；卡圖、Supabase、Cloudflare 等外部請求照舊由瀏覽器處理。
-const CACHE = 'hr-v45';
-const SHELL = ['/', '/app', '/info/', '/css/style.css', '/css/theme.css', '/css/app.css', '/js/theme.js', '/js/games.js', '/js/i18n.js', '/js/config.js', '/js/auth.js', '/js/app.js', '/js/history.js', '/js/cart.js', '/js/chat.js', '/js/settings.js', '/js/market.js', '/js/mine.js', '/js/own.js', '/js/mobile.js', '/data/cards.json', '/data/prices.json', '/data/sealed.json', '/data/home.json', '/data/releases.json', '/data/shops.json'];
+const CACHE = 'hr-v46';
+const SHELL = ['/', '/app', '/info/', '/css/style.css', '/css/theme.css', '/css/app.css', '/js/theme.js', '/js/games.js', '/js/i18n.js', '/js/config.js', '/js/auth.js', '/js/app.js', '/js/history.js', '/js/cart.js', '/js/chat.js', '/js/deals.js', '/js/settings.js', '/js/market.js', '/js/mine.js', '/js/own.js', '/js/mobile.js', '/data/cards.json', '/data/prices.json', '/data/sealed.json', '/data/home.json', '/data/releases.json', '/data/shops.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

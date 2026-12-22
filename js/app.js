@@ -300,7 +300,7 @@ function openCard(id) {
         <td>${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener">連結</a>` : ''}</td></tr>`).join('')
     : `<tr><td colspan="5" class="no">${T('暫無{l}公開報價', { l: LANG_LABEL[S.lang] })}</td></tr>`;
   if (typeof Market !== 'undefined') Market.renderCard(id); else $('#dlgPM').hidden = true;
-  Own.button(id);
+  Own.button(id); Deals.card(id);
   History.render(id, $('#dlgHist'));
   $('#cardDlg').showModal();
 }
