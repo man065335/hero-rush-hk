@@ -1,13 +1,17 @@
-# Marvel Hero Rush 單卡格價網 & 組牌工具
+# 卡牌單卡格價網 & 組牌工具
 
 網站：**https://herorushcardprice-hk.pages.dev**
 
-Marvel Hero Rush TCG（漫威超英擊戰）香港單卡比價網站：
+香港單卡比價同玩家交易網站，另有 Android／iPhone App（`mobile/`）。每版改咗乜睇 [VERSIONS.md](VERSIONS.md)。
+
+測試站（`staging` branch）有十三隻遊戲：漫威超英擊戰、航海王、高達、寶可夢（日、英）、符文戰場（英）、Digimon、Union Arena、WS 黑白雙翼、遊戲王、Lorcana（英）、Ultraman、勝利女神妮姬、龍珠 Fusion World。冇寫明嘅都係日文版。新遊戲嘅卡表同配對規則喺 `scripts/games/<遊戲>/game.mjs`，共用引擎係 `scripts/games/engine.mjs`；行 `node scripts/games/run.mjs catalog|prices|all [遊戲…]`（遊戲之間用空格分開）。
+
+以下係最早嗰隻遊戲（漫威超英擊戰）嘅說明：
 
 1. **卡牌比價**：872 張卡（BP01／BP02／SP01／LP01／SD01–06／促銷卡），顯示各卡店及玩家報價的最低～最高價，按入去睇每筆價錢、有冇貨同每日價格走勢。卡店價只作參考，唔附連結。
 2. **組牌工具**：加卡、調數量、多副牌組（存喺瀏覽器），自動計最平組合總價，同「一間店買齊」要幾錢。
 3. **匯出**：每張卡可以自訂單價（出售／收購用）；牌組圖片 (PNG，卡圖格仔或清單樣式)、文字清單、.txt、CSV（連價格）、分享連結；亦可貼上文字清單匯入。
-4. **交易區**：玩家免登入放售／徵求單卡，自填 WhatsApp／IG／FB／Telegram 聯絡；放售價會一併出現喺比價。帖子 30 日過期，被檢舉 3 次自動隱藏。
+4. **交易區**：玩家登入之後可以放售／徵求單卡，買賣家用站內私訊或者自填嘅聯絡方法聯絡；放售價會一併出現喺比價。帖子 30 日過期，被檢舉 3 次自動隱藏。
 
 ## 資料來源
 
@@ -16,6 +20,8 @@ Marvel Hero Rush TCG（漫威超英擊戰）香港單卡比價網站：
 | 卡表、卡圖、英文／簡中卡名 | 官方卡牌資料庫 marvelherorush.com（`scripts/build-catalog.mjs`） |
 | ACard TCG、BG TCG、Champion Hall TCG、Card Slash | 自動抓取網店（`scripts/shops.mjs`） |
 | 海外：Kyo Cards（新加坡）、The Imaginarium（新加坡）、Spectre（馬來西亞）、SecretBase TCG（馬來西亞）、Hobby Collect（菲律賓）、露天拍賣（台灣） | 自動抓取（`scripts/overseas.mjs`），按 open.er-api.com 每日匯率換算港幣；預設唔計入最平價，剔「計埋海外報價」先計。SecretBase 要逐頁抓，只喺每朝 07:00 更新。露天只收有註明英文版／簡中嘅帖 |
+
+其他遊戲嘅卡表來源、授權同鳴謝（Yugipedia CC BY-SA、PokéAPI BSD、TCGdex、TCGCSV、Lorcast、Cardmarket）寫喺網站「私隱政策 → 資料來源同版權」（[privacy/index.html](privacy/index.html)）。遊戲王卡表（`data/yugioh/`）整理自 Yugipedia，以 CC BY-SA 提供。
 
 $1、$9,999 等佔位價會自動過濾；冇報價就顯示「暫無公開報價」。
 

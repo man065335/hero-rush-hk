@@ -594,7 +594,7 @@ const EN = {
   '假帖或者騙案': 'Fake post or scam', '價錢明顯唔真實': 'Clearly unreal price', '洗版、重複放帖': 'Spam or repeated posts', '內容或者相片不當': 'Inappropriate text or photos',
   '我嘅資料：下載或者刪除帳戶': 'My data: download or delete account',
   '可以下載本站存低嘅所有關於你嘅資料，或者永久刪除帳戶。刪除之後，已確認嘅成交價會留低做參考，但唔會再同你有任何關連。': 'Download everything this site stores about you, or delete your account for good. Confirmed sale prices stay for reference but are no longer linked to you.',
-  '下載我嘅資料': 'Download my data', '永久刪除帳戶': 'Delete account permanently', '私隱政策': 'Privacy policy', '密碼唔啱': 'Wrong password',
+  '下載我嘅資料': 'Download my data', '永久刪除帳戶': 'Delete account permanently', '私隱政策': 'Privacy policy', '資料來源': 'Data sources', '密碼唔啱': 'Wrong password',
   '要刪除帳戶，請輸入密碼（用電郵連結登入、冇設定密碼嘅可以留空）': 'Enter your password to delete your account (leave empty if you sign in by email link and never set one)',
   '真係要刪除帳戶？帖子、私訊、購物車、卡冊同評價會即刻冇晒，救唔返。': 'Really delete your account? Posts, messages, cart, collection and ratings are removed at once and cannot be recovered.',
   '帳戶已經刪除。': 'Your account has been deleted.',
