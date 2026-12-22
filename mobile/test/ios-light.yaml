@@ -16,6 +16,72 @@ appId: hk.cardprice.native.test
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "02-home-hot"
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
+    duration: 900
+- tapOn:
+    text: "升跌榜"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "升得最多"
+    timeout: 30000
+- tapOn:
+    text: "Gundam"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "02b-movers"
+- tapOn:
+    text: "出圖分享"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "02c-share-preview"
+- tapOn:
+    text: "分享"
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "02d-share-sheet"
+- tapOn:
+    point: "50%,6%"
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: "關閉"
+    index: 1
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "02e-after-share"
+- tapOn:
+    id: "BackButton"
+    optional: true
+- tapOn:
+    text: "發售日曆"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: ".*年 .*月"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "02f-calendar"
+- swipe:
+    start: 50%, 78%
+    end: 50%, 25%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "02g-calendar-2"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "香港卡舖"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "皇巢.*"
+    timeout: 30000
+- takeScreenshot: "02h-shops"
+- tapOn:
+    id: "BackButton"
 - tapOn:
     text: "比價, tab.*"
 - extendedWaitUntil:

@@ -62,7 +62,7 @@ export const CardImg = ({ c, lang, style }) => (
 );
 export function Chg({ id }) {
   const p = change(id);
-  return p == null ? null : <T s={11} b c={p > 0 ? C.up : C.down}>{p > 0 ? '▲' : '▼'}{Math.abs(p).toFixed(0)}%</T>;
+  return p == null ? null : <T s={11} b c={p > 0 ? C.ok : C.up}>{p > 0 ? '▲' : '▼'}{Math.abs(p).toFixed(0)}%</T>;
 }
 export function WatchTag({ id }) {
   if (!S.watch[wKey(id)]) return null;

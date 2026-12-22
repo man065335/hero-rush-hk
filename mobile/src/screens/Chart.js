@@ -16,7 +16,7 @@ function Diff({ prev, cur }) {
   if (prev == null || cur == null) return <T c={C.muted} s={13}>—</T>;
   if (prev === cur) return <T c={C.muted} s={13}>持平</T>;
   const up = cur > prev;
-  return <T s={13} b c={up ? C.up : C.down}>{up ? '▲ 升' : '▼ 跌'} {money(Math.abs(cur - prev))}（{Math.abs(((cur - prev) / prev) * 100).toFixed(1)}%）</T>;
+  return <T s={13} b c={up ? C.ok : C.up}>{up ? '▲ 升' : '▼ 跌'} {money(Math.abs(cur - prev))}（{Math.abs(((cur - prev) / prev) * 100).toFixed(1)}%）</T>;
 }
 const Row = ({ a, c }) => (
   <View style={{ flexDirection: 'row', paddingVertical: 7, borderBottomWidth: 1, borderColor: C.line }}>

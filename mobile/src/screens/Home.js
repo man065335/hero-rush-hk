@@ -8,7 +8,7 @@ import { C, GAMES } from '../config';
 import { getJson } from '../files';
 import { money, switchGame, useS } from '../store';
 import { latestSells } from '../market';
-import { Empty, Hint, Pic, Rar, Seg, T, Tag } from '../ui';
+import { Empty, Hint, Icon, Pic, Rar, Seg, T, Tag } from '../ui';
 
 // 官方 Logo（來自各遊戲官網），隨 App 打包
 const LOGO = { 'hero-rush': require('../../assets/games/hero-rush.webp'), 'one-piece': require('../../assets/games/one-piece.webp'), gundam: require('../../assets/games/gundam.webp'), pokemon: require('../../assets/games/pokemon.webp') };
@@ -74,6 +74,13 @@ export default function Home({ navigation }) {
           );
         })}
       </ScrollView>
+      <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 14 }}>
+        {[['Movers', '升跌榜', 'trending-up'], ['Calendar', '發售日曆', 'calendar-outline'], ['Shops', '香港卡舖', 'location-outline']].map(([to, t, icon]) => (
+          <Pressable key={to} onPress={() => navigation.navigate(to)} accessibilityRole="button" accessibilityLabel={t} style={{ flex: 1, minHeight: 68, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.line }}>
+            <Icon n={icon} s={23} c={C.price} /><T s={13} b>{t}</T>
+          </Pressable>
+        ))}
+      </View>
       <View style={{ margin: 16, marginTop: 22, gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <T s={17} b>熱門單卡</T>
@@ -89,7 +96,7 @@ export default function Home({ navigation }) {
               <View style={{ padding: 9, gap: 3 }}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}><Hint>{x.number}</Hint><Rar r={x.rarity} /><Tag t={GAMES[x.game].langs[x.lang] || x.lang} /></View>
                 <T s={13} b numberOfLines={1}>{x.nameZh || x.nameEn}</T>
-                {x.prev ? <T s={12} c={C.up}>▲ {Math.round(pct(x) * 100)}%（之前 {money(x.prev)}）</T> : null}
+                {x.prev ? <T s={12} c={C.ok}>▲ {Math.round(pct(x) * 100)}%（之前 {money(x.prev)}）</T> : null}
                 <T s={16} b c={C.price}>{money(x.price)}</T>
               </View>
             </Pressable>
