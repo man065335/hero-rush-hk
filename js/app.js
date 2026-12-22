@@ -205,7 +205,7 @@ function chgTag(id) {
 }
 const rarTag = (r) => `<span class="rar r-${esc((r || 'x').replace(/★+$/, ''))}">${esc(r || '')}</span>`;
 // 同一卡號同罕貴度但係異圖版（官方冇用 ★ 分開）：加個標記，唔使估點解貴咁多
-const altTag = (c) => (/_p\d+$/.test(c.id) && !/★/.test(c.rarity) ? ` <span class="tag">${T('異畫')}</span>` : '');
+const altTag = (c) => (/_p\d+$/i.test(c.id) && !/★/.test(c.rarity) ? ` <span class="tag">${T('異畫')}</span>` : '');
 const diversity = (n) => T(n > 2 ? '多源' : n === 2 ? '雙源' : '單一來源');
 
 const buyTag = (id) => { const p = ($('#fBuy').value || $('#sort').value === 'buy') && buyOf(id); return p ? `<span class="buyTag">${T('卡舖收 {p}', { p: money(p) })}</span>` : ''; };
@@ -328,7 +328,7 @@ function openCard(id) {
 
 // 版本標籤：稀有度 + 唔同彈就寫彈號 + 異畫／再版
 function verLabel(v, first) {
-  return [v.rarity, v.set !== first.set ? v.set : '', /_p\d+$/.test(v.id) ? T('異畫') : /_r\d+$/.test(v.id) ? T('再版') : ''].filter(Boolean).join(' ');
+  return [v.rarity, v.set !== first.set ? v.set : '', /_p\d+$/i.test(v.id) ? T('異畫') : /_r\d+$/.test(v.id) ? T('再版') : ''].filter(Boolean).join(' ');
 }
 
 // 效果文字另外一個檔，第一次撳開卡先載入
