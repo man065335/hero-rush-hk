@@ -9,7 +9,7 @@ const GAMES = [
   { id: 'hero-rush', dir: 'data/', langs: ['en', 'zh'], img: (c, lang) => (lang === 'zh' && c.imageUrlZh) || c.imageUrl },
   { id: 'one-piece', dir: 'data/one-piece/', langs: ['ja'], img: (c) => c.imageUrl },
   { id: 'gundam', dir: 'data/gundam/', langs: ['ja', 'en'], img: (c) => c.imageUrl },
-  { id: 'pokemon', dir: 'data/pokemon/', langs: ['ja', 'en'], img: (c) => c.imageUrl },
+  { id: 'pokemon', dir: 'data/pokemon/', langs: ['ja', 'en'], img: (c) => c.imageUrl, overseas: true },
 ];
 const N = 12;
 const WK = 10, WK_MIN = 20; // 每週升跌榜：升、跌各 10 張，HK$20 以上先計
@@ -30,6 +30,14 @@ for (const g of GAMES) {
       if (hk.length) lows.push({ id, lang, price: Math.min(...hk) });
     }
   }
+  // 減價通知用嘅細檔：{ s: { '卡|語言': [最平有貨價, 舖] }, shops: { 舖: 名 } }。寶可夢冇香港價就用海外參考價
+  const min = {};
+  for (const [id, list] of Object.entries(p.prices)) for (const lang of byId.has(id) ? g.langs : []) {
+    const all = list.filter((o) => o.kind === 'shop' && o.lang === lang && o.inStock), hk = all.filter((o) => o.region !== 'overseas');
+    const o = (hk.length ? hk : g.overseas ? all : []).sort((a, b) => a.price - b.price)[0];
+    if (o) min[`${id}|${lang}`] = [Math.round(o.price * 10) / 10, o.shop];
+  }
+  await writeFile(new URL(g.dir + 'lows.json', root), JSON.stringify({ s: min, shops: Object.fromEntries(p.shops.map((s) => [s.id, s.name])) }));
   // 最高價：同一張卡只出一次（揀最貴嗰個版本）
   const seen = new Set();
   const top = lows.sort((a, b) => b.price - a.price).filter((x) => !seen.has(x.id) && seen.add(x.id)).slice(0, N).map((x) => pick(x.id, x.lang, x.price));
