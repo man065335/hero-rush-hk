@@ -66,7 +66,7 @@ for (const [sel, set] of [['#kind', (b) => { kind = b.dataset.k; }], ['#game', (
   if (home) {
     for (const [g, d] of Object.entries(home.games)) {
       const s = document.querySelector(`[data-stats="${g}"]`);
-      if (s) s.textContent = `${d.cards.toLocaleString()} 張卡 · ${d.priced ? d.priced.toLocaleString() + ' 張有價' : GAMES[g]?.noShops ? '原盒價' : '海外參考價'}`;
+      if (s) s.textContent = `${d.cards.toLocaleString()} 張卡 · ${d.priced ? d.priced.toLocaleString() + ' 張有香港價' : GAMES[g]?.noShops ? '原盒價' : '海外參考價'}`;
     }
     $('#upd').textContent = '更新於 ' + new Date(home.updatedAt).toLocaleString('zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   }

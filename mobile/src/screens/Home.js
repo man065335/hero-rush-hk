@@ -82,7 +82,7 @@ export default function Home({ navigation }) {
           return (
             <Pressable key={id} onPress={() => go(id)} accessibilityRole="button" accessibilityLabel={g.title} style={{ width: 158, height: TILE_H, backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.line, padding: 8, gap: 5 }}>
               <Image source={LOGO[id]} style={{ height: 74, borderRadius: 7 }} contentFit="cover" />
-              <T b s={14} numberOfLines={1}>{g.zh}</T><Hint numberOfLines={1}>{d ? `${d.cards} 張 · ${d.priced ? d.priced + ' 張有價' : g.noShops ? '原盒價' : '海外參考價'}` : ' '}</Hint>
+              <T b s={14} numberOfLines={1}>{g.zh}</T><Hint numberOfLines={1}>{d ? `${d.cards} 張 · ${d.priced ? d.priced + ' 張有港價' : g.noShops ? '原盒價' : '海外參考價'}` : ' '}</Hint>
             </Pressable>
           );
         })}

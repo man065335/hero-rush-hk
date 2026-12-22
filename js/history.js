@@ -36,8 +36,8 @@ const History = (() => {
     const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
 
     // recessive grid: 3 ticks
-    const ticks = [lo, (lo + hi) / 2, hi];
-    let g = ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" class="hgrid"/><text x="${L - 6}" y="${y(t) + 4}" class="hax" text-anchor="end">${Math.round(conv(t))}</text>`).join('');
+    const ticks = [lo, (lo + hi) / 2, hi], gap = conv(hi) - conv(lo), dp = gap < 0.3 ? 2 : gap < 4 ? 1 : 0; // 幾毫子嘅卡：刻度要有小數，唔好三條都係 0
+    let g = ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" class="hgrid"/><text x="${L - 6}" y="${y(t) + 4}" class="hax" text-anchor="end">${conv(t).toFixed(dp)}</text>`).join('');
     g += `<text x="${x(0)}" y="${H - 6}" class="hax" text-anchor="${n === 1 ? 'middle' : 'start'}">${fmtDay(days[0])}</text>`;
     if (n > 1) g += `<text x="${x(n - 1)}" y="${H - 6}" class="hax" text-anchor="end">${fmtDay(days[n - 1])}</text>`;
 

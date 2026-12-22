@@ -31,6 +31,7 @@ export function Lines({ days, ser, at, setAt }) {
   let min = Math.min(...vals), max = Math.max(...vals);
   if (min === max) { min = Math.max(0, min * 0.8); max = max * 1.2 || 1; }
   const pad = (max - min) * 0.1; min = Math.max(0, min - pad); max += pad;
+  const gap = conv(max) - conv(min), dp = gap < 0.3 ? 2 : gap < 4 ? 1 : 0; // 幾毫子嘅卡：刻度要有小數，唔好三條都係 0
   const x = (i) => (n === 1 ? L + (W - L - R) / 2 : L + (i * (W - L - R)) / (n - 1));
   const y = (v) => TOP + (1 - (v - min) / (max - min)) * (H - TOP - B);
   const pick = (e) => setAt(n === 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round(((e.nativeEvent.locationX - L) / (W - L - R)) * (n - 1)))));
@@ -47,7 +48,7 @@ export function Lines({ days, ser, at, setAt }) {
       {W ? (
         <Svg width={W} height={H}>
           {[min, (min + max) / 2, max].map((t, i) => <Line key={'l' + i} x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={C.line} />)}
-          {[min, (min + max) / 2, max].map((t, i) => <SvgText key={'t' + i} x={L - 6} y={y(t) + 4} fill={C.muted} fontSize="11" textAnchor="end">{String(Math.round(conv(t)))}</SvgText>)}
+          {[min, (min + max) / 2, max].map((t, i) => <SvgText key={'t' + i} x={L - 6} y={y(t) + 4} fill={C.muted} fontSize="11" textAnchor="end">{conv(t).toFixed(dp)}</SvgText>)}
           <SvgText x={x(0)} y={H - 6} fill={C.muted} fontSize="11" textAnchor={n === 1 ? 'middle' : 'start'}>{day(days[0])}</SvgText>
           {n > 1 ? <SvgText x={x(n - 1)} y={H - 6} fill={C.muted} fontSize="11" textAnchor="end">{day(days[n - 1])}</SvgText> : null}
           {at != null ? <Line x1={x(at)} x2={x(at)} y1={TOP} y2={H - B} stroke={C.muted} /> : null}
