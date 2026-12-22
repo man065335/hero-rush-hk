@@ -20,6 +20,7 @@ for (const dir of ['data/', 'data/one-piece/', 'data/gundam/', 'data/pokemon/'])
   const sealed = await readJson(dir + 'sealed.json');
   for (const sets of [sealed?.sets, ...Object.values(sealed?.byLang || {})]) for (const s of Object.values(sets || {})) add(s.img);
 }
+for (const x of (await readJson('data/releases.json'))?.items || []) add(x.img); // 發售日曆
 // 每份係一段連續嘅檔名，worker 列一次 R2 就知邊張未有
 const sorted = [...list].sort(([a], [b]) => (a < b ? -1 : 1)), size = Math.ceil(sorted.length / 144);
 const shards = Array.from({ length: 144 }, (_, i) => sorted.slice(i * size, (i + 1) * size));

@@ -1,6 +1,7 @@
-// 主頁用嘅細檔（data/home.json）：每款遊戲嘅「升幅最大」同「最高價」單卡，等主頁唔使載入成個 prices.json
+// 主頁同行情頁用嘅細檔（data/home.json）：每款遊戲嘅「升幅最大」「最高價」單卡、每週升跌榜、每間卡舖有幾多款卡報價，等唔使載入成個 prices.json
 // 價格更新之後執行：node scripts/build-home.mjs
 import { readFile, writeFile } from 'node:fs/promises';
+import { changes } from './shop-days.mjs';
 
 const root = new URL('..', import.meta.url);
 const readJson = async (p) => JSON.parse(await readFile(new URL(p, root), 'utf8'));
@@ -11,7 +12,8 @@ const GAMES = [
   { id: 'pokemon', dir: 'data/pokemon/', langs: ['ja', 'en'], img: (c) => c.imageUrl },
 ];
 const N = 12;
-const out = { updatedAt: new Date().toISOString(), games: {} };
+const WK = 10, WK_MIN = 20; // 每週升跌榜：升、跌各 10 張，HK$20 以上先計
+const out = { updatedAt: new Date().toISOString(), games: {}, shops: {} };
 for (const g of GAMES) {
   const [cards, p] = await Promise.all([readJson(g.dir + 'cards.json'), readJson(g.dir + 'prices.json')]);
   const byId = new Map(cards.map((c) => [c.id, c]));
@@ -37,7 +39,17 @@ for (const g of GAMES) {
     .filter((x) => byId.has(x.id) && x.b >= 10 && x.b > x.a)
     .sort((x, y) => y.pct - x.pct).slice(0, N)
     .map((x) => pick(x.id, x.lang, x.b, { prev: x.a }));
-  out.games[g.id] = { cards: cards.length, priced: new Set(lows.map((x) => x.id)).size, updatedAt: p.updatedAt, top, up };
-  console.log(`${g.id}: top ${top.length}, up ${up.length}`);
+  // 每週升跌榜：同最多 7 日前比較，只計兩日都有貨嘅同一間舖
+  const days = await readJson(g.dir + 'shop-days.json').catch(() => ({ days: [], s: {} }));
+  const mv = Object.entries(changes(days, p.prices, true)).map(([k, [a, b, d]]) => { const [id, lang] = k.split('|'); return { id, lang, a, b, d, pct: (b - a) / a }; })
+    .filter((x) => byId.has(x.id) && x.a !== x.b && Math.max(x.a, x.b) >= WK_MIN);
+  const list = (l) => l.slice(0, WK).map((x) => pick(x.id, x.lang, x.b, { prev: x.a, day: x.d }));
+  const wk = { from: days.days[0], to: days.days.at(-1), up: list(mv.filter((x) => x.pct > 0).sort((x, y) => y.pct - x.pct)), down: list(mv.filter((x) => x.pct < 0).sort((x, y) => x.pct - y.pct)) };
+  // 每間香港卡舖喺呢隻遊戲有幾多款卡報價
+  const n = {};
+  for (const [id, l] of Object.entries(p.prices)) if (byId.has(id)) for (const s of new Set(l.filter((o) => o.region !== 'overseas' && g.langs.includes(o.lang)).map((o) => o.shop))) n[s] = (n[s] || 0) + 1;
+  for (const [s, c] of Object.entries(n)) (out.shops[s] ||= {})[g.id] = c;
+  out.games[g.id] = { cards: cards.length, priced: new Set(lows.map((x) => x.id)).size, updatedAt: p.updatedAt, top, up, wk };
+  console.log(`${g.id}: top ${top.length}, up ${up.length}, week ${wk.from}~${wk.to} +${wk.up.length} -${wk.down.length}`);
 }
 await writeFile(new URL('data/home.json', root), JSON.stringify(out));

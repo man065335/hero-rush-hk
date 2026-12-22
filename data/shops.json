@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-12-22",
+  "shops": [
+    { "id": "beehive", "name": "皇巢卡店 Beehive", "url": "https://beehivetcg.com", "ig": "https://www.instagram.com/beehivetcg/", "phone": "2367 8086",
+      "places": [{ "area": "觀塘", "addr": "觀塘道404號時運工業大廈1樓A室", "mtr": "觀塘站 A2 出口行約 3 分鐘", "hours": "每日 13:30–21:00" }] },
+    { "id": "bg", "name": "BATTLEGROUND (BG TCG)", "url": "https://bgtcg.com", "ig": "https://www.instagram.com/battleground.hk", "phone": "5441 0197",
+      "places": [{ "area": "荔枝角", "addr": "荔枝角長順街15號 D2 Place Two 1樓105-107", "hours": "每日 11:00–23:00" },
+                 { "area": "觀塘", "addr": "觀塘巧明街98號 The Angle 7樓701-706", "hours": "每日 11:00–23:00", "phone": "9367 2064" }] },
+    { "id": "overtime", "name": "OverTime TCG", "url": "https://ottcg.hk", "ig": "https://www.instagram.com/overtime.tcg/", "phone": "6604 5573",
+      "places": [{ "area": "深水埗", "addr": "深水埗元州街174-188號長沙灣天悅廣場1樓135號舖", "hours": "星期一至五 15:00–20:00；星期六、日 14:00–20:00" }] },
+    { "id": "cardslash", "name": "Card Slash", "url": "https://www.cardslash.com.hk", "ig": "https://www.instagram.com/card_slash_cs/",
+      "places": [{ "area": "觀塘", "addr": "觀塘偉業街181號盈達商業大廈9樓A2室", "hours": "官網寫 15:00–21:00；IG 寫星期二至日 15:00–22:00" }] },
+    { "id": "championhall", "name": "Champion Hall TCG", "url": "https://www.championhalltcg.com",
+      "places": [{ "area": "銅鑼灣", "addr": "銅鑼灣糖街銅鑼灣中心商場9樓903室", "mtr": "銅鑼灣站 E 出口行約 2 分鐘", "hours": "官網冇寫，去之前問清楚" }] },
+    { "id": "acard", "name": "ACard TCG", "url": "https://www.acardtcg.com", "ig": "https://instagram.com/acardtcg", "phone": "9493 9343",
+      "places": [{ "area": "新蒲崗", "addr": "新蒲崗五芳街10號新寶中心19樓06室", "mtr": "鑽石山站 A 出口行約 5 分鐘", "hours": "星期一至四 14:00–21:00；星期五至日 14:00–22:00" }] },
+    { "id": "playersclub", "name": "Players Club TCG", "url": "https://playersclubhk.com", "ig": "https://www.instagram.com/playersclub751",
+      "places": [{ "area": "尖沙咀", "addr": "尖沙咀 i square 2樓210", "hours": "每日 13:00–21:00" }] }
+  ]
+}

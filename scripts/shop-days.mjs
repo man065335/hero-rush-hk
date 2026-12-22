@@ -37,14 +37,23 @@ export async function shopDays(file, prices, langs, day = hkDay()) {
   d.days.splice(0, drop);
   await writeFile(file, JSON.stringify(d));
 
-  const chg = {}, last = d.days.length - 1;
+  return Object.fromEntries(Object.entries(changes(d, prices)).map(([k, [a, b]]) => [k, [a, b]]));
+}
+
+// 每張卡由之前到今日嘅變化：{ 'BP01-001_UR|en': [之前, 今日, 之前嗰日] }。oldest = 同最早嗰日比（每週升跌榜），唔係就同最近嗰日比
+export function changes(d, prices, oldest = false) {
+  const out = {}, last = d.days.length - 1, order = [...Array(last).keys()];
+  if (!oldest) order.reverse();
   for (const [k, shops] of Object.entries(d.s)) {
-    for (let i = last - 1; i >= 0; i--) {
-      const both = Object.values(shops).filter((a) => a[i] != null && a[last] != null);
-      if (!both.length) continue;
-      chg[k] = [Math.min(...both.map((a) => a[i])), Math.min(...both.map((a) => a[last]))];
-      break;
-    }
+    const [id, lang] = k.split('|');
+    const i = order.find((n) => Object.values(shops).some((a) => a[n] != null && a[last] != null));
+    if (i == null) continue;
+    const pairs = Object.entries(shops).filter(([, a]) => a[i] != null && a[last] != null).map(([shop, a]) => {
+      // 同一間舖仲有人賣緊之前個價，即係只係多咗另一張平啲嘅（例如唔同圖嘅宣傳卡），唔算跌價
+      const same = (prices[id] || []).some((o) => o.shop === shop && o.lang === lang && o.inStock && Math.abs(o.price - a[i]) < 0.06);
+      return [a[i], same ? a[i] : a[last]];
+    });
+    out[k] = [Math.min(...pairs.map((p) => p[0])), Math.min(...pairs.map((p) => p[1])), d.days[i]];
   }
-  return chg;
+  return out;
 }
