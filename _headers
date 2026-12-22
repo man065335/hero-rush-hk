@@ -1,0 +1,9 @@
+# 安全標頭（Cloudflare Pages）
+#   * 淨係准執行本站嘅程式、Cloudflare 真人驗證同流量統計；內嵌程式一律唔准，就算有人插到惡意內容入嚟都行唔到
+#   * 資料淨係可以傳去本站同我哋嘅資料庫，偷到登入資料都傳唔出去
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://epszrgeioeamhtoimhiv.supabase.co https://isrlzvoplebmtryzaedl.supabase.co https://cloudflareinsights.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()

@@ -168,14 +168,28 @@ const Market = !GAME.trade ? undefined : (() => {
       if (CLOUD) await api('rpc/close_listing', { p_id: id, p_key: key ?? null });
       else demoSave(demoAll().map((l) => (l.id === id && l.key === key ? { ...l, status: 'done' } : l)));
       const m = mine(); delete m[id]; saveMine(m);
+      dropPhotos(all.find((l) => l.id === id));
     },
-    async report(id) {
-      if (CLOUD) return api('rpc/report_listing', await withTs({ p_id: id }));
+    async report(id, reason) {
+      if (CLOUD) return api('rpc/report_listing', await withTs({ p_id: id, p_reason: reason }));
       demoSave(demoAll().map((l) => (l.id === id ? { ...l, reports: (l.reports || 0) + 1 } : l)));
     },
   };
 
   // ---------- helpers ----------
+  // 落咗架：刪走自己上載嘅相（逐張分開放帖嗰陣幾個帖會共用同一批相，仲有其他帖用緊就留低）
+  async function dropPhotos(l, force = false) {
+    if (!CLOUD || !l?.mine || !l.photos?.length || (!force && all.some((x) => x.id !== l.id && x.photos?.some((p) => l.photos.includes(p))))) return;
+    await fetch(`${cfg.supabaseUrl}/storage/v1/object/listing-photos`, { method: 'DELETE', headers: { ...(await authHeaders()), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: l.photos }) }).catch(() => {});
+  }
+  // 電話、社交帳號唔會公開：登入之後逐個攞（資料庫：supabase/privacy.sql）
+  async function reveal(id) {
+    if (CLOUD && !Auth.user()) return Auth.open(T('睇聯絡方法要先登入，咁樣可以防止有人用程式抄走大家嘅電話。'));
+    const l = [all, ...Object.values(other).map((x) => x.posts)].flat().find((x) => x.id === id);
+    try { l.contact = await Chat.rpc('listing_contact', { p_id: id }); } catch (e) { return toast(e.message); }
+    render(); if ($('#cardDlg').open) renderCard(S.dlgCard); if ($('#outDlg').open) renderCheckout();
+  }
+  const revealBtn = (l) => (l.contactType === 'dm' || l.contact ? '' : `<button type="button" data-reveal="${esc(l.id)}">${T('顯示 {c}', { c: CONTACT[l.contactType] })}</button>`);
   function contactLink(type, v) {
     v = String(v || '').trim();
     // 只容許常見社交平台連結，避免有人放可疑網址
@@ -218,7 +232,7 @@ const Market = !GAME.trade ? undefined : (() => {
   const contactHTML = (l, card = '') => {
     const link = contactLink(l.contactType, l.contact), dm = l.seller && !isMine(l.id);
     return (dm ? `<button type="button" class="btn primary" data-dm="${esc(l.id)}" data-dm-card="${esc(card)}">${T(l.type === 'sell' ? '私訊賣家' : '私訊買家')}</button>` : '')
-      + (link ? `<a class="btn${dm ? '' : ' primary'}" href="${esc(link)}" target="_blank" rel="noopener nofollow">${T('聯絡 {c}', { c: CONTACT[l.contactType] })}</a>` : l.contactType === 'dm' ? '' : `<span class="hint">${CONTACT[l.contactType]}：${esc(l.contact)}</span>`);
+      + (link ? `<a class="btn${dm ? '' : ' primary'}" href="${esc(link)}" target="_blank" rel="noopener nofollow">${T('聯絡 {c}', { c: CONTACT[l.contactType] })}</a>` : l.contactType === 'dm' ? '' : l.contact ? `<span class="hint">${CONTACT[l.contactType]}：${esc(l.contact)}</span>` : revealBtn(l));
   };
   function dmDraft(l, card) {
     const its = itemsOf(l), it = its.find((x) => x.c === card) || (its.length === 1 ? its[0] : null), c = it && S.byId.get(it.c);
@@ -500,7 +514,7 @@ const Market = !GAME.trade ? undefined : (() => {
     const l = slLoad(), by = new Map(), rest = plain(l), sell = outMode === 'sell';
     const gone = sell ? [] : l.filter((r) => r.l && !sellerOf(r));
     if (!sell) l.filter((r) => r.l && sellerOf(r)).forEach((r) => {
-      const { post } = sellerOf(r), k = post.seller || post.contactType + '|' + post.contact;
+      const { post } = sellerOf(r), k = post.seller || post.id;
       if (!by.has(k)) by.set(k, { post, rows: [] });
       by.get(k).rows.push(r);
     });
@@ -518,9 +532,9 @@ const Market = !GAME.trade ? undefined : (() => {
       if (link?.startsWith('https://wa.me/')) link = link.split('?')[0] + '?text=' + encodeURIComponent(g.text);
       return `<section class="outGrp"><h4><span>${T('賣家：{s}', { s: esc(post.nickname || T('匿名')) })}${post.area ? ` <small>📍${esc(post.area)}</small>` : ''}</span><b>${money(cartSum(g.rows))}</b></h4>
         <ul>${g.rows.map(line).join('')}</ul>
-        ${link || post.contactType === 'dm' ? '' : `<p class="hint">${CONTACT[post.contactType]}：${esc(post.contact)}</p>`}
+        ${link || post.contactType === 'dm' || !post.contact ? '' : `<p class="hint">${CONTACT[post.contactType]}：${esc(post.contact)}</p>`}
         <div class="mkActions">${post.seller ? `<button type="button" class="btn primary" data-out-dm="${i}">${T('私訊賣家')}</button>` : ''}${link ? `<a class="btn${post.seller ? '' : ' primary'}" href="${esc(link)}" target="_blank" rel="noopener nofollow">${T('聯絡 {c}', { c: CONTACT[post.contactType] })}</a>` : ''}
-          <button type="button" data-out-copy="${i}">${T('複製訊息')}</button><button type="button" class="ghost" data-out-done="${i}">${T('已聯絡，移出購物車')}</button></div></section>`;
+          ${revealBtn(post)}<button type="button" data-out-copy="${i}">${T('複製訊息')}</button><button type="button" class="ghost" data-out-done="${i}">${T('已聯絡，移出購物車')}</button></div></section>`;
     }).join('')
       + (gone.length ? `<section class="outGrp"><h4>${T('賣家已落架')}</h4><ul>${gone.map(line).join('')}</ul></section>` : '')
       + [...new Set(rest.map((r) => r.g))].map((g) => {
@@ -736,6 +750,7 @@ const Market = !GAME.trade ? undefined : (() => {
       const [p, i] = d.dataset.phDel.split(':');
       URL.revokeObjectURL(picked[p][i].url); picked[p].splice(Number(i), 1); renderPicked(p);
     });
+    document.body.addEventListener('click', (e) => { const b = e.target.closest('[data-reveal]'); if (b) { b.disabled = true; reveal(b.dataset.reveal).finally?.(() => { b.disabled = false; }); } });
     $('#deckWant').addEventListener('click', () => openBulk('want'));
     $('#deckSell').addEventListener('click', () => openBulk('sell'));
     $('#pfGame').addEventListener('change', (e) => { location.href = `/${e.target.value}/#post=${$('#pfType').value}`; });
@@ -846,8 +861,10 @@ const Market = !GAME.trade ? undefined : (() => {
           await db.close(t.dataset.mkClose);
           toast(T('已落架'));
         } else if (t.dataset.mkReport) {
-          if (!confirm(T('檢舉呢個帖（例如假帖、洗版、不當內容）？'))) return;
-          await db.report(t.dataset.mkReport);
+          if (CLOUD && !Auth.user()) return Auth.open(T('檢舉要先登入，免得有人亂咁檢舉。'));
+          const why = await askReason();
+          if (!why) return;
+          await db.report(t.dataset.mkReport, why);
           toast(T('多謝檢舉'));
         }
         await afterChange();
@@ -855,6 +872,12 @@ const Market = !GAME.trade ? undefined : (() => {
     });
   }
 
+  // 檢舉原因；撳取消 = null
+  const askReason = () => new Promise((ok) => {
+    const d = $('#reportDlg');
+    d.returnValue = ''; d.addEventListener('close', () => ok(d.returnValue || null), { once: true });
+    d.showModal();
+  });
   async function afterChange() { await refresh(); renderGrid(false); if ($('#cardDlg').open) renderCard(S.dlgCard); }
 
   async function init() {
@@ -891,5 +914,5 @@ const Market = !GAME.trade ? undefined : (() => {
     return { sell, want };
   }
 
-  return { init, refresh, render, renderCard, deckMatches, setTab, openPost, closePost: (id) => db.close(id), gameInfo: (g) => info(g), needGame };
+  return { init, refresh, render, renderCard, deckMatches, setTab, openPost, closePost: (id) => db.close(id), dropPhotos, gameInfo: (g) => info(g), needGame };
 })();
