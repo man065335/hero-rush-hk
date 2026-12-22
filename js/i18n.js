@@ -18,6 +18,7 @@ const EN = {
   // ---- 頁頭／分頁 ----
   'Marvel Hero Rush 單卡格價網 & 組牌工具': 'Marvel Hero Rush Card Price Checker & Deck Builder',
   '單卡格價網': 'Card Prices',
+  '返主頁': 'Home',
   '載入中…': 'Loading…',
   '卡牌比價': 'Prices',
   '交易區': 'Trade',

@@ -53,7 +53,7 @@ const page = ({ title, desc, path, image, body, jsonld, lang = 'zh-HK' }) => `<!
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body>
-<header><a href="/hero-rush/"><span class="logo">MARVEL HERO RUSH</span> 單卡格價網 · Card Prices</a></header>
+<header style="display:flex;align-items:center;gap:10px"><a href="/" title="返主頁" aria-label="返主頁" style="line-height:0"><img src="/img/icon-192.png" width="36" height="36" alt=""></a><a href="/hero-rush/"><span class="logo">MARVEL HERO RUSH</span> 單卡格價網 · Card Prices</a></header>
 <main>
 ${body}
 </main>

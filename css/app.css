@@ -21,7 +21,8 @@
   .topbar .tabs, .topbar .authBtn, .topbar .uiLang, .topbar .updated, .siteSuffix { display: none; }
   .topbar .brand { width: auto; flex: 1; min-width: 0; padding: 0; }
   .topbar .gamePick { min-height: 34px; }
-  .topbar .gameLogo { height: 36px; }
+  .topbar .gameLogo { height: 34px; }
+  .topbar .homeLogo img { width: 34px; height: 34px; }
   .topbar .edition button { min-height: 34px; padding: 4px 8px; font-size: 13px; }
   .edX { display: none; }
   /* 英文介面：版本名太長，用縮寫 */

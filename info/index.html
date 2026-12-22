@@ -17,8 +17,7 @@ a{color:inherit}
 button{font:inherit;cursor:pointer}
 header{color:#fff;background:linear-gradient(100deg,#7d0d10,#b31217 40%,#e23636);border-bottom:4px solid var(--accent2);padding:16px}
 .wrap{max-width:900px;margin:0 auto}
-h1{margin:0;font-size:22px}
-h1 a{text-decoration:none;padding-right:8px}
+h1{margin:0;font-size:22px;display:flex;align-items:center;gap:10px}
 main{padding:14px 16px 8px}
 h2{font-size:17px;margin:22px 0 8px}
 .hint{color:var(--muted);font-size:13px;margin:8px 0}
@@ -65,7 +64,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:24px 16px}
 <script src="/js/theme.js"></script>
 </head>
 <body class="home">
-<header><div class="wrap"><h1><a href="/" aria-label="返主頁">‹</a><span id="title">升跌榜</span></h1></div></header>
+<header><div class="wrap"><h1><a class="homeLogo" href="/" title="返主頁" aria-label="返主頁"><img src="/img/icon-192.png" width="40" height="40" alt=""></a><span id="title">升跌榜</span></h1></div></header>
 <main class="wrap">
   <div class="seg" id="tabs">
     <button data-t="movers">升跌榜</button><button data-t="calendar">發售日曆</button><button data-t="shops">卡舖</button>
