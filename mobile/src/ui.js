@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, THEMES } from './config';
 import { toast } from './toast';
-import { abs, change, imgOf, money, r2, range, S, shopName, watchDrop, wKey } from './store';
+import { change, imgOf, imgSources, money, range, S, shopName, watchDrop, wKey } from './store';
 
 export const NO_OUTLINE = Platform.OS === 'web' ? { outlineStyle: 'none' } : null;
 export const open = (u) => u && Linking.openURL(u).catch(() => toast('開唔到連結'));
@@ -26,15 +26,18 @@ export function Btn({ t, icon, onPress, kind, busy, disabled, style, label }) {
 }
 // 分段掣：opts = [[值, 字]]
 export function Seg({ opts, value, onChange, scroll, style }) {
-  return (
-    <View style={[st.segs, scroll && { alignSelf: 'flex-start' }, style]}>
+  const many = opts.length > 6, ref = useRef(null); // 太多掣（揀遊戲）：可以左右掃，一開始掃到揀咗嗰個
+  const row = (
+    <View style={[st.segs, (scroll || many) && { alignSelf: 'flex-start' }, !many && style]}>
       {opts.map(([v, t]) => (
-        <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="button" accessibilityState={{ selected: v === value }} style={[st.seg, !scroll && { flex: 1 }, v === value && { backgroundColor: C.accent }]}>
+        <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="button" accessibilityState={{ selected: v === value }} onLayout={many && v === value ? (e) => ref.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 60), animated: false }) : undefined}
+          style={[st.seg, !scroll && !many && { flex: 1 }, v === value && { backgroundColor: C.accent }]}>
           <T s={13} b={v === value} c={v === value ? '#fff' : C.muted} numberOfLines={1}>{t}</T>
         </Pressable>
       ))}
     </View>
   );
+  return many ? <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={[{ flexGrow: 0 }, style]}>{row}</ScrollView> : row;
 }
 export const Empty = ({ t, busy, retry }) => (
   <View style={{ padding: 40, alignItems: 'center', gap: 14 }}>
@@ -47,17 +50,18 @@ export const Empty = ({ t, busy, retry }) => (
 const RAR = { C: '#5b6275', R: '#2f6fbf', SR: '#7d3ec9', UR: '#f5c518', GR: '#1f7d49', ER: '#b8501a', CR: '#c23a7c', PR: '#157f8a', TR: '#c9962e', MR: '#d42f2f', SEC: '#8a4be8', HR: '#ffd700', L: '#d42f2f', LR: '#c9962e', U: '#2f6fbf', UC: '#4a7a4a' };
 export function Rar({ r }) {
   if (!r) return null;
-  const k = r.replace(/\++$/, '');
+  const k = r.replace(/[+★]+$/, '');
   return <View style={[st.tag, { backgroundColor: RAR[k] || '#444b5e' }]}><T s={10} b c={['UR', 'HR', 'TR', 'LR'].includes(k) ? '#000' : '#fff'}>{r}</T></View>;
 }
 export const Tag = ({ t, c }) => <View style={[st.tag, { borderWidth: 1, borderColor: c || C.line }]}><T s={10} c={c || C.muted}>{t}</T></View>;
-// 先用 R2 嘅圖；未有（新卡，最遲一日內會補上）就用原本網址
-const bad = new Set();
+// 逐個來源試（R2 → 縮圖 → 原圖）；記低邊個唔得，之後唔再試
+const bad = new Map();
 export function Pic({ u, ...p }) {
   const [, again] = useState(0);
-  return <Image source={bad.has(u) ? abs(u) : r2(u)} onError={() => { if (u && !bad.has(u)) { bad.add(u); again((n) => n + 1); } }} cachePolicy="disk" {...p} />;
+  const src = imgSources(u), at = Math.min(bad.get(u) || 0, src.length - 1);
+  return <Image source={src[at]} onError={() => { if (u && at < src.length - 1) { bad.set(u, at + 1); again((n) => n + 1); } }} cachePolicy="disk" {...p} />;
 }
-export const CardImg = ({ c, lang, style }) => (
+export const CardImg = ({ c, lang, style }) => (!imgOf(c, lang) ? <View style={[{ aspectRatio: 5 / 7, borderRadius: 6, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' }, style]}><Hint s={10}>未有卡圖</Hint></View> :
   <Pic u={imgOf(c, lang)} style={[{ aspectRatio: 5 / 7, borderRadius: 6, backgroundColor: C.panel2 }, style]} contentFit="cover" recyclingKey={c.id} transition={120} accessibilityLabel={c.nameZh || c.nameEn} />
 );
 export function Chg({ id }) {
@@ -106,16 +110,17 @@ export function Sheet({ visible, onClose, title, children, footer, scroll = true
 }
 // 揀選欄：opts = [[值, 字, 卡（可以冇，有就顯示卡圖）]]
 export function Select({ label, value, opts, onChange, style, placeholder = '', disabled }) {
-  const [on, setOn] = useState(false);
-  const cur = opts.find(([v]) => v === value);
+  const [on, setOn] = useState(false), [q, setQ] = useState('');
+  const cur = opts.find(([v]) => v === value), k = q.trim().toLowerCase(), many = opts.length > 40;
   return (
     <View style={style}>
       {label ? <Hint style={{ marginBottom: 5 }}>{label}</Hint> : null}
-      <Pressable onPress={() => setOn(true)} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${label || ''} ${cur?.[1] || ''}`} style={[st.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: disabled ? 0.5 : 1 }]}>
+      <Pressable onPress={() => { setQ(''); setOn(true); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${label || ''} ${cur?.[1] || ''}`} style={[st.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: disabled ? 0.5 : 1 }]}>
         <T numberOfLines={1} c={cur ? C.text : C.muted} style={{ flex: 1 }}>{cur?.[1] ?? placeholder}</T><Icon n="chevron-down" s={16} c={C.muted} />
       </Pressable>
       <Sheet visible={on} onClose={() => setOn(false)} title={label || '揀選'} scroll={false}>
-        <FlatList style={{ flexGrow: 0 }} data={opts} keyExtractor={([v]) => String(v)} initialNumToRender={15}
+        {many ? <TextInput value={q} onChangeText={setQ} placeholder={`搜尋（共 ${opts.length} 個）`} placeholderTextColor={C.muted} accessibilityLabel={`搜尋${label || ''}`} autoCorrect={false} style={[st.input, NO_OUTLINE, { marginBottom: 8 }]} /> : null}
+        <FlatList style={{ flexGrow: 0 }} data={k ? opts.filter(([, t]) => t.toLowerCase().includes(k)) : opts} keyExtractor={([v]) => String(v)} initialNumToRender={15} keyboardShouldPersistTaps="handled"
           renderItem={({ item: [v, t, c] }) => (
             <Pressable onPress={() => { setOn(false); onChange(v); }} style={st.opt} accessibilityRole="button">
               {c ? <CardImg c={c} style={{ width: 40, marginVertical: 5, marginRight: 10 }} /> : null}

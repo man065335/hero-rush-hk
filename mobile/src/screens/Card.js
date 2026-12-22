@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, GAMES } from '../config';
-import { best, boxSets, buys, card, cheapestBox, langLabel, loadEffect, markSeen, money, nameOf, offers, qtyOf, S, setQty, setTitle, shopName, toggleWatch, useS, watchDrop, wKey } from '../store';
+import { best, boxSets, buys, card, cheapestBox, langLabel, loadEffect, markSeen, money, nameOf, offers, qtyOf, S, setCode, setQty, setTitle, shopName, toggleWatch, useS, watchDrop, wKey } from '../store';
 import { isMine, itemsOf } from '../market';
 import { addCart } from '../cart';
 import { findOwn, quote, sellAdvice, suggest } from '../own';
@@ -134,7 +134,7 @@ export default function Card({ route, navigation }) {
           <View style={{ flex: 1, gap: 6 }}>
             <T s={19} b accessibilityRole="header">{nameOf(c)}</T>
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} /></View>
-            <Hint>{[c.setNameZh || c.setName || c.set, S.lang === 'en' ? c.nameZh : c.nameEn].filter((x) => x && x !== nameOf(c)).join(' · ')}</Hint>
+            <Hint>{[c.setNameZh || c.setName || c.set, S.lang === 'en' ? c.nameZh : c.nameJa, S.lang === 'en' ? '' : c.nameEn].filter((x, i, l) => x && x !== nameOf(c) && l.indexOf(x) === i).join(' · ')}</Hint>
             <T s={27} b c={C.price}>{money(b?.price)}</T>
             <Hint>{b ? `最平：${shopName(b.shop)}${b.inStock ? '' : '（缺貨）'}` : `暫無${langLabel(S.lang)}公開報價`}</Hint>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -203,7 +203,7 @@ export function Box({ route }) {
       <View style={{ flexDirection: 'row', gap: 14 }}>
         {s.img ? <Pic u={s.img} style={{ width: 120, height: 130, borderRadius: 8, backgroundColor: '#fff' }} contentFit="contain" /> : null}
         <View style={{ flex: 1, gap: 5 }}>
-          <T s={20} b>{set}</T><T c={C.muted}>{setTitle(set)}</T><T s={24} b c={C.price}>{money(b.price)}</T>
+          <T s={20} b>{setCode(set)}</T><T c={C.muted}>{setTitle(set)}</T><T s={24} b c={C.price}>{money(b.price)}</T>
           {s.packsPerBox ? <Hint style={{ lineHeight: 18 }}>每盒 {s.packsPerBox} 包，每包約 {money(b.price / s.packsPerBox)}</Hint> : null}
         </View>
       </View>

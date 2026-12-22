@@ -1,9 +1,9 @@
 import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { C } from '../config';
-import { boxUnit, buyPrice, cheapestBox, emit, filterCards, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setQty, setTitle, switchGame, useS } from '../store';
+import { boxUnit, buyPrice, cheapestBox, emit, filterCards, game, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setCode, setQty, setTitle, switchGame, useS } from '../store';
 import { addCart } from '../cart';
-import { Btn, CardImg, Check, Empty, Hint, Icon, NO_OUTLINE, Pic, Price, Rar, Select, Sheet, st, T } from '../ui';
+import { Btn, CardImg, Check, Empty, Hint, Icon, NO_OUTLINE, Pic, Price, Rar, Select, Sheet, st, T, Tag } from '../ui';
 import { toast } from '../toast';
 import Header from './Header';
 
@@ -12,6 +12,8 @@ const addDeck = (c) => { setQty(c.id, qtyOf(c.id) + 1); toast(`已加入牌組�
 
 // v（狀態版本）只係用嚟令價錢、收藏改咗之後重畫
 const Buy = ({ p }) => (p ? <T s={12} b c={C.ok}>卡舖收 {money(p)}</T> : null);
+// 同一卡號同罕貴度但係異圖版（官方冇用 ★ 分開）
+const Alt = ({ c }) => (/_p\d+$/.test(c.id) && !/★/.test(c.rarity) ? <Tag t="異畫" /> : null);
 const GridCard = memo(function GridCard({ c, w, nav, q, buy }) {
   const round = { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' };
   return (
@@ -19,7 +21,7 @@ const GridCard = memo(function GridCard({ c, w, nav, q, buy }) {
       <Pressable onPress={() => nav.navigate('Card', { id: c.id })} accessibilityRole="button" accessibilityLabel={`${c.number} ${nameOf(c)}`}>
         <CardImg c={c} style={{ width: '100%', borderRadius: 0 }} />
         <View style={{ padding: 9, gap: 3, minHeight: 104 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Hint>{c.number}</Hint><Rar r={c.rarity} /></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Hint>{c.number}</Hint><Rar r={c.rarity} /><Alt c={c} /></View>
           <T s={13} b numberOfLines={2}>{nameOf(c)}</T>
           <Price id={c.id} /><Buy p={buy} />
         </View>
@@ -37,7 +39,7 @@ const ListCard = memo(function ListCard({ c, nav, q, buy }) {
     <Pressable onPress={() => nav.navigate('Card', { id: c.id })} accessibilityRole="button" accessibilityLabel={`${c.number} ${nameOf(c)}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line }}>
       <CardImg c={c} style={{ width: 52 }} />
       <View style={{ flex: 1, gap: 2 }}>
-        <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} />{q ? <T s={12} b c={C.price}>×{q}</T> : null}</View>
+        <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} /><Alt c={c} />{q ? <T s={12} b c={C.price}>×{q}</T> : null}</View>
         <T s={13} b numberOfLines={1}>{nameOf(c)}</T><Price id={c.id} s={15} /><Buy p={buy} />
       </View>
       <Btn icon="add" kind="primary" label="加入牌組" onPress={() => addDeck(c)} />
@@ -56,7 +58,7 @@ function Boxes({ nav }) {
           <Pressable key={id} onPress={() => nav.navigate('Box', { set: id })} accessibilityRole="button" accessibilityLabel={`${id} 盒價`} style={{ width: 188, flexDirection: 'row', gap: 9, backgroundColor: C.panel, borderRadius: 11, borderWidth: 1, borderColor: C.line, padding: 8 }}>
             {s.img ? <Pic u={s.img} style={{ width: 50, height: 54, borderRadius: 5, backgroundColor: '#fff' }} contentFit="contain" /> : <Icon n="cube" s={40} c={C.muted} />}
             <View style={{ flex: 1 }}>
-              <T s={13} b>{id}{b.region === 'overseas' ? <Hint s={11}>  海外</Hint> : b.inStock ? null : <Hint s={11}>  缺貨</Hint>}</T><Hint s={11} numberOfLines={1}>{setTitle(id)}</Hint>
+              <T s={13} b>{setCode(id)}{b.region === 'overseas' ? <Hint s={11}>  海外</Hint> : b.inStock ? null : <Hint s={11}>  缺貨</Hint>}</T><Hint s={11} numberOfLines={1}>{setTitle(id)}</Hint>
               <T s={12} b c={C.price} numberOfLines={1}>{boxUnit(s)} {money(b.price)}</T>
               {s.packsPerBox ? <Hint s={11} numberOfLines={1}>每包約 {money(b.price / s.packsPerBox)}</Hint> : null}
             </View>
@@ -88,7 +90,7 @@ export default function Market({ navigation }) {
       <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 10, paddingHorizontal: 12 }}>
         <View style={[st.input, { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 23 }]}>
           <Icon n="search" s={17} c={C.muted} />
-          <TextInput value={f.q} onChangeText={(q) => set({ q })} placeholder="搜尋卡名或編號" placeholderTextColor={C.muted} accessibilityLabel="搜尋卡名或編號" returnKeyType="search" autoCorrect={false} style={[{ flex: 1, color: C.text, fontSize: 15, padding: 0, minWidth: 0 }, NO_OUTLINE]} />
+          <TextInput value={f.q} onChangeText={(q) => set({ q })} placeholder="搜尋卡名、編號或系列" placeholderTextColor={C.muted} accessibilityLabel="搜尋卡名、編號或系列" returnKeyType="search" autoCorrect={false} style={[{ flex: 1, color: C.text, fontSize: 15, padding: 0, minWidth: 0 }, NO_OUTLINE]} />
           {f.q ? <Pressable onPress={() => set({ q: '' })} hitSlop={10} accessibilityRole="button" accessibilityLabel="清除搜尋"><Icon n="close-circle" s={18} c={C.muted} /></Pressable> : null}
         </View>
         <Btn icon={rows ? 'grid' : 'list'} label={rows ? '格仔顯示' : '列表顯示'} onPress={() => setListMode(rows ? 'grid' : 'list')} />
@@ -99,12 +101,12 @@ export default function Market({ navigation }) {
           contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 20, gap: rows ? 0 : 10 }}
           renderItem={({ item }) => (rows ? <ListCard c={item} nav={navigation} q={qtyOf(item.id)} buy={showBuy(item.id)} v={v} /> : <GridCard c={item} w={w} nav={navigation} q={qtyOf(item.id)} buy={showBuy(item.id)} v={v} />)}
           initialNumToRender={6} maxToRenderPerBatch={8} windowSize={7} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-          ListHeaderComponent={<View><Boxes nav={navigation} /><Hint style={{ marginBottom: 2 }}>{res.list.length} 張卡（{res.priced} 張有{langLabel(S.lang)}報價）</Hint></View>}
+          ListHeaderComponent={<View><Boxes nav={navigation} /><Hint style={{ marginBottom: 2 }}>{res.list.length} 張卡（{res.priced} 張有{langLabel(S.lang)}報價）{game().noShops && !res.priced ? '香港暫時未見有卡舖喺網上賣呢隻遊戲嘅單卡，可以參考原盒價同玩家放售。' : ''}</Hint></View>}
           ListEmptyComponent={<Empty t="搵唔到符合條件嘅卡" />} />
       )}
       <Sheet visible={sheet} onClose={() => setSheet(false)} title="篩選"
         footer={<View style={{ flexDirection: 'row', gap: 10 }}><Btn t="重設" onPress={reset} style={{ flex: 1 }} /><Btn t={`睇 ${res.list.length} 張卡`} kind="primary" onPress={() => setSheet(false)} style={{ flex: 2 }} /></View>}>
-        <Select label="系列" value={f.set} onChange={(x) => set({ set: x })} opts={[['', '全部系列'], ...(S.g?.sets || []).map(([s, n]) => [s, n && n !== s ? `${s} ${n}` : s])]} />
+        <Select label="系列" value={f.set} onChange={(x) => set({ set: x })} opts={[['', '全部系列'], ...(S.g?.sets || []).map(([s, n]) => [s, n && n !== s ? `${setCode(s)} ${n}` : s])]} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Select style={{ flex: 1 }} label="稀有度" value={f.rar} onChange={(x) => set({ rar: x })} opts={[['', '全部稀有度'], ...(S.g?.rars || []).map((r) => [r, r])]} />
           <Select style={{ flex: 1 }} label="排序" value={f.sort} onChange={(x) => set({ sort: x })} opts={[['num', '按編號'], ['low', '價錢：平至貴'], ['high', '價錢：貴至平'], ['sources', '最多報價'], ...(buyers.length ? [['buy', '卡舖收價：貴至平']] : [])]} />

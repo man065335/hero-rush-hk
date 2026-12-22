@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GAMES, IMG_BASE, SITE, THEME_NAME } from './config';
 import { getJson } from './files';
+import { shardOf, unpackCards, unpackHist, unpackPrices } from './pack';
 
 export const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', CNY: '¥' };
 export const S = {
@@ -32,29 +33,33 @@ export const r2 = (u) => {
   for (let i = 0; i < u.length; i++) { const c = u.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
   return `${IMG_BASE}/x/${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
 };
+// R2 未有嗰張圖：先用縮圖服務嘅細圖（有啲官網唔准直接嵌圖），再唔得先用原本網址（同網站 js/config.js 一致）
+export const imgSources = (u) => [...new Set([r2(u), /^https?:/.test(u || '') ? `https://wsrv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//, ''))}&w=400&output=webp&q=70` : abs(u), abs(u)])];
 export const imgOf = (c, lang = S.lang) => (lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.imageUrl);
 export const nameOf = (c) => (S.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id;
 export const card = (id) => S.g?.byId.get(id);
 
 // ---------- 載入遊戲 ----------
 const cache = {};
-function setCards(g, id, cards) {
-  const { setOrder, rarOrder, byLang } = GAMES[id];
+function setCards(g, id, data) {
+  const cards = unpackCards(data);
+  const { setOrder, rarOrder, byLang, sorted } = GAMES[id];
   const setRank = (s) => { const i = setOrder.findIndex((p) => s.startsWith(p)); return i < 0 ? 99 : i; };
-  const rarRank = (r) => { const i = rarOrder.indexOf(r); return i < 0 ? 99 : i; };
+  const rarRank = (r) => { const b = r.replace(/★+$/, ''), i = rarOrder.indexOf(b); return (i < 0 ? 99 : i) + (r.length - b.length) / 10; }; // R★、SR★★ 跟住 R、SR 排
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-  if (!byLang) cards.sort((a, b) => setRank(a.set) - setRank(b.set) || cmp(a.set, b.set) || cmp(a.number, b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
+  if (!byLang && !sorted) cards.sort((a, b) => setRank(a.set) - setRank(b.set) || cmp(a.set, b.set) || cmp(a.number, b.number) || rarRank(a.rarity) - rarRank(b.rarity) || (a.variant || 0) - (b.variant || 0));
   g.cards = cards;
-  g.byId = new Map(cards.map((c, i) => { c._i = i; c._q = `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''}`.toLowerCase(); return [c.id, c]; }));
+  g.byId = new Map(cards.map((c, i) => { c._i = i; c._q = `${c.id} ${c.number} ${c.nameEn || ''} ${c.nameZh || ''} ${c.nameJa && c.nameJa !== c.nameZh ? c.nameJa : ''}`.toLowerCase(); return [c.id, c]; }));
   g.sets = [...new Map(cards.map((c) => [c.set, c.setNameZh || c.setName])).entries()];
   if (byLang) { // 系列清單跟住而家揀嘅語言
     const by = {};
     for (const c of cards) (by[c.lang] ||= new Map()).set(c.set, c.setName);
     Object.defineProperty(g, 'sets', { get: () => [...(by[S.lang] || [])] });
   }
-  g.rars = [...new Set(cards.map((c) => c.rarity).filter(Boolean))];
+  g.rars = [...new Set(cards.map((c) => c.rarity).filter(Boolean))].sort((a, b) => rarRank(a) - rarRank(b));
 }
-function setPrices(g, p) {
+function setPrices(g, data) {
+  const p = unpackPrices(data);
   g.prices = p.prices || {};
   g.shops = Object.fromEntries((p.shops || []).map((s) => [s.id, s]));
   g.shops.market = { id: 'market', name: '本站交易區' };
@@ -88,6 +93,7 @@ export async function switchGame(id, fresh = false) {
   if (!S.decks.length) newDeck('我的第一副牌');
   if (!S.decks.some((d) => d.id === S.activeId)) S.activeId = S.decks[0].id;
   if (fresh) delete cache[id];
+  for (const k of Object.keys(cache)) if (k !== id && cache[k].cards.length > 15000) delete cache[k]; // 幾萬張卡嘅遊戲唔好一齊留喺記憶體，購物車要用會再載入
   S.g = cache[id] || S.g; S.loading = !cache[id]; S.error = '';
   if (!cache[id]) S.g = null;
   emit();
@@ -123,8 +129,10 @@ export function money(n) {
 }
 export const shopName = (id) => S.g.shops[id]?.name || S.g.sealed.shops?.[id]?.name || id;
 export function offers(id, stockOnly = S.stock, includeOverseas = S.overseas, game = S.gameId) {
-  const g = game === S.gameId ? S.g : cache[game], lang = langOf(game);
-  const all = (g?.prices[id] || []).concat(g?.market[id] || []).filter((o) => (o.lang || 'en') === lang && (!stockOnly || o.inStock));
+  const g = game === S.gameId ? S.g : cache[game];
+  if (!g?.prices[id] && !g?.market[id]) return []; // 幾萬張卡入面好多都冇報價，行快啲
+  const lang = langOf(game);
+  const all = (g.prices[id] || []).concat(g.market[id] || []).filter((o) => (o.lang || 'en') === lang && (!stockOnly || o.inStock));
   const hk = all.filter((o) => o.region !== 'overseas');
   // 寶可夢（overseasFallback）：張卡冇香港報價就顯示海外參考價
   return (includeOverseas || (GAMES[game].overseasFallback && !hk.length) ? all : hk).sort((a, b) => a.price - b.price);
@@ -147,8 +155,9 @@ export function change(id) {
   return !c || c[0] === c[1] ? null : ((c[1] - c[0]) / c[0]) * 100;
 }
 export function filterCards(f) {
-  const q = f.q.trim().toLowerCase();
-  let list = S.g.cards.filter((c) => (!c.lang || c.lang === S.lang) && (!f.set || c.set === f.set) && (!f.rar || c.rarity === f.rar) && (!q || c._q.includes(q)) && (!f.watch || S.watch[wKey(c.id)]));
+  const q = f.q.trim().toLowerCase(), named = (c) => c._q.includes(q);
+  const hit = !q || S.g.cards.some((c) => (!c.lang || c.lang === S.lang) && named(c)) ? named : (c) => (c.setName || '').toLowerCase().includes(q); // 冇卡叫呢個名：當係搵系列
+  let list = S.g.cards.filter((c) => (!c.lang || c.lang === S.lang) && (!f.set || c.set === f.set) && (!f.rar || c.rarity === f.rar) && (!q || hit(c)) && (!f.watch || S.watch[wKey(c.id)]));
   const r = new Map(list.map((c) => [c.id, range(c.id)]));
   if (f.shop) list = list.filter((c) => offers(c.id).some((o) => o.shop === f.shop));
   if (f.priced) list = list.filter((c) => r.get(c.id));
@@ -175,6 +184,7 @@ export function sealedSets() {
   const rank = (x) => { const i = order.findIndex((p) => x.startsWith(p)); return i < 0 ? 99 : i; };
   return Object.keys(sets).filter((id) => sets[id].box.length || sets[id].deck?.length).sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1)).map((id) => [id, sets[id]]);
 }
+export const setCode = (s) => s.replace(/~\d+$/, ''); // 遊戲王有同代號嘅系列，內部用 ~2 分開，唔使俾人見到
 export const setTitle = (id) => (S.g.sets.find(([s]) => s === id)?.[1] || '').replace(/^.*「(.+)」$/, '$1'); // 「拡張パック「…」」淨係要入面個名
 
 // ---------- 瀏覽紀錄同收藏（三隻遊戲一齊；只存喺手機）----------
@@ -251,8 +261,8 @@ export async function loadEffect(c) {
   const e = (await g.effects)[c.id];
   return e && (S.lang === 'en' ? e[1] || e[0] : e[0] || e[1]);
 }
-export function loadHistory(id = S.gameId) {
-  const g = cache[id];
-  g.history ||= getJson(GAMES[id].data + 'history.json', (d) => { g.history = Promise.resolve(d); }).catch(() => { g.history = null; return { days: [], s: {} }; });
-  return g.history;
+// 大遊戲嘅走勢分 64 份（GAMES 嘅 shards），開一張卡只攞一份
+export function loadHistory(cardId, id = S.gameId) {
+  const h = (cache[id].history ||= {}), f = GAMES[id].shards ? `history/${shardOf(cardId)}.json` : 'history.json';
+  return (h[f] ||= getJson(GAMES[id].data + f, (d) => { h[f] = Promise.resolve(unpackHist(d)); }).then(unpackHist).catch(() => { delete h[f]; return { days: [], s: {} }; }));
 }

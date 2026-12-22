@@ -6,12 +6,24 @@ import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, GAMES } from '../config';
 import { getJson } from '../files';
+import { unpackCards } from '../pack';
 import { money, switchGame, useS } from '../store';
 import { latestSells } from '../market';
 import { Empty, Hint, Icon, Pic, Rar, Seg, T, Tag } from '../ui';
 
 // 官方 Logo（來自各遊戲官網），隨 App 打包
-const LOGO = { 'hero-rush': require('../../assets/games/hero-rush.webp'), 'one-piece': require('../../assets/games/one-piece.webp'), gundam: require('../../assets/games/gundam.webp'), pokemon: require('../../assets/games/pokemon.webp') };
+const LOGO = { 'hero-rush': require('../../assets/games/hero-rush.webp'), 'one-piece': require('../../assets/games/one-piece.webp'), gundam: require('../../assets/games/gundam.webp'), pokemon: require('../../assets/games/pokemon.webp'),
+  riftbound: require('../../assets/games/riftbound.webp'),
+  digimon: require('../../assets/games/digimon.webp'),
+  'union-arena': require('../../assets/games/union-arena.webp'),
+  'weiss-schwarz': require('../../assets/games/weiss-schwarz.webp'),
+  yugioh: require('../../assets/games/yugioh.webp'),
+  lorcana: require('../../assets/games/lorcana.webp'),
+  ultraman: require('../../assets/games/ultraman.webp'),
+  nikke: require('../../assets/games/nikke.webp'),
+  'fusion-world': require('../../assets/games/fusion-world.webp'),
+};
+const TILE_H = 136; // 揀遊戲：兩行，左右掃
 const pct = (x) => (x.price - x.prev) / x.prev;
 const two = (n) => String(n).padStart(2, '0');
 
@@ -22,7 +34,7 @@ async function sellItems() {
     for (const it of l.items?.length ? l.items : [{ c: l.card, q: l.qty, p: l.price }]) if (it.p) items.push({ game: l.game, id: it.c, lang: l.lang, price: Number(it.p) });
   }
   const maps = {};
-  for (const g of new Set(items.map((x) => x.game))) if (GAMES[g]) maps[g] = new Map((await getJson(GAMES[g].data + 'cards.json')).map((c) => [c.id, c]));
+  for (const g of new Set(items.map((x) => x.game))) if (GAMES[g]) maps[g] = new Map(unpackCards(await getJson(GAMES[g].data + 'cards.json')).map((c) => [c.id, c]));
   return items.filter((x) => maps[x.game]?.has(x.id)).map((x) => {
     const c = maps[x.game].get(x.id);
     return { ...x, number: c.number, rarity: c.rarity, nameZh: c.nameZh, nameEn: c.nameEn, img: (x.lang === 'zh' && c.imageUrlZh) || c.imageUrl };
@@ -63,16 +75,18 @@ export default function Home({ navigation }) {
         <T s={12} c="#ffdcdc">香港卡舖單卡價 · 價格走勢 · 玩家交易區</T>
       </View>
       <T s={17} b style={{ margin: 16, marginBottom: 10 }}>揀卡牌遊戲</T>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
+        <View style={{ flexDirection: 'column', flexWrap: 'wrap', height: 2 * TILE_H + 12, columnGap: 12, rowGap: 12 }}>
         {Object.entries(GAMES).map(([id, g]) => {
           const d = home?.games[id];
           return (
-            <Pressable key={id} onPress={() => go(id)} accessibilityRole="button" accessibilityLabel={g.title} style={{ width: 212, backgroundColor: C.panel, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 12, gap: 9 }}>
-              <Image source={LOGO[id]} style={{ height: 100, borderRadius: 8 }} contentFit="cover" />
-              <T b>{g.zh}</T><Hint>{d ? `${d.cards} 張卡 · ${d.priced ? d.priced + ' 張有價' : '海外參考價'}` : ' '}</Hint>
+            <Pressable key={id} onPress={() => go(id)} accessibilityRole="button" accessibilityLabel={g.title} style={{ width: 158, height: TILE_H, backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.line, padding: 8, gap: 5 }}>
+              <Image source={LOGO[id]} style={{ height: 74, borderRadius: 7 }} contentFit="cover" />
+              <T b s={14} numberOfLines={1}>{g.zh}</T><Hint numberOfLines={1}>{d ? `${d.cards} 張 · ${d.priced ? d.priced + ' 張有港價' : g.noShops ? '原盒價' : '海外參考價'}` : ' '}</Hint>
             </Pressable>
           );
         })}
+        </View>
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 14 }}>
         {[['Movers', '升跌榜', 'trending-up'], ['Calendar', '發售日曆', 'calendar-outline'], ['Shops', '香港卡舖', 'location-outline']].map(([to, t, icon]) => (

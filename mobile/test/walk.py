@@ -54,7 +54,7 @@ tap('^發售日曆$'); find('年 .*月'); time.sleep(5); shot('calendar'); swipe
 tap('^香港卡舖$'); find('皇巢'); shot('shops'); swipe(); shot('shops-2'); back()
 tab('比價'); find('張卡（', 60); time.sleep(5); shot('market')
 tap('^篩選$'); shot('filter'); tap('^關閉$', last=True)
-tap('^搜尋卡名或編號$'); sh('input text BP01-001'); time.sleep(3); shot('search-keyboard'); back()
+tap('^搜尋卡名、編號或系列$'); sh('input text BP01-001'); time.sleep(3); shot('search-keyboard'); back()
 tap('^加入牌組$'); tap('^加入購物車$'); shot('added')
 tap('^BP01-001 '); time.sleep(4); shot('card')
 # 我的卡冊：填買入價再儲存
@@ -80,6 +80,17 @@ tap('^轉遊戲'); shot('games')
 tap('^Pokémon TCG$', last=True); tab('比價'); find('張卡（', 60); time.sleep(6); shot('pokemon-ja')
 tap(r'^M\S+ 盒價$'); time.sleep(3); shot('pokemon-box'); back(); tap(r'^M\S+-\d+ '); time.sleep(4); shot('pokemon-card'); back()
 tap('^英文'); time.sleep(6); shot('pokemon-en')
+# 新遊戲：逐隻開，最大嗰隻（WS 六萬幾張）都要開到、搵到、睇到詳情
+def game(pat):
+    tap('^轉遊戲')
+    for _ in range(3):
+        if [1 for t, d, b in nodes() if re.search(pat, d)]: break
+        swipe()
+    t = time.time(); tap(pat, last=True, wait=0); find('張卡（', 90); print(pat, 'loaded in', round(time.time() - t, 1), 's'); time.sleep(6)
+for g, name in [('^UNION ARENA$', 'union-arena'), ('^Riftbound$', 'riftbound'), ('^Disney Lorcana', 'lorcana'), ('^Digimon', 'digimon'), ('^Dragon Ball', 'fusion-world'), ('^ULTRAMAN', 'ultraman'), ('^NIKKE', 'nikke'), ('^Yu-Gi-Oh', 'yugioh'), ('^Wei', 'weiss-schwarz')]:
+    game(g); shot(name)
+tap('^搜尋卡名、編號或系列$'); sh('input text S139-001'); time.sleep(3); shot('ws-search'); back(); tap('^AZL/S139-001 '); time.sleep(6); shot('ws-card'); back()
+print(sh(f'dumpsys meminfo {PKG} | grep -m1 "TOTAL PSS"').strip(), 'after opening every game')
 tap('^轉遊戲'); tap('^GUNDAM CARD GAME$', last=True); tab('比價'); find('張卡（', 60); time.sleep(5); shot('gundam')
 tab('交易'); tap('^購物車 [1-9]'); time.sleep(2); find('Hero Rush'); shot('cart-from-gundam'); tab('比價')
 tap(r'^GD\d+-\d+ '); time.sleep(4); shot('gundam-card'); swipe(); shot('gundam-card-2'); swipe(); shot('gundam-card-3'); back()  # 賣俾卡舖定賣俾玩家

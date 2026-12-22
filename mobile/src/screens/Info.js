@@ -5,7 +5,7 @@ import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { C, GAMES, SITE } from '../config';
 import { getJson } from '../files';
-import { abs, money, r2, S, setLang, switchGame, useS } from '../store';
+import { imgSources, money, S, setLang, switchGame, useS } from '../store';
 import { Btn, Empty, Hint, open, Pic, Rar, Seg, Sheet, st, T, Tag } from '../ui';
 import { toast } from '../toast';
 
@@ -27,8 +27,8 @@ const Move = ({ x, s = 14 }) => <T s={s} b c={x.price > x.prev ? C.ok : C.up}>{x
 
 // 分享圖：固定深色底，唔跟 App 背景色。用 React Native 自己嘅圖片元件（expo-image 嘅圖喺 Android 影唔到）
 function SharePic({ u }) {
-  const [src, setSrc] = useState(r2(u));
-  return <RNImage source={{ uri: src }} onError={() => src !== abs(u) && setSrc(abs(u))} style={{ width: 40, height: 56, borderRadius: 4, backgroundColor: '#20242f' }} />;
+  const l = imgSources(u), [at, setAt] = useState(0);
+  return <RNImage source={{ uri: l[at] }} onError={() => at < l.length - 1 && setAt(at + 1)} style={{ width: 40, height: 56, borderRadius: 4, backgroundColor: '#20242f' }} />;
 }
 const ShareCard = ({ innerRef, game, w }) => (
   <View ref={innerRef} collapsable={false} style={{ backgroundColor: '#0f1117' }}>

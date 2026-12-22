@@ -98,7 +98,7 @@ appId: hk.cardprice.native.test
 - tapOn:
     point: "50%,8%"
 - tapOn:
-    text: "搜尋卡名或編號"
+    text: "搜尋卡名、編號或系列"
 - inputText: "BP01-001"
 - waitForAnimationToEnd:
     timeout: 4000
@@ -134,9 +134,13 @@ appId: hk.cardprice.native.test
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "07b-own-sheet"
-- tapOn:
-    text: "儲存"
-    retryTapIfNoChange: true
+# 唔用 retryTapIfNoChange：多撳一下會撳中後面嘅卡
+- tapOn: "儲存"
+- runFlow:
+    when:
+      visible: "儲存"
+    commands:
+      - tapOn: "儲存"
 - extendedWaitUntil:
     visible: "我有 1 張"
     timeout: 30000
@@ -148,9 +152,13 @@ appId: hk.cardprice.native.test
 - eraseText: 8
 - inputText: "999"
 - takeScreenshot: "07c-alert-sheet"
-- tapOn:
-    text: "儲存"
-    retryTapIfNoChange: true
+# 唔用 retryTapIfNoChange：多撳一下會撳中後面嘅卡
+- tapOn: "儲存"
+- runFlow:
+    when:
+      visible: "儲存"
+    commands:
+      - tapOn: "儲存"
 - tapOn:
     text: "Allow|允許"
     optional: true
@@ -356,6 +364,66 @@ appId: hk.cardprice.native.test
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "24d-pokemon-en"
+# 新遊戲：連最大嗰隻（WS 六萬幾張）都要開到
+- tapOn:
+    text: "轉遊戲.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: "UNION ARENA"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "24e-union-arena"
+- tapOn:
+    text: "轉遊戲.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: "Disney Lorcana TCG"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "24f-lorcana"
+- tapOn:
+    text: "轉遊戲.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: "Yu-Gi-Oh! OCG"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "24g-yugioh"
+- tapOn:
+    text: "轉遊戲.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: "Wei.*Schwarz"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "24h-weiss-schwarz"
+- tapOn:
+    text: "AZL/S139-001 .*"
+    index: 0
+- extendedWaitUntil:
+    visible: "收藏"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "24i-ws-card"
+- tapOn:
+    id: "BackButton"
 - tapOn:
     text: "轉遊戲.*"
 - tapOn:
