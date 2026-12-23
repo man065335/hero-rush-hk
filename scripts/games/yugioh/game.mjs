@@ -94,7 +94,9 @@ export default {
         });
       }));
     }
-    return sets.flatMap((s) => out.get(s.name) || []);
+    // 新系列多數未有卡圖：過半冇圖嘅排後面，免得一開頁成版「未有卡圖」
+    const pics = (s) => { const l = out.get(s.name) || []; return l.filter((c) => c.imageUrl).length * 2 >= l.length; };
+    return [...sets.filter(pics), ...sets.filter((s) => !pics(s))].flatMap((s) => out.get(s.name) || []);
   },
   index(X) {
     const l = [...new Map(X.cards.map((c) => [c.set, c])).values()].reverse(); // 同名就用最新嗰個
