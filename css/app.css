@@ -98,7 +98,7 @@
   .qtyRow #dlgWatchInfo { display: none; }
 
   /* ---------- 牌組、交易 ---------- */
-  .deckBar button, .deckBar select, .deckBar input, .exportBtns button, .mkBar button, .mkBar select, .mkBar input[type=search], .mkTabs button { min-height: 40px; }
+  .deckBar button, .deckBar .btn, .deckBar select, .deckBar input, .exportBtns button, .mkBar button, .mkBar select, .mkBar input[type=search], .mkTabs button { min-height: 40px; }
   .deckAside { border-radius: 12px; }
   .deckMain, .deckAside { min-width: 0; }
   /* 卡牌清單：表格改做一張卡一行（圖｜編號、卡名、數量、單價｜小計） */

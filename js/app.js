@@ -814,6 +814,7 @@ function bind() {
   document.title = T('{g} 單卡格價網 & 組牌工具', { g: GAME.title });
   $('#copyright').textContent = GAME.copyright;
   document.querySelector('.tab[data-view="trade"]').hidden = !GAME.trade;
+  $('#deckPlay').hidden = !GAME.battle; $('#deckPlay').addEventListener('click', (e) => { e.currentTarget.href = `/${GAME_ID}/battle/?deck=${S.activeId}`; }); // 帶住而家揀緊嗰副牌去
   document.querySelectorAll('.cardPagesLink').forEach((a) => { a.hidden = !GAME.cardPages; a.href = `/${GAME_ID}/card/`; });
   document.querySelectorAll('.tab, [data-goto]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view || b.dataset.goto)));
   document.querySelectorAll('.edition button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
