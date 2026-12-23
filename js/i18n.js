@@ -748,7 +748,7 @@ const EN = {
   '登出其他裝置': 'Log out other devices',
   '登出所有其他裝置？呢部機會繼續登入。': 'Log out all other devices? This one stays logged in.',
   '其他裝置已經登出，最遲一個鐘內生效': 'Other devices logged out. This takes effect within an hour',
-  '回報問題': 'Report a problem',
+  '回報問題': 'Report a problem', '選單': 'Menu',
   '發生咩事？': 'What happened?',
   '例如：喺 One Piece 撳放帖之後冇反應': 'e.g. Nothing happens after I tap Post in One Piece',
   '會一齊傳送你嘅會員編號（有登入先有）、而家睇緊邊一頁同瀏覽器型號，等我哋搵到原因。唔好寫密碼或者電話。': 'Your member number (if logged in), the current page and your browser type are sent too, to help us find the cause. Do not include passwords or phone numbers.',

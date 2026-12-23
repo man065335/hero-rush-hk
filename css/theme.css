@@ -26,6 +26,7 @@
 .acts .authBtn { color:#a30f14; background:#fff; border-color:#fff; font-weight:700; }
 .acts .badge { margin-left:4px; }
 .acts .badge:empty { display:none; }
+.menuBtn, .topMenu { display:none; }
 
 /* 設定：字體大細、顯示、玩開嘅遊戲 */
 html[data-size=lg] { --fs: 1.15; }

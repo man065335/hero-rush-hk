@@ -68,7 +68,8 @@ if (rest.length) {
   $('.games').append(...rest);
   $('.games').insertAdjacentHTML('afterend', `<button type="button" class="moreGames">${T('顯示其他 {n} 隻遊戲', { n: rest.length })}</button>`);
   rest.forEach((a) => { a.hidden = true; });
-  $('.moreGames').addEventListener('click', (e) => { rest.forEach((a) => { a.hidden = false; }); e.target.remove(); });
+  $('.games').classList.add('few'); // 手機版：唔使打橫捲
+  $('.moreGames').addEventListener('click', (e) => { rest.forEach((a) => { a.hidden = false; }); $('.games').classList.remove('few'); e.target.remove(); });
 }
 addEventListener('hr-cur', render);
 (async () => {
