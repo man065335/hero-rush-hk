@@ -20,7 +20,7 @@ for (const g of GAMES) {
   const got = await Promise.all([readJson(g.dir + 'cards.json'), readJson(g.dir + 'prices.json')]).catch((e) => console.log(`${g.id}: skipped (${e.code || e.message})`));
   if (!got) continue; // 新遊戲第一次攞價之前未有檔案
   const cards = unpackCards(got[0]), p = unpackPrices(got[1]);
-  for (const c of ['SGD', 'MYR', 'TWD', 'PHP', 'USD', 'CNY']) if (p.fx?.[c]) out.fx[c] ??= +p.fx[c].toFixed(6); // 主頁、行情頁轉貨幣用（js/ui.js 嘅 CURRENCIES）
+  for (const c of ['SGD', 'MYR', 'TWD', 'PHP', 'USD', 'JPY', 'CNY']) if (p.fx?.[c]) out.fx[c] ??= +p.fx[c].toFixed(6); // 主頁、行情頁轉貨幣用（js/ui.js 嘅 CURRENCIES）
   const byId = new Map(cards.map((c) => [c.id, c]));
   const pick = (id, lang, price, extra = {}) => {
     const c = byId.get(id);
