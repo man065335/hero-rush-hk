@@ -70,7 +70,7 @@ begin
   p_body := trim(p_body);
   if char_length(coalesce(p_body, '')) not between 5 and 1000 then raise exception 'bad feedback'; end if;
   perform pg_advisory_xact_lock(hashtextextended(coalesce(uid::text, 'guest'), 2)); -- 逐個嚟，次數限制先準
-  if (select count(*) from feedback where user_id is not distinct from uid and created_at > now() - interval '1 day') >= case when uid is null then 50 else 10 end
+  if (select count(*) from feedback where user_id is not distinct from uid and created_at > now() - interval '1 day') >= (case when uid is null then 50 else 10 end)
     then raise exception 'too many feedback'; end if;
   delete from feedback where created_at < now() - interval '180 days';
   insert into feedback (user_id, body, page, device) values (uid, p_body, left(p_page, 200), left(p_device, 300));
