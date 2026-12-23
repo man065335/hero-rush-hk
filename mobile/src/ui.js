@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, THEMES } from './config';
-import { toast } from './toast';
+import { toast, Toast } from './toast';
 import { change, imgOf, imgSources, money, range, S, shopName, watchDrop, wKey } from './store';
 
 export const NO_OUTLINE = Platform.OS === 'web' ? { outlineStyle: 'none' } : null;
@@ -105,6 +105,7 @@ export function Sheet({ visible, onClose, title, children, footer, scroll = true
           {footer}
         </View>
       </KeyboardAvoidingView>
+      <Toast />
     </Modal>
   );
 }

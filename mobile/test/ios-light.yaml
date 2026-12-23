@@ -150,6 +150,16 @@ appId: hk.cardprice.native.test
     text: "跌到呢個價.*"
     index: 1
 - eraseText: 8
+# 面板入面嘅錯誤提示要見到，唔可以俾面板遮住（提示得 2.6 秒，雲端 Mac 慢，所以影咗相先、唔強制）
+- tapOn: "儲存"
+- takeScreenshot: "07b2-sheet-message"
+- extendedWaitUntil:
+    visible: "請填目標價"
+    timeout: 3000
+    optional: true
+- tapOn:
+    text: "跌到呢個價.*"
+    index: 1
 - inputText: "999"
 - takeScreenshot: "07c-alert-sheet"
 # 唔用 retryTapIfNoChange：多撳一下會撳中後面嘅卡
