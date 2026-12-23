@@ -7,7 +7,7 @@ import { useS } from '../store';
 import { user } from '../auth';
 import { blockChat, CH, loadChats, readChat, sendChat } from '../chat';
 import { afterSheet, Btn, Empty, Hint, NO_OUTLINE, Sheet, st, T } from '../ui';
-import { toast } from '../toast';
+import { oops, toast } from '../toast';
 import { ChatDeals } from '../deals';
 import { confirm } from './Listing';
 
@@ -47,7 +47,7 @@ export function Chat({ route, navigation }) {
     const t = setInterval(() => { if (AppState.currentState === 'active') load().catch(() => {}); }, 5000);
     return () => { clearInterval(t); loadChats().catch(() => {}); };
   }, [id]);
-  useEffect(() => { navigation.setOptions({ title: no ? `${name} · M${no}` : name, headerRight: () => (id ? <Btn kind="ghost" icon="ellipsis-vertical" label="更多" onPress={() => setMenu(true)} /> : null) }); }, [name, no, id, C.bg]);
+  useEffect(() => { navigation.setOptions({ title: no && name !== `M${no}` ? `${name} · M${no}` : name, headerRight: () => (id ? <Btn kind="ghost" icon="ellipsis-vertical" label="更多" onPress={() => setMenu(true)} /> : null) }); }, [name, no, id, C.bg]);
   const send = async () => {
     const body = text.trim();
     if (!body || busy) return;
@@ -56,11 +56,11 @@ export function Chat({ route, navigation }) {
       const c = await sendChat(id, route.params.listing, body);
       setText('');
       if (id) await load(c); else setId(c);
-    } catch (e) { toast(e.message); } finally { setBusy(false); }
+    } catch (e) { oops('傳唔到訊息', e); } finally { setBusy(false); }
   };
   const block = (on, report) => {
     setMenu(false);
-    const go = async () => { try { await blockChat(id, on, report); toast(report ? '多謝檢舉' : on ? '已封鎖' : '已解除封鎖'); await load(); } catch (e) { toast(e.message); } };
+    const go = async () => { try { await blockChat(id, on, report); toast(report ? '多謝檢舉' : on ? '已封鎖' : '已解除封鎖'); await load(); } catch (e) { oops('操作唔成功', e); } };
     if (!on) return go();
     afterSheet(() => confirm(report ? '檢舉並封鎖對方？我哋會睇返呢個對話。' : '封鎖對方？之後大家都傳唔到訊息，你可以隨時解除。', report ? '檢舉' : '封鎖', go));
   };

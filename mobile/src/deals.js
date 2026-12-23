@@ -6,10 +6,10 @@ import { card, emit, langLabel, money, nameOf, onGameLoaded, S } from './store';
 import { api, closeListing, COND, dropPhotos, itemsOf, refreshMarket } from './market';
 import { CH, loadChats } from './chat';
 import { Btn, Check, Field, Hint, Select, Sheet, st, T } from './ui';
-import { toast } from './toast';
+import { oops, toast } from './toast';
 
 const ERR = { 'no reply yet': '你哋仲未喺私訊傾過（要雙方都傳過訊息），所以記唔到成交', 'already pending': '呢個帖已經有一單等緊對方確認', 'bad items': '請檢查張數同成交價（張數唔可以多過帖入面寫嘅）', 'too many deals': '今日記得太多，請聽日再試', 'no deal': '呢單成交已經處理咗', 'not your listing': '搵唔到呢個帖，請重新整理' };
-const say = (e) => toast(ERR[e.message] || e.message);
+const say = (e) => oops('操作唔成功', ERR[e.message] || e.message);
 
 // ---------- 賣家評價 ----------
 const R = { rep: {} }; // { seller 編號: [好評, 差評] }

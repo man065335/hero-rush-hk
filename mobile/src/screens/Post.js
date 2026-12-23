@@ -12,7 +12,7 @@ import { COND, CONTACT, createListing, refreshMarket, uploadPhotos } from '../ma
 import { user } from '../auth';
 import { CH, loadInfo } from '../chat';
 import { afterSheet, Btn, CardImg, Check, Empty, Field, Hint, Qty, Rar, Seg, Select, Sheet, st, T } from '../ui';
-import { toast } from '../toast';
+import { oops, toast } from '../toast';
 import { confirm } from './Listing';
 
 const start = ({ card: id, from, qty }) => (from === 'list' ? S.cart.filter((r) => r.g === S.gameId && !r.l && card(r.c)).map((r) => ({ ...r }))
@@ -92,12 +92,12 @@ export default function Post({ route, navigation }) {
   const submit = async () => {
     const its = items.map((r) => ({ c: r.c, q: r.q, p: r.p === '' ? null : Number(r.p) }));
     const contact = f.ct === 'dm' ? 'dm' : f.contact.trim(), many = its.length > 1, each = many && split;
-    if (!its.length) return toast('請至少揀一張卡');
-    if (its.some((r) => r.p !== null && !(r.p >= 1 && r.p <= 100000))) return toast('價錢要係 1 至 100000');
-    if (sell && its.some((r) => !r.p)) return toast('出售請為每張卡填售價');
-    if (its.length > 60) return toast('一個帖最多 60 款卡');
-    if (each && its.length > 10) return toast('逐張分開放帖一次最多 10 款，請合併或者分批放');
-    if (contact.length < 2) return toast('請填寫聯絡方法');
+    if (!its.length) return oops('放唔到帖', '請至少揀一張卡');
+    if (its.some((r) => r.p !== null && !(r.p >= 1 && r.p <= 100000))) return oops('放唔到帖', '價錢要係 1 至 100000');
+    if (sell && its.some((r) => !r.p)) return oops('放唔到帖', '出售請為每張卡填售價');
+    if (its.length > 60) return oops('放唔到帖', '一個帖最多 60 款卡');
+    if (each && its.length > 10) return oops('放唔到帖', '逐張分開放帖一次最多 10 款，請合併或者分批放');
+    if (contact.length < 2) return oops('放唔到帖', '請填寫聯絡方法');
     save('contact', { type: f.ct, contact, nickname: f.nick.trim(), area: f.area.trim() });
     setBusy(true);
     try {
@@ -109,7 +109,7 @@ export default function Post({ route, navigation }) {
       navigation.popToTop();
       navigation.navigate('Tabs', { screen: 'Trade', params: { tab: 'mine' } });
       refreshMarket();
-    } catch (e) { toast('放帖失敗：' + e.message); } finally { setBusy(false); }
+    } catch (e) { oops('放唔到帖', e); } finally { setBusy(false); }
   };
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding" keyboardVerticalOffset={ins.top + 56}>

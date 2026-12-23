@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { api, itemsOf } from './market';
 import { card, emit, langLabel, money, nameOf, onReady } from './store';
 import { onAuth, user } from './auth';
-import { toast } from './toast';
+import { oops, toast } from './toast';
 
 // list = 對話；n = 未讀總數；info = { nickname, phone, area }（只有自己睇到）
 export const CH = { list: [], n: 0, info: {} };
@@ -32,7 +32,7 @@ export const blockChat = (id, on, report) => api('rpc/chat_block', { p_chat: id,
 export async function startChat(nav, l, draft) {
   if (!user()) { toast('私訊要先登入'); return nav.navigate('Login'); }
   try { const r = await api('rpc/chat_with', { p_listing: l.id }); nav.navigate('Chat', { id: r.chat, listing: l.id, name: r.name, no: r.no, draft }); }
-  catch (e) { toast(e.message); }
+  catch (e) { oops('私訊唔到', e); }
 }
 export function dmDraft(l, focus, offer) {
   const its = itemsOf(l), it = its.find((x) => x.c === focus) || (its.length === 1 ? its[0] : null), c = it && card(it.c);
