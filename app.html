@@ -149,7 +149,8 @@
     <div class="mkPane" data-pane="mine" hidden>
       <p class="hint">你放嘅帖：可以改價、落架。登入咗就喺任何裝置都睇到。</p>
       <p class="pausedNote" id="mkPaused" hidden><span>你暫停緊交易，其他人而家睇唔到你嘅帖。</span><button type="button" id="mkResume">恢復交易</button></p>
-      <div class="mkBar"><button class="primary mkNew">＋ 放帖（出售／徵求）</button></div>
+      <div class="todo" data-noi18n hidden></div>
+      <div class="mkBar"><button class="primary mkNew">＋ 放帖（出售／徵求）</button><button type="button" id="mkDeals">成交紀錄</button></div>
       <div class="mkList" id="mkMine"></div>
     </div>
     <div class="mkPane" data-pane="list" hidden>
@@ -246,6 +247,7 @@
       <div class="ownBar">
         <select id="ownGame" aria-label="遊戲" hidden></select>
         <select id="ownSort" aria-label="排序"><option value="new">最新加入</option><option value="high">總值高至低</option><option value="gain">賺得最多</option></select>
+        <button type="button" id="ownSets">齊卡進度</button>
       </div>
       <ul id="ownList"></ul>
       <p class="hint">總值用香港卡舖最低價計；寶可夢冇香港價就用海外參考價。價格只供參考，唔代表一定賣得到呢個價。</p>
@@ -254,7 +256,8 @@
 
   <!-- ========== 我的（只喺 App 版面出現） ========== -->
   <section id="view-me" class="view">
-    <button type="button" class="meCard" id="meAuth" hidden><span class="av" id="meAv" data-noi18n>?</span><span><b id="meName" data-noi18n></b><small id="meSub"></small></span></button>
+    <button type="button" class="meCard" id="meAuth" hidden><span class="av" id="meAv" data-noi18n>?</span><span><b id="meName" data-noi18n></b><small id="meSub" data-noi18n></small></span></button>
+    <div class="todo" data-noi18n hidden></div>
     <button type="button" class="meOwn" id="meOwn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500A1.500 1.500 0 0 1 5.500 4H19v16H5.500A1.500 1.500 0 0 1 4 18.500zM8 4v16M11.500 8.500h4M11.500 12h4"/></svg><span>我的卡冊</span><i id="meOwnN" data-noi18n></i></button>
     <div class="meQuad">
       <button type="button" id="meSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4M3.5 4v4.4h4.4M12 7.5V12l3 2"/></svg><span>瀏覽紀錄</span></button>
@@ -266,10 +269,12 @@
       <button type="button" data-me-trade="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.500l2 11h10.500l2-8H6.3"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg><span>購物車</span></button>
       <button type="button" data-me-trade="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg><span>搵卡買</span></button>
       <button type="button" data-me-post="want"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.8-8-10.500A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.500M18 14v6M15 17h6"/></svg><span>徵求卡</span></button>
+      <button type="button" id="meSets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 5v14h16V5M4 12h10M14 9l2.500 3L21 6.500"/></svg><span>齊卡進度</span></button>
     </div></section>
     <section class="mePanel"><h2>放卡</h2><div class="meGrid">
       <button type="button" data-me-post="sell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.500V4h8.500l8.5 8.5-8 8z"/><circle cx="8" cy="8.5" r="1.3"/></svg><span>放售</span></button>
       <button type="button" data-me-trade="mine"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>我的帖子</span></button>
+      <button type="button" id="meDeals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>成交紀錄</span></button>
     </div></section>
     <section class="mePanel"><div class="meGrid">
       <button type="button" id="meSet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.1 2.100M16.3 16.300l2.1 2.100M5.6 18.400l2.1-2.100M16.3 7.700l2.1-2.1"/></svg><span>設定</span></button>
@@ -438,14 +443,14 @@
   <div class="chatBox">
     <button class="close" id="mineClose" type="button" aria-label="關閉">×</button>
     <div class="chatHead"><h3 id="mineTitle"></h3><button type="button" class="ghost" id="mineClear">清除</button></div>
-    <ul id="mineList"></ul>
+    <ul id="mineList" class="cardList"></ul>
   </div>
 </dialog>
 
 <dialog id="chatDlg">
   <div class="chatBox">
     <button class="close" id="chatClose" type="button" aria-label="關閉">×</button>
-    <div id="chatListView"><h3>信箱</h3><ul id="chatList"></ul></div>
+    <div id="chatListView"><h3>信箱</h3><button type="button" id="chatFollow" data-noi18n hidden></button><ul id="chatList"></ul></div>
     <div id="chatView" hidden>
       <div class="chatHead"><button type="button" id="chatBack" aria-label="返回">‹</button><b id="chatName" data-noi18n></b>
         <span id="chatMenu"><button type="button" class="ghost" id="chatBlock">封鎖</button><button type="button" class="ghost" id="chatReport">檢舉</button></span></div>
@@ -453,6 +458,39 @@
       <div id="chatMsgs"></div>
       <form id="chatForm"><textarea id="chatText" rows="2" maxlength="1000" placeholder="輸入訊息" aria-label="輸入訊息"></textarea><button class="primary" id="chatSend">傳送</button></form>
       <p class="hint">本站唔會代收錢。唔好喺私訊俾人密碼、驗證碼或者信用卡資料。</p>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dealsDlg" class="listDlg">
+  <div class="chatBox">
+    <button class="close" id="dealsClose" type="button" aria-label="關閉">×</button>
+    <h3>成交紀錄</h3>
+    <p id="dealsSum" class="dealsSum"></p>
+    <div id="dealsList" class="listBody"></div>
+  </div>
+</dialog>
+
+<dialog id="followDlg" class="listDlg">
+  <div class="chatBox">
+    <button class="close" id="followClose" type="button" aria-label="關閉">×</button>
+    <h3>追蹤緊嘅賣家</h3>
+    <ul id="followList" class="cardList listBody"></ul>
+  </div>
+</dialog>
+
+<dialog id="setsDlg" class="listDlg">
+  <div class="chatBox">
+    <button class="close" id="setsClose" type="button" aria-label="關閉">×</button>
+    <div id="setsMain">
+      <h3>齊卡進度</h3>
+      <label class="chk"><input type="checkbox" id="setsFull"> 每個版本都要（異畫、再版分開計）</label>
+      <ul id="setsList" class="listBody"></ul>
+    </div>
+    <div id="setsOne" hidden>
+      <div class="chatHead"><button type="button" id="setsBack" aria-label="返回">‹</button><b id="setsName" data-noi18n></b></div>
+      <div id="setsSum"></div>
+      <ul id="setsMiss" class="cardList listBody"></ul>
     </div>
   </div>
 </dialog>
@@ -650,10 +688,12 @@
 <script src="/js/cart.js"></script>
 <script src="/js/chat.js"></script>
 <script src="/js/deals.js"></script>
+<script src="/js/me.js"></script>
 <script src="/js/settings.js"></script>
 <script src="/js/market.js"></script>
 <script src="/js/mine.js"></script>
 <script src="/js/own.js"></script>
+<script src="/js/sets.js"></script>
 <script src="/js/mobile.js"></script>
 </body>
 </html>

@@ -481,7 +481,7 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .meInfo { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 10px; }
 .meInfo dt { color: var(--muted); }
 .meInfo dd { margin: 0; overflow-wrap: anywhere; }
-#chatDlg, #mineDlg { max-width: 460px; overflow: hidden; }
+#chatDlg, #mineDlg, .listDlg { max-width: 460px; overflow: hidden; }
 .chatBox { position: relative; padding: 14px; }
 .chatBox > .close { top: 10px; right: 10px; z-index: 1; }
 .chatBox h3 { margin: 0 0 8px; }
@@ -496,17 +496,17 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .chatHead b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(16px * var(--fs, 1)); }
 #chatMsgs { height: 50vh; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; padding: 10px 2px; }
 #mineTitle { flex: 1; margin: 0; }
-#mineList { list-style: none; margin: 0; padding: 0; height: 60vh; overflow: auto; overscroll-behavior: contain; }
-#mineList li:not(.empty) { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
-#mineList [data-mine] { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 2px; background: none; border: 0; border-radius: 0; text-align: left; }
-#mineList [data-mine]:hover { background: var(--hover); }
-#mineList [data-unfav] { flex: none; min-width: 44px; min-height: 44px; color: var(--price); font-size: calc(18px * var(--fs, 1)); }
-#mineList img, #mineList .noImg { flex: none; width: 46px; aspect-ratio: 5 / 7; border-radius: 5px; object-fit: cover; background: var(--panel2); }
-#mineList .n { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-#mineList .n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#mineList small { color: var(--muted); }
-#mineList .r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
-#mineList .r b { color: var(--price); }
+.cardList, .listBody { list-style: none; margin: 0; padding: 0; height: 60vh; overflow: auto; overscroll-behavior: contain; }
+.cardList li:not(.empty) { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.cardList [data-mine] { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 2px; background: none; border: 0; border-radius: 0; text-align: left; }
+.cardList [data-mine]:hover { background: var(--hover); }
+.cardList [data-unfav] { flex: none; min-width: 44px; min-height: 44px; color: var(--price); font-size: calc(18px * var(--fs, 1)); }
+.cardList img, .cardList .noImg { flex: none; width: 46px; aspect-ratio: 5 / 7; border-radius: 5px; object-fit: cover; background: var(--panel2); }
+.cardList .n { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cardList .n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cardList small { color: var(--muted); }
+.cardList .r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.cardList .r b { color: var(--price); }
 .msg { align-self: flex-start; max-width: 82%; }
 .msg p { margin: 0; padding: 8px 11px; border-radius: 12px 12px 12px 3px; background: var(--panel2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg small { color: var(--muted); font-size: calc(11px * var(--fs, 1)); }
@@ -595,3 +595,41 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .nm .buyTag { display: inline; }
 .yuyu { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 10px 0; }
 #ownBuy b { color: var(--ok); }
+
+/* ---------- 我的：待辦、成交紀錄、追蹤賣家、齊卡進度 ---------- */
+.todo:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.todo button { min-height: 36px; padding: 0 13px; border: 1px solid var(--accent2); border-radius: 18px; background: var(--panel2); color: var(--text); font-size: calc(13px * var(--fs, 1)); font-weight: 700; }
+.todo button::after { content: ' ›'; color: var(--price); }
+.cardList .note { padding: 8px 2px; color: var(--ok); font-size: calc(13px * var(--fs, 1)); font-weight: 700; }
+.cardList .watchTag.drop { font-size: calc(12px * var(--fs, 1)); font-weight: 700; white-space: nowrap; }
+.dealsSum { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 40px 10px 0; }
+.dealsSum:empty { display: none; }
+.dealsSum b { color: var(--price); }
+.dealsSum small, .deal .top small { color: var(--muted); }
+.deal.done { border-color: var(--line); }
+.deal .top { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.deal .top .sum { margin-left: auto; color: var(--price); font-size: calc(16px * var(--fs, 1)); }
+.deal > .ghost { margin-top: 6px; min-height: 36px; }
+#chatFollow:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 46px; margin: 14px 0 6px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); text-align: left; }
+#chatFollow span:first-child::after { content: ' ›'; color: var(--muted); }
+.cardList li.fw { display: block; padding: 10px 0; }
+.fw > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.fw > div > b { font-size: calc(16px * var(--fs, 1)); }
+.fw > div .ghost { margin-left: auto; min-height: 36px; }
+.fw [data-mine] { width: 100%; }
+#setsOne:not([hidden]), #setsMain:not([hidden]) { display: flex; flex-direction: column; }
+#setsMain .chk { margin: 0 0 6px; }
+#setsList button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 2px; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; }
+#setsList button:hover { background: var(--hover); }
+#setsList .n { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+#setsList .n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#setsList small { color: var(--muted); }
+#setsList .r { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
+#setsList .r b { color: var(--price); }
+#setsList .bar { height: 7px; margin-top: 3px; border-radius: 4px; background: var(--panel2); overflow: hidden; }
+#setsList .bar i { display: block; height: 100%; min-width: 3px; border-radius: 4px; background: var(--accent2); }
+#setsSum { padding: 10px 0; border-bottom: 1px solid var(--line); }
+#setsSum p { margin: 0 0 4px; }
+#setsMiss .r { padding-right: 6px; }
+#setsWant { width: 100%; min-height: 42px; margin-top: 6px; }
+.mkActions [data-follow], .pmAct [data-follow] { margin-left: 0; }

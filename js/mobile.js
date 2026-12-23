@@ -31,10 +31,11 @@
     switchView(a.dataset.view);
   });
   // #view=…：由主頁撳入嚟；history.state：重新整理之後返去原本嗰頁
-  const link = (location.hash.match(/^#view=(market|trade|deck|own|me)$/) || [])[1], want = link || history.state?.view;
+  const link = (location.hash.match(/^#view=(market|trade|mine|deck|own|me)$/) || [])[1], want = link === 'mine' ? 'trade' : link || history.state?.view;
   if (want) {
     if (link) history.replaceState(null, '', location.pathname + location.search);
-    else if (history.state.tab) Market.setTab(history.state.tab);
+    const tab = link === 'mine' ? 'mine' : history.state?.tab; // mine：其他遊戲嘅「帖子快過期」提示
+    if (tab) Market.setTab(tab);
     switchView(want === 'me' && !mq.matches ? 'market' : want);
   }
 
@@ -49,7 +50,7 @@
     q('#meAuth').hidden = b.hidden;
     q('#meAv').textContent = on ? b.textContent.trim().slice(0, 1).toUpperCase() : '?';
     q('#meName').textContent = on ? b.title : tr('登入／註冊');
-    q('#meSub').textContent = tr(on ? '會員資料、更改密碼、登出' : '登入之後先可以放帖');
+    q('#meSub').textContent = on ? Me.line() : tr('登入之後先可以放帖');
   });
   follow(q('#updated'), () => { q('#meUpdated').textContent = q('#updated').textContent; });
 

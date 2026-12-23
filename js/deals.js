@@ -77,16 +77,51 @@ const Deals = (() => {
   }
 
   // ---------- 私訊入面：確認同互評 ----------
-  const lineOf = (d) => d.items.map((i) => { const c = typeof S !== 'undefined' && d.game === GAME_ID && S.byId.get(i.c); return `${i.q}× ${c ? `${c.number} ${name(c)}` : i.c} HK$${i.p}`; }).join('、');
+  const lineOf = (d) => d.items.map((i) => { const c = typeof Market !== 'undefined' && Market?.gameInfo(d.game)?.byId.get(i.c); return `${i.q}× ${c ? `${c.number} ${(d.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || ''}` : i.c} HK$${i.p}`; }).join('、');
+  const bodyOf = (d) => `<p><b>${T(d.status === 'ok' ? '✓ 已成交' : d.ask ? '對方記低咗呢單成交，啱唔啱？' : '等緊對方確認成交')}</b><br><span data-noi18n>${esc(lineOf(d))}</span></p>
+      ${d.ask ? `<div class="mkActions"><button type="button" class="primary" data-ans="1">${T('啱，確認成交')}</button><button type="button" data-ans="">${T('唔啱')}</button></div>` : ''}
+      ${d.status === 'ok' && !d.mine && d.who !== null ? `<div class="rate"><input maxlength="60" placeholder="${T('一句評語（可留空，會公開）')}" aria-label="${T('一句評語（可留空，會公開）')}"><button type="button" data-rate="1">👍 ${T('好評')}</button><button type="button" data-rate="">👎 ${T('差評')}</button></div>` : ''}
+      ${d.mine ? `<p class="hint">${T('你俾咗')} ${mark(d.mine.good)}${d.got ? ` · ${T('對方俾你')} ${mark(d.got.good)}${d.got.note ? ` <span data-noi18n>「${esc(d.got.note)}」</span>` : ''}` : ` · ${T('對方未評價')}`}</p>` : ''}`;
   async function panel(chat) {
     const el = $('#chatDeals');
     if (!chat) { el.innerHTML = ''; return; }
     const l = (await Chat.rpc('chat_deals', { p_chat: chat }).catch(() => [])).filter((d) => d.status !== 'no').slice(0, 2);
-    el.innerHTML = l.map((d) => `<section class="deal" data-deal="${esc(d.id)}"><p><b>${T(d.status === 'ok' ? '✓ 已成交' : d.ask ? '對方記低咗呢單成交，啱唔啱？' : '等緊對方確認成交')}</b><br><span data-noi18n>${esc(lineOf(d))}</span></p>
-      ${d.ask ? `<div class="mkActions"><button type="button" class="primary" data-ans="1">${T('啱，確認成交')}</button><button type="button" data-ans="">${T('唔啱')}</button></div>` : ''}
-      ${d.status === 'ok' && !d.mine ? `<div class="rate"><input maxlength="60" placeholder="${T('一句評語（可留空，會公開）')}" aria-label="${T('一句評語（可留空，會公開）')}"><button type="button" data-rate="1">👍 ${T('好評')}</button><button type="button" data-rate="">👎 ${T('差評')}</button></div>` : ''}
-      ${d.mine ? `<p class="hint">${T('你俾咗')} ${mark(d.mine.good)}${d.got ? ` · ${T('對方俾你')} ${mark(d.got.good)}${d.got.note ? ` <span data-noi18n>「${esc(d.got.note)}」</span>` : ''}` : ` · ${T('對方未評價')}`}</p>` : ''}</section>`).join('');
+    el.innerHTML = l.map((d) => `<section class="deal" data-deal="${esc(d.id)}">${bodyOf(d)}</section>`).join('');
     el.dataset.chat = chat;
+  }
+
+  // ---------- 成交紀錄（遊戲頁）：自己買過、賣過嘅全部；等我確認、未評價嘅排先 ----------
+  let mineList = null;
+  const sumOf = (d) => d.items.reduce((a, i) => a + i.p * i.q, 0), first = (d) => (d.ask ? 0 : d.status === 'ok' && !d.mine && d.who !== null ? 1 : 2);
+  async function openList() {
+    if (!Auth.user()) return Auth.open(T('登入之後先可以睇成交紀錄。'));
+    mineList = null; renderDeals();
+    if (!$('#dealsDlg').open) $('#dealsDlg').showModal();
+    try { mineList = await Chat.rpc('my_deals'); } catch (e) { $('#dealsDlg').close(); return say(e); }
+    renderDeals();
+  }
+  function renderDeals() {
+    if (!mineList) { $('#dealsSum').innerHTML = ''; $('#dealsList').innerHTML = `<p class="empty">${T('載入緊…')}</p>`; return; }
+    for (const g of new Set(mineList.map((d) => d.game))) if (GAMES[g] && !Market.gameInfo(g)) Market.needGame(g).then((ok) => { if (ok && $('#dealsDlg').open && !$('#dealsList :focus')) renderDeals(); });
+    const ok = mineList.filter((d) => d.status === 'ok'), side = (sell, t) => { const l = ok.filter((d) => d.sell === sell); return `<span>${T(t)} <b data-noi18n>${money(l.reduce((a, d) => a + sumOf(d), 0))}</b> <small>${T('{n} 單', { n: l.length })}</small></span>`; };
+    $('#dealsSum').innerHTML = mineList.length ? side(false, '買入') + side(true, '賣出') : '';
+    $('#dealsList').innerHTML = [...mineList].sort((a, b) => first(a) - first(b)).map((d) => `<section class="deal${first(d) === 2 ? ' done' : ''}" data-deal="${esc(d.id)}">
+      <p class="top"><span class="tag">${T(d.sell ? '賣出' : '買入')}</span> <b data-noi18n>${esc(d.who || T('已刪除嘅會員'))}</b><small>${esc(GAMES[d.game]?.title || d.game)} · ${Mine.day(d.at)}</small><b class="sum" data-noi18n>${money(sumOf(d))}</b></p>
+      ${bodyOf(d)}${d.chat && d.who ? `<button type="button" class="ghost" data-deal-chat="${esc(d.chat)}" data-who="${esc(d.who)}">${T('打開私訊')}</button>` : ''}</section>`).join('')
+      || `<p class="empty">${T('未有成交紀錄。放帖賣咗，喺「我的帖子」撳「已成交／落架」揀返對方，雙方確認之後就會記低。')}</p>`;
+  }
+
+  // 確認成交、評價：私訊同成交紀錄共用。after：做完重新載入
+  async function act(e, after) {
+    const b = e.target.closest('[data-ans],[data-rate]'); if (!b) return;
+    const box = b.closest('[data-deal]'), id = box.dataset.deal;
+    if (b.dataset.ans === '' && !confirm(T('話對方知呢單成交資料唔啱？'))) return;
+    b.disabled = true;
+    try {
+      if ('ans' in b.dataset) { await Chat.rpc('deal_answer', { p_deal: id, p_ok: !!b.dataset.ans }); toast(T(b.dataset.ans ? '已確認，可以評價對方' : '已通知對方')); }
+      else { await Chat.rpc('deal_rate', { p_deal: id, p_good: !!b.dataset.rate, p_note: box.querySelector('.rate input').value }); toast(T('多謝評價')); loadRep(); }
+    } catch (x) { say(x); }
+    after(); if (typeof Me !== 'undefined') Me.refresh(true);
   }
 
   function init() {
@@ -96,17 +131,16 @@ const Deals = (() => {
     $('#dealCancel').addEventListener('click', () => $('#dealDlg').close());
     $('#repClose').addEventListener('click', () => $('#repDlg').close());
     document.body.addEventListener('click', (e) => { const b = e.target.closest('[data-rep]'); if (b) openRep(b.dataset.rep, b.dataset.repName); });
-    $('#chatDeals').addEventListener('click', async (e) => {
-      const b = e.target.closest('[data-ans],[data-rate]'); if (!b) return;
-      const box = b.closest('[data-deal]'), id = box.dataset.deal, chat = $('#chatDeals').dataset.chat;
-      if (b.dataset.ans === '' && !confirm(T('話對方知呢單成交資料唔啱？'))) return;
-      b.disabled = true;
-      try {
-        if ('ans' in b.dataset) { await Chat.rpc('deal_answer', { p_deal: id, p_ok: !!b.dataset.ans }); toast(T(b.dataset.ans ? '已確認，可以評價對方' : '已通知對方')); }
-        else { await Chat.rpc('deal_rate', { p_deal: id, p_good: !!b.dataset.rate, p_note: box.querySelector('.rate input').value }); toast(T('多謝評價')); loadRep(); }
-      } catch (x) { say(x); }
-      panel(chat);
+    $('#chatDeals').addEventListener('click', (e) => { const chat = $('#chatDeals').dataset.chat; act(e, () => panel(chat)); });
+    if (!$('#dealsDlg')) return; // 主頁同行情頁冇成交紀錄
+    $('#meDeals').addEventListener('click', openList);
+    $('#mkDeals').addEventListener('click', openList);
+    $('#dealsClose').addEventListener('click', () => $('#dealsDlg').close());
+    $('#dealsList').addEventListener('click', (e) => {
+      const c = e.target.closest('[data-deal-chat]');
+      if (c) { $('#dealsDlg').close(); return Chat.openChat({ id: c.dataset.dealChat, name: c.dataset.who }); }
+      act(e, openList);
     });
   }
-  return { init, loadRep, repHTML, card, close, panel };
+  return { init, loadRep, repHTML, card, close, panel, openList };
 })();

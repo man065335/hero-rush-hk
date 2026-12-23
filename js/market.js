@@ -259,8 +259,9 @@ const Market = !GAME.trade ? undefined : (() => {
   // 自己嘅帖：幾時過期；最後 7 日可以續期
   function expiryHTML(l) {
     if (!isMine(l.id) || !l.expiresAt) return '';
+    const stats = Me.statsHTML(l);
     const d = Math.max(0, Math.ceil((new Date(l.expiresAt) - Date.now()) / 864e5));
-    return `<div class="hint">${T('仲有 {n} 日過期', { n: d })}${d <= 7 ? ` <button type="button" data-mk-renew="${esc(l.id)}">${T('續期 30 日')}</button>` : ''}</div>`;
+    return `${stats}<div class="hint">${T('仲有 {n} 日過期', { n: d })}${d <= 7 ? ` <button type="button" data-mk-renew="${esc(l.id)}">${T('續期 30 日')}</button>` : ''}</div>`;
   }
   // 聯絡賣家：站內私訊，加埋賣家自己填嘅 WhatsApp 等。card = 喺邊張卡嘅詳情撳
   const contactHTML = (l, card = '') => {
@@ -297,7 +298,7 @@ const Market = !GAME.trade ? undefined : (() => {
         <div class="mkActions">
           ${contactHTML(l)}
           ${pickBtn(l, its.map((it) => it.c))}
-          ${own ? `<button data-mk-edit="${esc(l.id)}">${T('修改')}</button><button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>` : `<button class="ghost" data-mk-report="${esc(l.id)}">${T('檢舉')}</button>`}
+          ${own ? `<button data-mk-edit="${esc(l.id)}">${T('修改')}</button><button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>` : `${Me.followBtn(l)}<button class="ghost" data-mk-report="${esc(l.id)}">${T('檢舉')}</button>`}
         </div>
       </div></div>`;
   }
@@ -321,16 +322,17 @@ const Market = !GAME.trade ? undefined : (() => {
           ${contactHTML(l)}
           ${pickBtn(l, [c.id])}
           ${own ? `<button data-mk-edit="${esc(l.id)}">${T('修改')}</button><button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>`
-                : `<button class="ghost" data-mk-report="${esc(l.id)}" title="${T('檢舉')}">${T('檢舉')}</button>`}
+                : `${Me.followBtn(l)}<button class="ghost" data-mk-report="${esc(l.id)}" title="${T('檢舉')}">${T('檢舉')}</button>`}
         </div>
       </div></div>`;
   }
 
-  // 配對：有人徵求我卡冊有嘅卡；有人放售我收藏咗嘅卡
+  // 配對：有人徵求我卡冊有嘅卡；有人放售我收藏咗嘅卡；追蹤緊嘅賣家
   let match = '';
   const MATCH = {
     want: { t: '有 {n} 個帖徵求你卡冊入面嘅卡', hit: (l) => l.type === 'want' && !isMine(l.id) && itemsOf(l).some((it) => Owned.load().some((r) => r.g === GAME_ID && r.c === it.c && r.l === l.lang)) },
     fav: { t: '你收藏嘅卡有 {n} 個放售帖', hit: (l) => l.type === 'sell' && !isMine(l.id) && itemsOf(l).some((it) => S.watch[`${it.c}|${l.lang}`]) },
+    follow: { t: '你追蹤嘅賣家有 {n} 個放售帖', hit: (l) => l.type === 'sell' && Me.follows(l.seller) },
   };
   function renderMatch() {
     const n = Object.fromEntries(Object.entries(MATCH).map(([k, m]) => [k, all.filter(m.hit).length]));
@@ -369,6 +371,7 @@ const Market = !GAME.trade ? undefined : (() => {
     const list = filteredList();
     $('#mkList').innerHTML = list.map(itemHTML).join('') || `<p class="empty">${T(all.length ? '搵唔到符合條件嘅帖子' : '暫時未有帖子。做第一個放帖嘅人啦！')}</p>`;
     $('#mkCount').textContent = T('{n} 個帖子', { n: list.length });
+    Me.watchViews($('#mkList'), isMine);
     const mineList = all.filter((l) => isMine(l.id));
     $('#mkMine').innerHTML = mineList.map(itemHTML).join('') || `<p class="empty">${T('你未有帖子。撳「放帖」，或者用「購物車」一次過放多張。')}</p>`;
     $('#mkBadge').textContent = all.length;
@@ -387,7 +390,7 @@ const Market = !GAME.trade ? undefined : (() => {
     const it = itemsOf(l).find((x) => x.c === id);
     const own = isMine(l.id);
     const meta = [l.condition && COND[l.condition], l.area && '📍' + esc(l.area), esc(l.nickname || T('匿名')), l.no && 'M' + l.no, ago(l.createdAt)].filter(Boolean).join(' · ');
-    return `<div class="pmRow ${l.type}">
+    return `<div class="pmRow ${l.type}" data-lid="${esc(l.id)}">
       <div class="pmPrice">${it.p ? money(it.p) : T(l.type === 'want' ? '可議' : '—')}<small>${T('× {n} 張', { n: it.q })}</small>${dealTag(l, it)}</div>
       <div class="pmInfo">
         <div><span class="mkType">${T(l.type === 'sell' ? '出售' : '徵求')}</span> <span class="tag">${LANG_LABEL[l.lang]}</span>${isMulti(l) ? ` <span class="tag">${T('多卡帖（共 {k} 款）', { k: itemsOf(l).length })}</span>` : ''}</div>
@@ -398,7 +401,7 @@ const Market = !GAME.trade ? undefined : (() => {
       <div class="pmAct">
         ${pickBtn(l, [id])}
         ${contactHTML(l, id)}
-        ${own ? `<button data-mk-edit="${esc(l.id)}">${T('修改')}</button><button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>` : `<button class="ghost" data-mk-report="${esc(l.id)}">${T('檢舉')}</button>`}
+        ${own ? `<button data-mk-edit="${esc(l.id)}">${T('修改')}</button><button data-mk-close="${esc(l.id)}">${T('已成交／落架')}</button>` : `${Me.followBtn(l)}<button class="ghost" data-mk-report="${esc(l.id)}">${T('檢舉')}</button>`}
       </div></div>`;
   }
   function renderCard(id) {
@@ -412,6 +415,7 @@ const Market = !GAME.trade ? undefined : (() => {
       ? [...sells, ...wants].map((l) => pmRow(l, id)).join('')
       : `<p class="empty">${T('暫時未有玩家放售呢張卡。有卡想賣？撳「出售呢張卡」做第一個！')}</p>`;
     markPicked();
+    Me.watchViews($('#dlgMarket'), isMine);
     renderBuy(id, wants);
   }
   // ---------- 賣俾卡舖定賣俾玩家：卡舖最高收價，對放售建議價同其他玩家嘅徵求價（App：mobile/src/own.js 一致） ----------
@@ -625,7 +629,7 @@ const Market = !GAME.trade ? undefined : (() => {
   }
 
   async function refresh() {
-    try { [all] = await Promise.all([db.list(), Deals.loadRep()]); loaded = true; } catch (e) { loaded = false; console.warn('market:', e.message); toast(T('交易區暫時載入唔到，請過一陣再試')); all = []; }
+    try { [all] = await Promise.all([db.list(), Deals.loadRep(), Me.loadStats()]); loaded = true; } catch (e) { loaded = false; console.warn('market:', e.message); toast(T('交易區暫時載入唔到，請過一陣再試')); all = []; }
     syncOffers();
     render();
     renderDeckAll();
@@ -751,16 +755,17 @@ const Market = !GAME.trade ? undefined : (() => {
   }
   const contactOf = (prefix) => ($(prefix + 'ContactType').value === 'dm' ? 'dm' : $(prefix + 'Contact').value.trim());
   let bulkFrom = 'deck';
-  function openBulk(type, from = 'deck') {
+  // from = 'set'：齊卡進度嗰邊欠嘅卡（ids）
+  function openBulk(type, from = 'deck', ids = []) {
     if (needLogin()) return;
-    const rows = from === 'list'
+    const rows = from === 'set' ? ids.map((id) => ({ c: S.byId.get(id), q: 1, b: best(id) })) : from === 'list'
       ? plain(slLoad()).filter((r) => r.g === GAME_ID).map((r) => ({ c: S.byId.get(r.c), q: r.q, b: best(r.c), custom: r.p != null, p: r.p }))
       : deckRows();
     if (!rows.length) return toast(T(from === 'list' ? '購物車未有卡' : '牌組未有卡牌'));
     bulkFrom = from;
     $('#bulkForm').reset();
     $('#bfType').value = type;
-    $('#bfTitle').textContent = T(from === 'list' ? (type === 'sell' ? '購物車：一次過放售' : '購物車：一次過放帖徵求') : type === 'sell' ? '由牌組一鍵出售' : '由牌組一鍵徵求');
+    $('#bfTitle').textContent = T(from === 'set' ? '齊卡：一次過徵求欠嘅卡' : from === 'list' ? (type === 'sell' ? '購物車：一次過放售' : '購物車：一次過放帖徵求') : type === 'sell' ? '由牌組一鍵出售' : '由牌組一鍵徵求');
     document.querySelector(`[name=bfSplit][value=${type === 'sell' ? 'each' : 'one'}]`).checked = true;
     $('#bfLang').value = S.lang;
     $('#bfCondWrap').hidden = $('#bfSuggest').hidden = type !== 'sell';
@@ -1024,6 +1029,7 @@ const Market = !GAME.trade ? undefined : (() => {
     Chat.init();
     Deals.init();
     Settings.init();
+    Me.init();
     await refresh();
     Cart.init();
     // 由另一隻遊戲嘅結算轉過嚟：打開放帖表格
@@ -1041,5 +1047,5 @@ const Market = !GAME.trade ? undefined : (() => {
     return { sell, want };
   }
 
-  return { init, refresh, render, renderCard, deckMatches, setTab, openPost, closePost: (id) => db.close(id), dropPhotos, gameInfo: (g) => info(g), needGame };
+  return { init, refresh, render, renderCard, deckMatches, setTab, openPost, openWant: (ids) => openBulk('want', 'set', ids), closePost: (id) => db.close(id), dropPhotos, gameInfo: (g) => info(g), needGame };
 })();
