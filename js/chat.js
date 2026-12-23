@@ -65,7 +65,7 @@ const Chat = (() => {
     renderMsgs(r.msgs, r.blocked);
   }
   // 名可以改，編號唔可以：等大家認到係咪同一個人
-  function title(c) { $('#chatName').innerHTML = esc(c.name) + (c.no ? ` <small>M${esc(c.no)}</small>` : ''); }
+  function title(c) { $('#chatName').innerHTML = esc(c.name) + (c.no && c.name !== 'M' + c.no ? ` <small>M${esc(c.no)}</small>` : ''); }
   function openChat(c, draft = '') {
     cur = c; sig = '';
     title(c);
@@ -74,7 +74,7 @@ const Chat = (() => {
     $('#chatForm').hidden = false;
     $('#chatText').value = draft;
     show('chat');
-    if (c.id) loadChat().then(loadList).catch((e) => toast(e.message)); else renderMsgs([], false);
+    if (c.id) loadChat().then(loadList).catch((e) => oops(T('載入唔到私訊'), e)); else renderMsgs([], false);
     if (matchMedia('(pointer: fine)').matches) $('#chatText').focus();
     tick();
   }
@@ -82,12 +82,12 @@ const Chat = (() => {
   async function start(listing, draft) {
     if (!Auth.user()) return Auth.open(T('私訊要先登入。'));
     try { const r = await rpc('chat_with', { p_listing: listing }); openChat({ id: r.chat, listing, name: r.name, no: r.no }, draft); }
-    catch (e) { toast(e.message); }
+    catch (e) { oops(T('操作唔成功'), e); }
   }
   function openList() {
     if (!Auth.user()) return Auth.open(T('登入之後先可以睇訊息。'));
     cur = null; show('list');
-    loadList().catch((e) => toast(e.message));
+    loadList().catch((e) => oops(T('載入唔到私訊'), e));
   }
   async function send(e) {
     e?.preventDefault();
@@ -99,7 +99,7 @@ const Chat = (() => {
       if (cur !== c) return;
       $('#chatText').value = ''; $('#chatMenu').hidden = false;
       await loadChat(); loadList().catch(() => {});
-    } catch (err) { toast(err.message); }
+    } catch (err) { oops(T('傳唔到訊息'), err); }
     finally { $('#chatSend').disabled = false; }
   }
   async function block(on, report) {
@@ -109,7 +109,7 @@ const Chat = (() => {
       await rpc('chat_block', { p_chat: c.id, p_on: on, p_report: !!report });
       toast(T(report ? '多謝檢舉' : on ? '已封鎖' : '已解除封鎖'));
       await loadChat(); loadList().catch(() => {});
-    } catch (e) { toast(e.message); }
+    } catch (e) { oops(T('操作唔成功'), e); }
   }
 
   // 定時更新：頁面收埋咗就停

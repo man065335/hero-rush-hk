@@ -47,11 +47,11 @@ const Settings = (() => {
       try {
         await Chat.rpc('save_my_info', { p_nickname: v.nickname, p_phone: v.phone, p_area: v.area });
         info = { ...info, ...v }; toast(T('已儲存會員資料'));
-      } catch (err) { toast(T('儲存唔到：') + err.message); } finally { b.disabled = false; }
+      } catch (err) { oops(T('儲存唔到'), err); } finally { b.disabled = false; }
     });
     $('#dataGet').addEventListener('click', async () => {
       try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await Chat.rpc('my_export'), null, 2)], { type: 'application/json' })); a.download = 'my-data.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-      catch (err) { toast(err.message); }
+      catch (err) { oops(T('操作唔成功'), err); }
     });
     $('#delForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -63,7 +63,7 @@ const Settings = (() => {
         for (let i = 0; i < photos.length; i += 100) await Market.dropPhotos({ id: '', mine: true, photos: photos.slice(i, i + 100) }, true); // 一定要核對咗密碼先刪
         ['hr_session', 'hr_cart', 'hr_cart_base', 'hr_owned', 'hr_owned_base', 'hr_contact', 'hr_mykeys'].forEach((k) => localStorage.removeItem(k));
         alert(T('帳戶已經刪除。')); location.reload();
-      } catch (err) { toast(err.message); } finally { b.disabled = false; $('#delPw').value = ''; }
+      } catch (err) { oops(T('操作唔成功'), err); } finally { b.disabled = false; $('#delPw').value = ''; }
     });
     let uid = Auth.user()?.id;
     Auth.onChange((u) => {

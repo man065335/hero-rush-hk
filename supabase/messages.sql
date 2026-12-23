@@ -67,10 +67,10 @@ alter table chat_messages enable row level security;
 alter table chat_reports enable row level security;
 revoke all on chats, chat_messages, chat_reports from anon, authenticated;
 
--- 對方見到嘅名：暱稱 → 登入 ID → 「會員」（內部用）
+-- 對方見到嘅名：暱稱 → 「會員」（內部用；members.sql 會改做暱稱 → 會員編號）。登入 ID 係用嚟登入嘅，唔可以俾其他人見到
 create or replace function member_name(p_user uuid) returns text
 language sql stable security definer set search_path = public as $$
-  select coalesce((select nickname from member_info where user_id = p_user), (select login_id from profiles where user_id = p_user), '會員');
+  select coalesce((select nickname from member_info where user_id = p_user), '會員');
 $$;
 
 -- 撳「私訊」：回傳帖主嘅名，同埋之前嘅對話（未傾過就係 null）

@@ -144,6 +144,7 @@ const Market = !GAME.trade ? undefined : (() => {
       if (msg === 'captcha failed') msg = T('真人驗證失敗，請重新再試');
       if (msg === 'bad photos') msg = T('相片上載唔完整，請再試');
       if (msg === 'login required') msg = T('請先登入');
+      if (msg === 'too many posts, try later') msg = T('放帖太密，請 10 分鐘後再試');
       if (/listings_game_check/.test(msg)) msg = T('呢隻遊戲嘅交易區仲未開放，過一陣再試');
       throw new Error(msg);
     }
@@ -206,7 +207,7 @@ const Market = !GAME.trade ? undefined : (() => {
   async function reveal(id) {
     if (CLOUD && !Auth.user()) return Auth.open(T('睇聯絡方法要先登入，咁樣可以防止有人用程式抄走大家嘅電話。'));
     const l = [all, ...Object.values(other).map((x) => x.posts)].flat().find((x) => x.id === id);
-    try { l.contact = await Chat.rpc('listing_contact', { p_id: id }); } catch (e) { return toast(e.message); }
+    try { l.contact = await Chat.rpc('listing_contact', { p_id: id }); } catch (e) { return oops(T('睇唔到聯絡方法'), e); }
     render(); if ($('#cardDlg').open) renderCard(S.dlgCard); if ($('#outDlg').open) renderCheckout();
   }
   const revealBtn = (l) => (l.contactType === 'dm' || l.contact ? '' : `<button type="button" data-reveal="${esc(l.id)}">${T('顯示 {c}', { c: CONTACT[l.contactType] })}</button>`);
@@ -695,7 +696,7 @@ const Market = !GAME.trade ? undefined : (() => {
     e.preventDefault();
     const card = $('#pfCard').value.trim().split(/\s+/)[0];
     const id = resolveId(card);
-    if (!id) return toast(T('請由清單揀選卡牌'));
+    if (!id) return oops(T('放唔到帖'), T('請由清單揀選卡牌'));
     const l = {
       type: $('#pfType').value, card: id, lang: $('#pfLang').value,
       price: $('#pfPrice').value ? Number($('#pfPrice').value) : null, qty: Number($('#pfQty').value) || 1,
@@ -703,7 +704,7 @@ const Market = !GAME.trade ? undefined : (() => {
       contactType: $('#pfContactType').value, contact: contactOf('#pf'),
       nickname: $('#pfNick').value.trim() || null, note: $('#pfNote').value.trim() || null,
     };
-    if (l.contact.length < 2) return toast(T('請填寫聯絡方法'));
+    if (l.contact.length < 2) return oops(T('放唔到帖'), T('請填寫聯絡方法'));
     localStorage.setItem('hr_contact', JSON.stringify({ type: l.contactType, contact: l.contact, nickname: l.nickname, area: l.area }));
     const btn = $('#pfSubmit'); btn.disabled = true;
     try {
@@ -714,7 +715,7 @@ const Market = !GAME.trade ? undefined : (() => {
       toast(T('已放帖！可以喺「我的帖子」修改或落架'));
       await refresh();
       renderGrid(false);
-    } catch (err) { toast(T('放帖失敗：') + err.message); }
+    } catch (err) { oops(T('放唔到帖'), err); }
     finally { btn.disabled = false; }
   }
 
@@ -780,13 +781,13 @@ const Market = !GAME.trade ? undefined : (() => {
     e.preventDefault();
     const type = $('#bfType').value;
     const items = bulkItems();
-    if (!items.length) return toast(T('請至少揀一張卡'));
-    if (items.length > 60) return toast(T('一個帖最多 60 款卡'));
-    if (type === 'sell' && items.some((it) => !it.p)) return toast(T('出售請為每張已揀嘅卡填售價'));
+    if (!items.length) return oops(T('放唔到帖'), T('請至少揀一張卡'));
+    if (items.length > 60) return oops(T('放唔到帖'), T('一個帖最多 60 款卡'));
+    if (type === 'sell' && items.some((it) => !it.p)) return oops(T('放唔到帖'), T('出售請為每張已揀嘅卡填售價'));
     const contact = contactOf('#bf');
-    if (contact.length < 2) return toast(T('請填寫聯絡方法'));
+    if (contact.length < 2) return oops(T('放唔到帖'), T('請填寫聯絡方法'));
     const split = items.length > 1 && document.querySelector('[name=bfSplit]:checked').value === 'each';
-    if (split && items.length > 10) return toast(T('逐張分開放帖一次最多 10 款，請揀「合併做一個帖」或者分批放'));
+    if (split && items.length > 10) return oops(T('放唔到帖'), T('逐張分開放帖一次最多 10 款，請揀「合併做一個帖」或者分批放'));
     const single = items.length === 1;
     const l = {
       type, lang: $('#bfLang').value, card: items[0].c,
@@ -813,7 +814,7 @@ const Market = !GAME.trade ? undefined : (() => {
       toast(split ? T('已放 {n} 個帖', { n: items.length }) : T('已放帖：{t} {n} 款卡', { t: T(type === 'sell' ? '出售' : '徵求'), n: items.length }));
       switchView('trade');
       setTab('mine');
-    } catch (err) { toast(T('放帖失敗：') + err.message); }
+    } catch (err) { oops(T('放唔到帖'), err); }
     finally { btn.disabled = false; }
   }
 
@@ -863,7 +864,7 @@ const Market = !GAME.trade ? undefined : (() => {
       try {
         await db.update(l.id, { price: one ? (p === '' ? null : Number(p)) : null, qty: one ? Math.min(99, Math.max(1, Math.round(Number($('#edQty').value)) || 1)) : l.qty, note: $('#edNote').value.trim() || null });
         $('#editDlg').close(); toast(T('已更新，有效期重新計 30 日')); await afterChange();
-      } catch (err) { toast(T('操作失敗：') + err.message); } finally { b.disabled = false; }
+      } catch (err) { oops(T('操作唔成功'), err); } finally { b.disabled = false; }
     });
     document.querySelectorAll('.mkNew').forEach((b) => b.addEventListener('click', () => openPost(null)));
     $('#mkRefresh').addEventListener('click', refresh);
@@ -971,7 +972,7 @@ const Market = !GAME.trade ? undefined : (() => {
           toast(T('多謝檢舉'));
         }
         await afterChange();
-      } catch (err) { toast(T('操作失敗：') + err.message); }
+      } catch (err) { oops(T('操作唔成功'), err); }
     });
   }
 

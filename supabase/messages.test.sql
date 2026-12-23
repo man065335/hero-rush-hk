@@ -6,7 +6,7 @@ begin
   select id into l1 from listings where user_id=u1 and status='active' limit 1;
   perform set_config('request.jwt.claims', json_build_object('sub',u2)::text, true);
   if auth.uid() <> u2 then raise exception 'claims'; end if;
-  r := chat_with(l1); log := log || ' with:' || (r->>'name'='test1' and r->>'chat' is null);
+  r := chat_with(l1); log := log || ' with:' || (r->>'name'='M'||member_no(u1) and r->>'chat' is null);
   c := chat_send(null,l1,' hello '); log := log || ' same:' || (chat_send(null,l1,'two')=c);
   r := chat_list(); log := log || ' list2:' || (jsonb_array_length(r)=1 and r->0->>'n'='0' and r->0->>'last'='two');
   perform save_my_info('阿二','9123 4567',''); log := log || ' info:' || (my_info()->>'phone'='9123 4567' and my_info()->>'area' is null);

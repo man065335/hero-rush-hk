@@ -54,12 +54,12 @@ const Auth = (() => {
     const h = new URLSearchParams(location.hash.slice(1));
     if (!h.get('access_token') && !h.get('error_description')) return;
     history.replaceState(null, '', location.pathname + location.search);
-    if (h.get('error_description')) return toast(T('登入失敗：') + h.get('error_description'));
+    if (h.get('error_description')) return oops(T('登入唔到'), h.get('error_description'));
     try {
       const u = await call('/user', { token: h.get('access_token') });
       save(toSession(Object.fromEntries(h), userOf(u)));
       toast(T('已登入：{e}', { e: u.email }));
-    } catch (e) { toast(T('登入失敗：') + e.message); }
+    } catch (e) { oops(T('登入唔到'), e); }
   }
 
   async function refresh() {
@@ -154,7 +154,7 @@ const Auth = (() => {
         $('#authPwForm').reset();
         $('#authDlg').close();
         toast(T(mode === 'up' ? '註冊成功，已登入：{e}' : '已登入：{e}', { e: user().name }));
-      } catch (err) { toast(err.message); }
+      } catch (err) { oops(T(mode === 'up' ? '註冊唔到' : '登入唔到'), err); }
       finally { btn.disabled = false; }
     });
     $('#authSetPwForm').addEventListener('submit', async (e) => {
@@ -163,7 +163,7 @@ const Auth = (() => {
       if (pw.length < PW_MIN) return toast(T('密碼最少 {n} 個字', { n: PW_MIN }));
       if (pw !== $('#authNewPw2').value) return toast(T('兩次輸入嘅密碼唔一樣'));
       try { await setPassword(pw); $('#authSetPwForm').reset(); toast(T('密碼已更新')); }
-      catch (err) { toast(T('改唔到密碼：') + err.message); }
+      catch (err) { oops(T('改唔到密碼'), err); }
     });
     $('#authBtn').addEventListener('click', () => open());
     $('#authClose').addEventListener('click', () => $('#authDlg').close());
@@ -177,7 +177,7 @@ const Auth = (() => {
         await sendLink(email);
         $('#authSent').textContent = T('登入連結已經寄咗去 {e}，請喺同一部機撳信入面嘅連結（可能喺垃圾郵件）。', { e: email });
         $('#authSent').hidden = false;
-      } catch (err) { toast(T('寄唔到登入連結：') + err.message); }
+      } catch (err) { oops(T('寄唔到登入連結'), err); }
       finally { btn.disabled = false; }
     });
   }

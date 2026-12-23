@@ -39,6 +39,11 @@ end $$;
 
 create or replace function member_no(p_user uuid) returns int
 language sql stable security definer set search_path = public as $$ select no from member_numbers where user_id = p_user $$;
+-- 對方見到嘅名：暱稱 → 會員編號（唔用登入 ID，費事洩漏登入資料）
+create or replace function member_name(p_user uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select nickname from member_info where user_id = p_user), 'M' || member_no(p_user), '會員');
+$$;
 
 -- ---------- 交易帖顯示編號 ----------
 -- 新欄要放最後；其餘同 privacy.sql 一樣；保持 security_invoker = false（唔好撳 Autofix）

@@ -17,7 +17,9 @@ const most = (l) => { const n = new Map(); for (const x of l) n.set(x, (n.get(x)
 
 // ---------- 日文：官網商品清單最新 10 款，逐張新卡開詳細頁（每 2 秒一張，每日最多 400 張） ----------
 // 官網用圖示代替嘅字：M 進化、稜鏡之星
-export const jaName = (s) => s.replace(/<span class="pcg pcg-megamark"><\/span>/g, 'M').replace(/<span class="pcg pcg-prismstar"><\/span>/g, '◇').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', '#039': "'" };
+export const plain = (s) => s.replace(/&(amp|lt|gt|quot|#039);/g, (_, e) => ENT[e]);
+export const jaName = (s) => plain(s.replace(/<span class="pcg pcg-megamark"><\/span>/g, 'M').replace(/<span class="pcg pcg-prismstar"><\/span>/g, '◇').replace(/<[^>]+>/g, ''));
 export function jaCard(cid, html, thumb, name, product) {
   const sub = html.match(/class="subtext[^"]*">([\s\S]*?)<\/div>/)?.[1] || '';
   const set = sub.match(/alt="([^"]+)"/)?.[1] || thumb.split('/').at(-2);
@@ -25,7 +27,7 @@ export function jaCard(cid, html, thumb, name, product) {
   const icon = (sub.match(/rarity\/ic_rare_([a-z0-9_]+)\.gif/i)?.[1] || '').toLowerCase().replace(/_c$/, '');
   const key = !icon && /ACE SPECのカードは/.test(html) ? 'ace' : icon; // ACE SPEC 官網冇稀有度圖示
   return {
-    id: `ja-${cid}`, cid, lang: 'ja', set, setName: product || set, number: num ? `${set}-${num[1]}` : `${set}-${cid}`, localId: num?.[1] || '', total: num?.[2] || '',
+    id: `ja-${cid}`, cid, lang: 'ja', set, setName: plain(product || set), number: num ? `${set}-${num[1]}` : `${set}-${cid}`, localId: num?.[1] || '', total: num?.[2] || '',
     rarity: RAR_JA[key] || (key ? key.toUpperCase() : ''), nameJa: jaName(name), nameZh: jaName(name), nameEn: '', dex: Number(html.match(/<h4>No\.(\d+)/)?.[1]) || null, imageUrl: PC + thumb,
   };
 }
@@ -86,6 +88,7 @@ export async function linkJa(ja, all = false) {
       if (n) (by.get(n) || by.set(n, []).get(n)).push(p);
     }
     for (const c of l) {
+      if (l.some((x) => x.localId === c.localId && x.nameJa !== c.nameJa)) continue; // 幾副預組共用卡號：淨靠卡號會配錯
       const ps = by.get(c.localId.replace(/^0+(?=\d)/, '')) || [], p = ps.find((x) => !/\(/.test(x.name)) || (ps.length === 1 ? ps[0] : null); // 有括號嘅係大師球閃等特別版
       if (p) { c.tp = p.productId; c.nameEn = p.name.replace(/\s+-\s+[\w/-]+$/, ''); }
     }
