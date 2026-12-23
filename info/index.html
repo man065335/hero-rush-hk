@@ -9,14 +9,16 @@
 <meta name="theme-color" content="#b31217">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="stylesheet" href="/css/style.css">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5}
+body{margin:0;font-size:16px;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5}
 a{color:inherit}
 [hidden]{display:none!important}
 button{font:inherit;cursor:pointer}
 header{color:#fff;background:linear-gradient(100deg,#7d0d10,#b31217 40%,#e23636);border-bottom:4px solid var(--accent2);padding:16px}
 .wrap{max-width:900px;margin:0 auto}
+.hd{display:flex;align-items:center;max-width:868px}
 h1{margin:0;font-size:22px;display:flex;align-items:center;gap:10px}
 main{padding:14px 16px 8px}
 h2{font-size:17px;margin:22px 0 8px}
@@ -27,7 +29,7 @@ h2{font-size:17px;margin:22px 0 8px}
 .btn{flex:none;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);text-decoration:none;font-size:14px;font-weight:700}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .empty{color:var(--muted);padding:26px 0;text-align:center}
-.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;background:var(--panel2);border:1px solid var(--line)}
+.tag{display:inline-block;color:inherit;font-size:11px;padding:0 6px;border-radius:4px;background:var(--panel2);border:1px solid var(--line)}
 ul{list-style:none;margin:0;padding:0}
 /* 升跌榜 */
 .mvHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -64,7 +66,14 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:24px 16px}
 <script src="/js/theme.js"></script>
 </head>
 <body class="home">
-<header><div class="wrap"><h1><a class="homeLogo" href="/" title="返主頁" aria-label="返主頁"><img src="/img/icon-192.png" width="40" height="40" alt=""></a><span id="title">升跌榜</span></h1></div></header>
+<header><div class="wrap hd"><h1><a class="homeLogo" href="/" title="返主頁" aria-label="返主頁"><img src="/img/icon-192.png" width="40" height="40" alt=""></a><span id="title">升跌榜</span></h1>
+    <div class="acts">
+      <button id="msgBtn" class="uiLang" type="button">信箱<span class="badge" id="msgN" data-noi18n></span></button>
+      <button id="setBtn" class="uiLang" type="button">設定</button>
+      <button id="uiLang" class="uiLang" type="button">EN</button>
+      <button id="authBtn" class="authBtn" type="button">登入</button>
+    </div>
+</div></header>
 <main class="wrap">
   <div class="seg" id="tabs">
     <button data-t="movers">升跌榜</button><button data-t="calendar">發售日曆</button><button data-t="shops">卡舖</button>
@@ -87,8 +96,16 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:24px 16px}
 </main>
 <footer><a href="/privacy/">私隱政策</a> · 價格只供參考；本網站與任何卡店無關。卡圖及卡名版權屬各遊戲版權持有人。</footer>
 <script src="/js/games.js"></script>
+<script src="/js/i18n.js"></script>
+<script src="/js/ui.js"></script>
 <script src="/js/config.js"></script>
-<script src="/js/mobile.js"></script>
+<script src="/js/auth.js"></script>
 <script src="/js/info.js"></script>
+<script src="/js/cart.js"></script>
+<script src="/js/chat.js"></script>
+<script src="/js/deals.js"></script>
+<script src="/js/settings.js"></script>
+<script src="/js/account.js"></script>
+<script src="/js/mobile.js"></script>
 </body>
 </html>

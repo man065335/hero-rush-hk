@@ -23,5 +23,32 @@
     {"id": "mycard", "name": "MY咭", "url": "https://www.mycard113hk.com", "ig": "https://www.instagram.com/mycard113", "phone": "6121 7343", "places": [{"area": "長沙灣", "addr": "長沙灣天悅廣場1樓113及133號店", "hours": "每日 13:00–20:30"}]},
     {"id": "topdraw", "name": "Topdraw", "url": "https://www.topdraw.hk", "ig": "https://www.instagram.com/topdrawhk", "phone": "6572 3153", "places": [{"area": "觀塘", "addr": "觀塘開源道72號溢財中心地下A2舖", "mtr": "觀塘站 B1 出口", "hours": "每日 13:00–00:00"}]},
     {"id": "top3", "name": "TOP3 Card Game", "url": "https://www.top3tcg.com", "phone": "9072 3581", "places": [{"area": "荔枝角", "addr": "荔枝角489-491號香港工業中心C座8樓4A室", "hours": "營業時間未有資料，去之前請先致電"}]}
-  ]
+  ],
+  "en": {
+    "觀塘": "Kwun Tong",
+    "荔枝角": "Lai Chi Kok",
+    "深水埗": "Sham Shui Po",
+    "銅鑼灣": "Causeway Bay",
+    "新蒲崗": "San Po Kong",
+    "尖沙咀": "Tsim Sha Tsui",
+    "長沙灣": "Cheung Sha Wan",
+    "每日 13:30–21:00": "Daily 13:30–21:00",
+    "每日 11:00–23:00": "Daily 11:00–23:00",
+    "每日 13:00–21:00": "Daily 13:00–21:00",
+    "每日 11:30–23:30": "Daily 11:30–23:30",
+    "每日 13:00–23:00": "Daily 13:00–23:00",
+    "每日 13:00–20:30": "Daily 13:00–20:30",
+    "每日 13:00–00:00": "Daily 13:00–00:00",
+    "星期一至五 15:00–20:00；星期六、日 14:00–20:00": "Mon–Fri 15:00–20:00; Sat–Sun 14:00–20:00",
+    "官網寫 15:00–21:00；IG 寫星期二至日 15:00–22:00": "Website says 15:00–21:00; Instagram says Tue–Sun 15:00–22:00",
+    "官網冇寫，去之前問清楚": "Not listed on their website. Please check before you go",
+    "星期一至四 14:00–21:00；星期五至日 14:00–22:00": "Mon–Thu 14:00–21:00; Fri–Sun 14:00–22:00",
+    "星期二、五 14:00–23:00；星期三、四 18:30–23:00；星期六日及假日 14:00–20:00；星期一休息": "Tue, Fri 14:00–23:00; Wed, Thu 18:30–23:00; Sat, Sun and holidays 14:00–20:00; closed Mon",
+    "營業時間未有資料，去之前請先致電": "Opening hours unknown. Please call before you go",
+    "觀塘站 A2 出口行約 3 分鐘": "About 3 min walk from Kwun Tong Station Exit A2",
+    "觀塘站 B1 出口": "Kwun Tong Station Exit B1",
+    "銅鑼灣站 E 出口行約 2 分鐘": "About 2 min walk from Causeway Bay Station Exit E",
+    "鑽石山站 A 出口行約 5 分鐘": "About 5 min walk from Diamond Hill Station Exit A",
+    "鑽石山站 A2 出口行約 3 分鐘": "About 3 min walk from Diamond Hill Station Exit A2"
+  }
 }

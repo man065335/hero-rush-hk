@@ -18,3 +18,11 @@
 .homeLogo { flex: none; display: block; line-height: 0; border-radius: 9px; }
 .homeLogo img { display: block; width: 40px; height: 40px; }
 .homeLogo:hover img, .homeLogo:focus-visible img { filter: brightness(1.15); }
+
+/* 主頁、行情頁右上角嘅掣（信箱、設定、語言、登入） */
+.acts { display:flex; gap:8px; margin-left:auto; font-size:14px; }
+.acts button { margin:0; color:#fff; background:#0004; border-color:#fff7; }
+.acts button:hover { border-color:#fff; }
+.acts .authBtn { color:#a30f14; background:#fff; border-color:#fff; font-weight:700; }
+.acts .badge { margin-left:4px; }
+.acts .badge:empty { display:none; }
