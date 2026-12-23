@@ -1,5 +1,5 @@
 'use strict';
-// App 版面（手機）：底部導航、右上角選單、「我的」頁、篩選彈出、返回鍵。主頁（index.html）同遊戲頁（app.html）共用。
+// App 版面（手機）：底部導航、右上角選單、篩選彈出、返回鍵；「我的」頁（電腦都有）。主頁（index.html）同遊戲頁（app.html）共用。
 (() => {
   const inGame = typeof S !== 'undefined';
   const mq = matchMedia('(max-width: 860px)');
@@ -22,6 +22,12 @@
   nav.className = 'appNav';
   nav.innerHTML = TABS.map(([v, label]) => `<a href="${v === 'home' ? '/' : `/${game}/#view=${v}`}" data-view="${v}"${v === (inGame ? 'market' : 'home') ? ' class="active"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[v]}</svg><span>${tr(label)}</span>${v === 'deck' || v === 'me' ? '<span class="n"></span>' : ''}</a>`).join('');
   document.body.append(nav);
+  // 去「我的」：設定視窗入面嗰行、主頁右上角
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#setMe, #meBtn')) return;
+    if (!inGame) { location.href = `/${game}/#view=me`; return; }
+    q('#setDlg').close(); switchView('me');
+  });
   if (!inGame) return;
 
   nav.addEventListener('click', (e) => {
@@ -36,11 +42,9 @@
     if (link) history.replaceState(null, '', location.pathname + location.search);
     const tab = link === 'mine' ? 'mine' : history.state?.tab; // mine：其他遊戲嘅「帖子快過期」提示
     if (tab) Market.setTab(tab);
-    switchView(want === 'me' && !mq.matches ? 'market' : want);
+    switchView(want);
   }
 
-  // 「我的」頁只係手機版有：拉闊視窗就返去比價
-  mq.addEventListener('change', () => { if (!mq.matches && q('#view-me').classList.contains('active')) switchView('market'); });
   // 牌組張數、登入名：跟住原本嗰兩個元件更新
   const follow = (el, fn) => { fn(); new MutationObserver(fn).observe(el, { childList: true, characterData: true, subtree: true, attributes: true }); };
   follow(q('#deckCountBadge'), () => { const n = q('#deckCountBadge').textContent.trim(); nav.querySelector('[data-view=deck] .n').textContent = n === '0' ? '' : n; });
@@ -115,17 +119,22 @@
   const item = (tag, attr, icon, text, n = '') => `<${tag} ${attr}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg><span>${esc(text)}</span>${n ? `<span class="badge">${esc(n)}</span>` : ''}</${tag}>`;
   const click = (id, icon, text, n) => ($(id).hidden ? '' : item('button', `type="button" data-click="${id}"`, icon, text, n));
   const link = (href, icon, text) => item('a', `href="${href}"`, icon, T(text));
+  const info = () => link('/info/#movers', 'up', '升跌榜') + link('/info/#calendar', 'cal', '發售日曆') + link('/info/#shops', 'shop', '香港卡舖');
+  const nav = document.querySelector('.appNav');
   const show = (on) => {
-    if (on) box.innerHTML = click('#authBtn', 'me', $('#authBtn').classList.contains('on') ? $('#authBtn').title : T('登入／註冊'))
+    // 電腦版：登入、信箱、設定已經喺旁邊，呢度放手機底部嗰五個掣
+    if (on && matchMedia('(min-width: 861px)').matches) box.innerHTML = nav.innerHTML + '<hr>' + info() + '<hr>' + ($('#setBtn').hidden ? '' : item('button', 'type="button" data-report', 'fb', T('回報問題')));
+    else if (on) box.innerHTML = click('#authBtn', 'me', $('#authBtn').classList.contains('on') ? $('#authBtn').title : T('登入／註冊'))
       + click('#msgBtn', 'msg', T('信箱'), $('#msgN').textContent) + click('#setBtn', 'set', T('設定')) + click('#uiLang', 'lang', UI === 'en' ? '中文' : 'English')
-      + '<hr>' + link('/info/#movers', 'up', '升跌榜') + link('/info/#calendar', 'cal', '發售日曆') + link('/info/#shops', 'shop', '香港卡舖')
+      + '<hr>' + info()
       + '<hr>' + ($('#setBtn').hidden ? '' : item('button', 'type="button" data-report', 'fb', T('回報問題'))) + link('/privacy/', 'lock', '私隱政策');
     box.hidden = !on; btn.setAttribute('aria-expanded', on);
   };
   btn.addEventListener('click', () => show(box.hidden));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) { show(false); btn.focus(); } });
   box.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
+    const b = e.target.closest('button'), v = e.target.closest('[data-view]');
+    if (v) { e.preventDefault(); show(false); nav.querySelector(`[data-view=${v.dataset.view}]`).click(); return; }
     if (b || e.target.closest('a')) show(false);
     if (b) b.dataset.click ? $(b.dataset.click).click() : Settings.report('');
   });
