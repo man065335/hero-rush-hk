@@ -137,6 +137,29 @@ const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y)
 const bare = (s) => s.replace(/（[^（）]*）$/, '');
 function applyZh(cards, zh) { let n = 0; for (const c of cards) { const z = zh[bare(c.nameJa)], v = z ? z + c.nameJa.slice(bare(c.nameJa).length) : c.nameZh; if (v !== c.nameZh) { c.nameZh = v; n++; } } return n; }
 
+// 清走信唔過嘅價，回傳清走咗幾多個
+export function dropOdd(prices, byId) {
+  let n = 0;
+  const keep = (id, f) => { const l = prices[id].filter(f); n += prices[id].length - l.length; if (l.length) prices[id] = l; else delete prices[id]; };
+  // 佔位價：新系列未定價，間舖成套寫同一個價（例如全部 $999）。同舖同系列 5 張或以上同價（$500 起），而且貴到離譜、貴過其他舖 4 倍，或者普通卡同頂級卡都係呢個價，就當係
+  const same = {};
+  for (const [id, l] of Object.entries(prices)) for (const o of l) if (o.region !== 'overseas' && o.price >= 500) (same[`${o.shop}|${byId.get(id)?.set}|${o.price}`] ||= []).push([id, o]);
+  const fake = new Set();
+  for (const g of Object.values(same)) {
+    if (g.length < 5) continue;
+    const gap = median(g.flatMap(([id, o]) => { const x = prices[id].filter((y) => y.shop !== o.shop).map((y) => y.price); return x.length ? [o.price / Math.min(...x)] : []; }));
+    if (g[0][1].price >= 10000 || gap >= 4 || (g.length >= 10 && new Set(g.map(([id]) => byId.get(id)?.rarity)).size >= 4)) for (const [id, o] of g) fake.add(o);
+  }
+  for (const id of new Set(Object.keys(prices))) keep(id, (o) => !fake.has(o));
+  // 防配錯：3 個或以上報價時，貴過中位數 10 倍嘅多數係特別版；香港舖平過中位數 8 倍嘅多數係攞咗普通版嘅價
+  for (const [id, l] of Object.entries(prices)) {
+    if (l.length < 3) continue;
+    const mid = [...l].sort((a, b) => a.price - b.price)[l.length >> 1].price;
+    keep(id, (o) => (o.price < 50 || o.price <= mid * 10) && !(mid >= 200 && o.region !== 'overseas' && o.price * 8 < mid));
+  }
+  return n;
+}
+
 export async function runPrices(G, skipHeavy = false) {
   const cards = unpackCards(await readJson(G.dir + 'cards.json', [])), old = unpackPrices(await readJson(G.dir + 'prices.json', { prices: {} }));
   const X = { cards, byId: new Map(cards.map((c) => [c.id, c])), byNumber: new Map() };
@@ -168,8 +191,8 @@ export async function runPrices(G, skipHeavy = false) {
       const lowest = new Map(); // 同一間舖同一張卡有幾個 listing：有貨先，再揀最平
       for (const r of rows) {
         const price = os ? r1(r.price * rate) : r.price;
-        // $0、$9,999、$99,999… 係「未定價／缺貨」佔位價
-        if (!(price >= (os ? 0.1 : 1)) || price >= 99999 || r.price === 9999) continue;
+        // $0、$9,999、$99,999… 係「未定價／缺貨」佔位價；HKTCG 嘅價睇落係原價乘 1.4，所以佢嘅 9999 會變 13999
+        if (!(price >= (os ? 0.1 : 1)) || price >= 99999 || r.price === 9999 || r.price === 13999) continue;
         const id = r.id || G.match(r, X, shop.id);
         if (!id) { unmatched.push(`${shop.id}: ${r.title} $${price} [${r.sku || ''} ${r.file || ''}]`); continue; }
         n++;
@@ -184,14 +207,7 @@ export async function runPrices(G, skipHeavy = false) {
     } catch (e) { keepOld(`FAILED (${e.message})`); }
   }
   for (const l of Object.values(prices)) l.sort((a, b) => a.price - b.price);
-  // 防配錯：3 個或以上報價時，貴過中位數 10 倍嘅多數係特別版
-  let dropped = 0;
-  for (const [id, l] of Object.entries(prices)) {
-    if (l.length < 3) continue;
-    const mid = l[l.length >> 1].price;
-    prices[id] = l.filter((o) => o.price < 50 || o.price <= mid * 10);
-    dropped += l.length - prices[id].length;
-  }
+  const dropped = dropOdd(prices, X.byId);
   report.push(`outliers dropped: ${dropped}`);
 
   await saveHistory(G, prices);
