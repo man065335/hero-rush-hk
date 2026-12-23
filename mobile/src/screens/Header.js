@@ -21,6 +21,7 @@ const LOGO = {
   ultraman: [require('../../assets/games/ultraman-bar.webp'), 431 / 160],
   nikke: [require('../../assets/games/nikke-bar.webp'), 431 / 160],
   'fusion-world': [require('../../assets/games/fusion-world-bar.webp'), 431 / 160],
+  godzilla: [require('../../assets/games/godzilla-bar.webp'), 431 / 160],
 };
 const Logo = ({ id, h }) => <Image source={LOGO[id][0]} style={{ height: h, width: h * LOGO[id][1], borderRadius: 6 }} />;
 
