@@ -1,7 +1,7 @@
 // 新遊戲共用引擎。每隻遊戲只需要喺 scripts/games/<遊戲>/game.mjs 寫：點攞官方卡表（catalog）、點由卡舖標題配返張卡（match）、原盒標題點認系列（sealed）。
 // 輸出全部用慳位格式（scripts/pack.mjs）：cards.json、prices.json、history/<0–63>.json、sealed.json、shop-days.json
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { sleep, shopifyCollection, shopage, tcgcsv, overtimeSealed } from '../shops.mjs';
+import { sleep, shopifyCollection, shopage, shoplineCategory, tcgcsv, overtimeSealed } from '../shops.mjs';
 import { fetchFx } from '../overseas.mjs';
 import { marketPrices } from '../market-prices.mjs';
 import { shopDays } from '../shop-days.mjs';
@@ -37,6 +37,11 @@ const META = {
   bg: { id: 'bg', name: 'BATTLEGROUND (BG TCG)', url: 'https://bgtcg.com', platform: 'Shopify', host: 'bgtcg.com', gap: 4000 },
   cardslash: { id: 'cardslash', name: 'Card Slash', url: 'https://www.cardslash.com.hk', platform: 'Shopage', domain: 'www.cardslash.com.hk' },
   championhall: { id: 'championhall', name: 'Champion Hall TCG', url: 'https://www.championhalltcg.com', platform: 'Shopage', domain: 'www.championhalltcg.com' },
+  mycard: { id: 'mycard', name: 'MY咭', url: 'https://www.mycard113hk.com', platform: 'Shopage', domain: 'www.mycard113hk.com' },
+  top3: { id: 'top3', name: 'TOP3 Card Game', url: 'https://top3tcg.com', platform: 'Shopage', domain: 'top3tcg.com' },
+  bravesoul: { id: 'bravesoul', name: '闘卡魂 Brave Soul', url: 'https://www.bravesoulcard.com', platform: 'Shopline', origin: 'https://www.bravesoulcard.com' },
+  logicdream: { id: 'logicdream', name: 'Logic Dream', url: 'https://www.logicdreamhk.com', platform: 'Shopline', origin: 'https://www.logicdreamhk.com' },
+  topdraw: { id: 'topdraw', name: 'Topdraw', url: 'https://www.topdraw.hk', platform: 'Shopline', origin: 'https://www.topdraw.hk' },
   overtime: { id: 'overtime', name: 'OverTime TCG', url: 'https://ottcg.hk', platform: 'Storeberry' }, // 淨係原盒
 };
 // 圖檔名好多時就係官方編號，例如 BT27-104_P2.png、UA59BT_UPD-1-081_p2_c777….png
@@ -56,6 +61,11 @@ async function fetchRows(id, src) {
   if (process.env.SKIP_SHOPS?.split(',').includes(id)) throw new Error('skipped for this run');
   if (id === 'overtime') return (await overtimeSealed()).filter((r) => src.test(r.title)).map((r) => ({ ...r, sku: '', img: r.imageUrl, file: '', tags: '', type: '' }));
   if (m.domain) return (await shopage(m.domain, src)).map((r) => ({ title: r.title, price: r.price, inStock: r.inStock, sku: r.sku || '', img: r.imageUrl, file: fileOf(r.imageUrl), tags: '', type: '' }));
+  if (m.origin) {
+    const l = [];
+    for (const c of [src].flat()) l.push(...await shoplineCategory(m.origin, encodeURIComponent(c)));
+    return l.filter((r) => r.price > 0).map((r) => ({ title: r.title, price: r.price, inStock: r.inStock, sku: '', img: r.imageUrl, file: '', tags: '', type: '' })); // 售罄嘅冇標價
+  }
   const out = [], seen = new Set();
   for (const h of [src].flat()) {
     for (const p of await shopifyCollection(m.host, encodeURIComponent(h), m.gap)) {

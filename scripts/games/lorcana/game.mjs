@@ -24,6 +24,8 @@ export default {
     hk('beehive', 'disney-lorcana-en-ver', 'en'),
     hk('bg', 'single-card-lorcana', 'en'),
     hk('cardslash', (n) => /^Disney Lorcana$/i.test(n), 'en'),
+    hk('bravesoul', 'disney-lorcana-single', 'en'),
+    hk('top3', (n) => /Lorcana\(Singles\)/i.test(n), 'en'),
     tcgplayer([CAT]),
   ],
   match,
@@ -38,8 +40,10 @@ export default {
 };
 function match(r, X) {
   if (/日版|日文|\bJP\b|簡中|法文/.test(r.title)) return null;
-  const s = r.sku.match(/^DL-EN-(\w+?)-(\d+)$/i), b = r.title.match(/^Set\s*(\d+)\s*-\s*(\d+)\b/i), e = r.title.match(/^(\d+)\/\d+\s*(?:·EN·|- EN-)(\w+)/);
-  const id = s ? find(s[1].replace(/^0+/, ''), s[2], X) : b ? find(b[1], b[2], X) : e ? find(e[2], e[1], X) : null;
+  const s = r.sku.match(/^DL-EN-(\w+?)-(\d+)$/i), b = r.title.match(/^Set\s*(\d+)\s*-\s*(\d+)\b/i), e = r.title.match(/^(\d+)\/\d+\s*(?:·EN·|-\s?EN-)(\w+)/);
+  // Brave Soul：「Hyperia City - 183/204 Chief Bogo – …」「Disney Lorcana Promo - 5/RPH EN 14 Nick Wilde」
+  const v = r.title.match(/^(.+?) - (\d+)\/(\w+)\s/), vs = v && (/^\d+$/.test(v[3]) ? String(NAMES.findIndex((x) => plain(x) === plain(v[1])) + 1) : v[3]);
+  const id = s ? find(s[1].replace(/^0+/, ''), s[2], X) : b ? find(b[1], b[2], X) : e ? find(e[2], e[1], X) : v ? find(vs, v[2], X) : null;
   // 普通罕貴度嘅閃卡係另一個價
   return id && /foil|閃/i.test(r.title) && !/non-?\s?foil|非閃/i.test(r.title) && !/enchanted|epic|iconic/i.test(X.byId.get(id).rarity) ? null : id;
 }

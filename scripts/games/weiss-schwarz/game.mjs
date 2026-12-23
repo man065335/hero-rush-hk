@@ -19,6 +19,8 @@ const codes = (cards) => {
   return cards;
 };
 
+const topdraw = hk('topdraw', 'weiß-schwarz', 'ja'); // 「【GIM/W124-032 CR】…」
+const brave = hk('bravesoul', 'weiss-schwarz-single-cards', 'ja'); // 卡號前面有作品名
 export default {
   id: 'weiss-schwarz', dir: 'data/weiss-schwarz/', langs: ['ja'],
   async catalog(old) {
@@ -41,7 +43,7 @@ export default {
     return codes(l.filter((c) => !seen.has(c.id) && seen.add(c.id)));
   },
   index(X) { X.up = new Map(X.cards.map((c) => [c.number.toUpperCase(), c.id])); X.sets = [...new Map(X.cards.map((c) => [c.set, { set: c.set, kind: c.kind, name: c.setName }])).values()].map((s) => ({ ...s, vol: volOf(s.name), key: clean(s.name) })); },
-  shops: [hk('beehive', 'ws單卡', 'ja')],
+  shops: [hk('beehive', 'ws單卡', 'ja'), { ...topdraw, fetchListings: async () => (await topdraw.fetchListings()).map((r) => ({ ...r, title: r.title.replace(/^【([^】]+)】/, '$1 ') })) }, { ...brave, fetchListings: async () => (await brave.fetchListings()).map((r) => ({ ...r, title: r.title.replace(/^.* - ?(?=[A-Za-z0-9]+\/)|^.*?(?=[A-Z0-9]+\/WE?\d)/, '') })) }],
   match: (r, X) => X.up.get(r.title.toUpperCase().match(NUM)?.[1]) || null,
   sealed: { src: { beehive: ['weiβ-schwarz', 'ws單包'] }, set: setOf, skip: /英文版|Vol\.1[＆&]Vol\.2|Rose|WSR|Blau|WSB|先攻後攻|已開封|Chronicle|禮盒|套裝/i, packs: () => null },
 };

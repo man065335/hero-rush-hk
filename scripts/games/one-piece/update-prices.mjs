@@ -151,7 +151,16 @@ for (const shop of shops.filter((s) => !s.disabled)) {
     report.push(`${shop.id}: ${rows.length} listings, ${matched} matched (${Date.now() - t0}ms)`);
   } catch (e) { keepOld(`FAILED (${e.message})`); }
 }
-for (const list of Object.values(prices)) list.sort((a, b) => a.price - b.price);
+// 防配錯：同一張卡有 3 個或以上報價時，貴過中位數 10 倍嗰啲多數係特別版，唔收（同高達一樣）
+let dropped = 0;
+for (const [id, list] of Object.entries(prices)) {
+  list.sort((a, b) => a.price - b.price);
+  if (list.length < 3) continue;
+  const mid = list[list.length >> 1].price;
+  prices[id] = list.filter((o) => o.price < 50 || o.price <= mid * 10);
+  dropped += list.length - prices[id].length;
+}
+report.push(`outliers dropped: ${dropped}`);
 
 // 卡舖收卡價：每日一次。有官方版本編號就直接用，冇就跟卡舖標題配
 const { buy, report: buyRep, unmatched: buyUn } = await buyPrices({ beehive: [[1599, 'ja']], hktcg: 'onepiece', bg: 'One Piece' }, matchBuy, old.buy, prices, only ? !only.includes('buy') : skipHeavy);

@@ -103,10 +103,11 @@ export default {
     X.en = new Map(l.map((c) => [key(c.src), c.set])); X.loose = new Map(l.map((c) => [loose(c.src), c.set])); X.codes = new Set(l.map((c) => c.set));
     X.jp = l.map((c) => [key(c.setName), c.set]).sort((a, b) => a[0].length - b[0].length); // 短名先：主系列排喺「＋１ボーナスパック」前面
   },
-  shops: [hk('beehive', '遊戲王單卡', 'ja'), hk('hktcg', '遊戲王-yu-gi-oh', 'ja'), hk('bg', 'single-card-yu-gi-oh-you-xi-wang', 'ja')],
+  shops: [hk('beehive', '遊戲王單卡', 'ja'), hk('hktcg', '遊戲王-yu-gi-oh', 'ja'), hk('bg', 'single-card-yu-gi-oh-you-xi-wang', 'ja'), hk('mycard', (n) => /^遊戲王 單卡 \(日文\)/.test(n), 'ja')],
   match,
   // BG 嘅標題有香港中文名：「YAC1-JP088 復活史萊姆 | UR | 黑白」。同名嘅卡全部跟用，等人可以打中文搵
-  zh: (r, shop) => { const n = shop === 'bg' && r.title.match(/^\S+-JP\S*\s+([^|]+?)\s*(?:\||$)/)?.[1].replace(/\s*[(（].*$/, ''); return n && /\p{Script=Han}/u.test(n) && !/[\u3040-\u30ff]/.test(n) ? n : null; },
+  // MY咭：「MVB1-JP055 (UR)機動要塞 メタル・ホールド(機動要塞 金屬據點)」
+  zh: (r, shop) => { const n = shop === 'mycard' ? r.title.match(/-JP\w+\s*(?:\([A-Z0-9/]+\))?[^()]+\(([^()]+)\)/)?.[1].trim().replace(SIMP, (ch) => HANT[HANT.indexOf(ch) + 1]) : shop === 'bg' && r.title.match(/^\S+-JP\S*\s+([^|]+?)\s*(?:\||$)/)?.[1].replace(/\s*[(（].*$/, ''); return n && /\p{Script=Han}/u.test(n) && !/[\u3040-\u30ff]/.test(n) ? n : null; },
   buy: { src: { beehive: [[2482, 'ja']] }, match },
   sealed: {
     src: { beehive: ['遊戲王', '遊戲王-單包'], bg: 'products-yu-gi-oh' }, skip: /\bAE\b|亞英|亞洲|港版|catalog|book|duel set|artwork series/i, packs: () => null,
@@ -122,10 +123,17 @@ export default {
 const loose = (s) => key(s).replace(/^the/, '').replace('lighting', 'lightning').replace(/s/g, ''); // 卡舖標題成日漏咗 The 同 ’s
 function key(s) { return norm(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); }
 const SHOP = { SER: 'SE', SCR: 'SE', SE: 'SE', PSER: 'PSE', PSE: 'PSE', QCSE: 'QSE', QSER: 'QSE', QSE: 'QSE', '20TH': '20SE', '20SER': '20SE', '20SE': '20SE', UTR: 'UL', ULR: 'UL', UL: 'UL', GHR: 'HR', HR: 'HR', EXSE: 'EXSE', EXSER: 'EXSE', ESR: 'EXSE', NP: 'NPR', NPR: 'NPR', GMR: 'GMR', GSE: 'GSE', GSER: 'GSE', PGR: 'PG' };
-function match(r, X) {
+// 舖頭打錯嘅簡體字（單數位 = 簡體，跟住嗰個 = 繁體）；淨係收肯定係簡體嘅，「征」「里」呢啲繁體都有用，唔郁
+const HANT = [...'黄黃刹剎猫貓鲉鮋装裝双雙恒恆叠疊赑贔屃屓猪豬枢樞静靜眦眥蛮蠻堕墮'], SIMP = new RegExp(`[${HANT.filter((_, i) => i % 2 === 0).join('')}]`, 'g');
+function match(r, X, shop) {
   const n = r.title.match(/\b([A-Z0-9]{3,4}-JP[A-Z]?\d{2,3})\b/)?.[1], l = X.byNumber.get(n);
   if (!l) return null;
   if (/黑白/.test(r.title)) return null; // 同號同罕貴度嘅漫畫黑白版，卡表冇分
+  if (shop === 'mycard') { // 寫幾個罕貴度（UR/SER）但得一個價嘅唔知係邊款，唔收；冇寫嘅要張卡得一款先收
+    if (/瑕疵|傷|異圖|亞英/.test(r.title)) return null;
+    const k = r.title.match(/-JP\w+\s*\(([A-Z0-9/]+)\)/)?.[1], c = k ? l.filter((x) => x.rarity === (SHOP[k] || k)) : l;
+    return c.length === 1 ? c[0].id : null;
+  }
   const w = r.title.includes('|') ? r.title.split('|')[1].trim().split(' ')[0] : r.title.trim().split(' ').at(-1), k = SHOP[w.toUpperCase()] || w.toUpperCase();
   const c = l.filter((x) => x.rarity === k);
   return c.length === 1 || c.length > 1 && !/新|異/.test(r.title) ? c[0].id : null;

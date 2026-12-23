@@ -1,5 +1,5 @@
-// 奧特曼 Ultraman Card Game（日文版）。卡表同卡圖：官方 API。香港暫時得原盒有價，未見有卡舖賣單卡
-import { page } from '../engine.mjs';
+// 奧特曼 Ultraman Card Game（日文版）。卡表同卡圖：官方 API。單卡價：闘卡魂 Brave Soul
+import { hk, norm, page } from '../engine.mjs';
 import { sleep } from '../../shops.mjs';
 
 const API = 'https://api.ultraman-cardgame.com/api/v1/jp/cards?page=';
@@ -18,10 +18,21 @@ export default {
     const at = new Map(); for (const c of cards) at.set(c.set, Math.max(at.get(c.set) || 0, c.seq));
     return cards.sort((a, b) => (a.set === 'PR') - (b.set === 'PR') || at.get(b.set) - at.get(a.set) || a.number.localeCompare(b.number, 'en', { numeric: true }) || a.variant - b.variant).map(({ seq, ...c }) => c);
   },
-  shops: [], match: () => null,
+  shops: [hk('bravesoul', 'ultraman-tcg-single', 'ja')],
+  index(X) { X.at = new Map(); for (const c of X.cards) { const k = verOf(c.number); if (k) (X.at.get(k) || X.at.set(k, []).get(k)).push(c); } },
+  match(r, X) {
+    if (/WINNER|full set|優勝|簽名/i.test(r.title)) return null;
+    const l = X.at.get(verOf(r.title)) || [];
+    return l.length === 1 ? l[0].id : null;
+  },
   sealed: {
     src: { beehive: 'ultraman-tcg', championhall: (n) => /Ultraman/i.test(n) }, skip: /英文|-EN\]|US\]|collection|extra set/i,
     set: (t, X) => { const s = t.match(/(?<![A-Z\d])((?:EXB|EXD|EXS|EXC|EX|BP|SD|LTP)\d{2})(?!\d)/i)?.[1].toUpperCase(); return s && X.cards.some((c) => c.set === s) ? s : null; }, packs: () => null,
     type: (t, s) => (/^(SD|EXD)/.test(s) ? 'deck' : null), // SD、EXD = 預組
   },
 };
+// 「AP(17/20)BP09-092」「(PR-099)BP02-043」「LTP01-001 / BP01-007」→ 版本|原卡號。「(17/20)」只係異畫第幾張，唔使理
+function verOf(t) {
+  const m = norm(t).toUpperCase().match(/^(?:.*? - ?)??((?:[A-Z]*SP|AP-S|AP|UR|GR|EXP|[([]?(?:PR|LTP\d\d|EXS\d\d|UD\d\d|Y\d\d)-P?\d+[)\]]?|[([]?BP\d\d-?RE[)\]]?|\(EXP\))?)\s*(?:\(\d+\/\d+\))?\s*\/?\s*((?:BP|EXB|SD|UD|EXD|EX)\d\d-\d{3}|PR-\d{3})/);
+  return m && `${m[1].replace(/[^A-Z0-9]/g, '')}|${m[2]}`;
+}

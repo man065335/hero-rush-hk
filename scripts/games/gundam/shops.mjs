@@ -1,7 +1,7 @@
 // 香港賣高達卡牌遊戲（GUNDAM CARD GAME）單卡嘅卡舖。每間：fetchListings() -> [{title, price, inStock, url, imageUrl, lang}]
 // 用法：node scripts/games/gundam/shops.mjs [overtime bg playersclub cardslash]
 import { pathToFileURL } from 'node:url';
-import { get, sleep, shopifyCollection, shopage, beehive, setsOf } from '../../shops.mjs';
+import { get, sleep, shopifyCollection, shoplineCategory, shopage, beehive, setsOf } from '../../shops.mjs';
 
 const CARD_NO = /\b(GD|ST|EB|PR|EXB?R?P?)\d{2}-\d{3}\b|\bEX[A-Z]{1,3}-\d{3}\b/i;
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
@@ -93,6 +93,27 @@ export const shops = [
     async fetchListings() {
       const rows = await shopage('www.cardslash.com.hk', (n) => /gundam|高達|ガンダム|GCG/i.test(n));
       return rows.filter((r) => CARD_NO.test(r.title)).map((r) => ({ ...r, lang: guessLang(r.title) }));
+    },
+  },
+  {
+    id: 'bravesoul', name: '闘卡魂 Brave Soul', url: 'https://www.bravesoulcard.com', platform: 'Shopline',
+    async fetchListings() {
+      const rows = await shoplineCategory('https://www.bravesoulcard.com', 'gcg-single');
+      return rows.filter((r) => CARD_NO.test(r.title) && r.price > 0 && !/PRカード|ボーナス|起始牌組/.test(r.title)).map((r) => ({ ...r, lang: 'ja' }));
+    },
+  },
+  {
+    id: 'topdraw', name: 'Topdraw', url: 'https://www.topdraw.hk', platform: 'Shopline',
+    async fetchListings() {
+      const rows = await shoplineCategory('https://www.topdraw.hk', 'gundam-cgc-japanese');
+      return rows.filter((r) => /^【(GD|ST|EB)\d+-\d{3}/.test(r.title) && r.price > 0 && !/バトル|限定戦|構築戦|パック|収録|記念/.test(r.title)).map((r) => ({ ...r, title: r.title.replace(/[【】]/g, ' ').trim(), lang: 'ja' }));
+    },
+  },
+  {
+    id: 'top3', name: 'TOP3 Card Game', url: 'https://top3tcg.com', platform: 'Shopage',
+    async fetchListings() {
+      const rows = await shopage('top3tcg.com', (n) => /Gundam CG \(散卡/i.test(n));
+      return rows.filter((r) => CARD_NO.test(r.title) && r.price > 0 && !/\((?:SP|LK|Token)\)/i.test(r.title)).map((r) => ({ ...r, title: r.title.replace(/\((LR|SR|R|U|C|P)(\+*)\)/, ' $1$2 '), lang: guessLang(r.title) })); // 「(C)」會撞正品相 C 級嘅寫法
     },
   },
 ];

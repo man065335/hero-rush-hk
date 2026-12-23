@@ -129,7 +129,7 @@ const decodeEntities = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').r
 
 async function shoplineCategory(origin, slug) {
   const rows = [];
-  for (let page = 1; page < 50; page++) {
+  for (let page = 1; page < 120; page++) {
     const html = await get(`${origin}/categories/${slug}?page=${page}&limit=72`);
     const got = parseShoplineCategoryHtml(html, origin);
     rows.push(...got);
@@ -146,11 +146,19 @@ async function shopage(domain, categoryFilter) {
   const shopId = info.shop.shop_id;
   const cats = info.category.filter((c) => categoryFilter(c.lang_data?.name || '')).map((c) => c.category_id);
   if (!cats.length) return [];
-  const j = await get(`${SHOPAGE_API}/product/v1/buyer/?shop=${shopId}&category=${cats.join(',')}&page=1&psize=2000`, { json: true });
-  return j.results.map((p) => {
+  // 間舖公告話暫停網上賣散卡（例如 TOP3 由 2026-05-01 起）：價錢照收做參考，但當缺貨，解除公告就自動恢復
+  const paused = /散卡[^。]{0,12}(?:暫停|停止|暂停)/.test(JSON.stringify(info));
+  const all = [];
+  for (let page = 1; page < 20; page++) { // 每頁最多 2,000 件，大舖要攞幾頁
+    const j = await get(`${SHOPAGE_API}/product/v1/buyer/?shop=${shopId}&category=${cats.join(',')}&page=${page}&psize=2000`, { json: true });
+    all.push(...j.results);
+    if (j.results.length < 2000 || all.length >= j.count) break;
+    await sleep(1000);
+  }
+  return all.map((p) => {
     const qtys = (p.product_options || []).map((o) => o.quantity);
     // quantity -1 = not tracked (treated as in stock); 0 = sold out. is_in_stock is NOT reliable.
-    const inStock = !!p.availability && (qtys.length === 0 || qtys.some((q) => q === -1 || q > 0));
+    const inStock = !paused && !!p.availability && (qtys.length === 0 || qtys.some((q) => q === -1 || q > 0));
     return {
       title: p.title,
       price: Number(p.display_price ?? p.price),
@@ -243,6 +251,13 @@ export const shops = [
       const seen = new Set();
       return rows.filter((r) => CARD_NO.test(r.title) && !seen.has(r.url) && seen.add(r.url))
         .map((r) => ({ ...r, lang: guessLang(r.title, null) }));
+    },
+  },
+  {
+    id: 'top3', name: 'TOP3 Card Game', nameZh: 'TOP3 Card Game', url: 'https://top3tcg.com', platform: 'Shopage',
+    async fetchListings() {
+      const rows = await shopage('top3tcg.com', (n) => /hero ?rush/i.test(n));
+      return rows.filter((r) => /^(BP|SP|CB|SD|LP)\d{2}-\d{3}/.test(r.title)).map((r) => ({ ...r, lang: 'en' })); // 佢淨係賣英文版
     },
   },
   {

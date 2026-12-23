@@ -128,6 +128,22 @@ export function sortJa(ja) {
   return ja.sort((a, b) => late(a.set) - late(b.set) || top.get(b.set) - top.get(a.set) || (a.set < b.set ? -1 : a.set > b.set ? 1 : 0) || !a.localId - !b.localId || a.localId.localeCompare(b.localId, 'en', { numeric: true }) || a.cid - b.cid);
 }
 
+// Brave Soul：日文「M5 アビスアイ - 116/081 グラジオの決戦 (格拉吉歐的決戰) SAR」、英文「Mega Evolution [MEG EN 094/132] - Mega Mawile Ex」→ 改做同其他舖一樣嘅寫法。球閃、反閃唔收
+const brave = hk('bravesoul', ['pokemon-tcg-single-cardsjp', 'pokemon-tcg-english-single-card'], 'ja');
+function braveRow(r) {
+  if (/閃|pattern|holo|promo|特典|\bset\b/i.test(r.title)) return null;
+  const e = r.title.match(/\[([A-Z0-9]+) EN (\w+\/\w+)\] - (.+)$/), j = r.title.match(/^([A-Za-z0-9]+)\s.*?(?<![\w/])([A-Z0-9-]+\/[A-Z0-9-]+)\s+(.+)$/);
+  if (e) return { ...r, lang: 'en', title: `${e[1]} ${e[2]} ${e[3]}` };
+  return j && { ...r, title: `${j[1]} ${j[2]} ${j[3].replace(/\s*[([（<][^)\]）]*\p{Script=Han}[^)\]）]*[)\]）]/gu, ' ').replace(/\s+/g, ' ').trim()}` };
+}
+
+// Topdraw：「【SV11W 096／086 AR】ポカブ」。球閃、特別仕樣唔收
+const topdraw = hk('topdraw', 'pokémon-tcg-japanese-1', 'ja');
+function topdrawRow(r) {
+  const m = r.title.match(/^【(\S+)\s+([0-9A-Z-]+)[／/]([0-9A-Z-]+)\s*([A-Z-]*)】(.+)$/);
+  return m && !/仕様|ミラー|ボール|閃|傷|狀態|未開封/.test(m[5]) ? { ...r, title: `${m[1]} ${m[2]}/${m[3]} ${m[5].trim()} ${m[4]}`.trim() } : null;
+}
+
 export default {
   id: 'pokemon', dir: 'data/pokemon/', langs: ['ja', 'en'], byLang: true,
   async catalog(old) {
@@ -147,6 +163,8 @@ export default {
     { ...hk('beehive', ['pkmjp', 'pkmen'], 'ja'), fetchListings: async () => (await hk('beehive', ['pkmjp', 'pkmen'], 'ja').fetchListings()).map(lang) },
     { ...hk('hktcg', ['pokemon-jp-all', 'pokemon-en-all'], 'ja'), fetchListings: async () => (await hk('hktcg', ['pokemon-jp-all', 'pokemon-en-all'], 'ja').fetchListings()).map(lang) },
     { ...hk('bg', 'single-card-pokemon-bao-ke-meng', 'ja'), fetchListings: async () => (await hk('bg', 'single-card-pokemon-bao-ke-meng', 'ja').fetchListings()).filter((r) => /\|\s*(JP|EN)\b/i.test(r.title)).map(lang) }, // 其餘係繁中版
+    { ...brave, fetchListings: async () => (await brave.fetchListings()).map(braveRow).filter(Boolean) },
+    { ...topdraw, fetchListings: async () => (await topdraw.fetchListings()).map(topdrawRow).filter(Boolean) },
     tcgplayer([3, 85]),
     cardmarket(6),
   ],

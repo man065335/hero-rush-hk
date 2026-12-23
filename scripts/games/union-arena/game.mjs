@@ -7,6 +7,7 @@ const cardsIn = (html) => [...html.matchAll(/detail_iframe\.php\?card_no=([^"&]+
 
 // Card Slash 缺貨嘅卡（連 SR★★）全部寫 $10，係佔位價，唔係真價
 const cardslash = hk('cardslash', (n) => /^UNION ARENA/i.test(n), 'ja');
+const brave = hk('bravesoul', 'union-arena-single-card', 'ja');
 export default {
   id: 'union-arena', dir: 'data/union-arena/', langs: ['ja'],
   async catalog(old) {
@@ -43,6 +44,8 @@ export default {
     hk('beehive', 'union-arena-單卡', 'ja'),
     hk('hktcg', 'unionarena-all', 'ja'),
     hk('bg', 'single-card-union-arena', 'ja'),
+    { ...brave, fetchListings: async () => (await brave.fetchListings()).map((r) => ({ ...r, title: r.title.replace(/^.* - ?(?=[A-Z0-9]+\/)/, '') })) }, // 作品名都有 ★（幽★遊★白書），剪走先
+    hk('logicdream', ['union-arena', '單卡'], 'ja'),
     { ...cardslash, fetchListings: async () => (await cardslash.fetchListings()).filter((r) => r.inStock || r.price !== 10) },
   ],
   prepare, match,
@@ -60,6 +63,7 @@ const numOf = (r) => { const m = [r.sku, r.file, r.title].map(idIn).find(Boolean
 // 每個卡號喺各卡舖見過邊幾種星（★／★★／★★★），用嚟估官方第幾款
 function prepare(rows, X) { X.stars ||= new Map(); for (const r of rows) { const n = numOf(r), k = n && starsIn(r); if (k) (X.stars.get(n) || X.stars.set(n, new Set()).get(n)).add(k); } }
 function match(r, X) {
+  if (/記念|紀念|優勝|大会/.test(r.title)) return null;
   // BG 圖檔名先係官方版本編號（UA59BT_UPD-1-085_p1.png）；皇巢貨號嘅 _p2 係指兩粒星；HKTCG 就係 ua_ja_UA59BT_UPD-1-065_U
   const f = idIn(r.file), stars = starsIn(r);
   if (f?.[3]) { const id = `${f[1]}/${f[2]}${f[3]}`; return X.byId.has(id) ? id : null; }

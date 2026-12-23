@@ -70,7 +70,7 @@ const GAMES = {
   ultraman: {
     title: 'ULTRAMAN CARD GAME', short: 'Ultraman', zh: '超人 Ultraman 卡牌遊戲', logo: 'ULTRAMAN CARD GAME',
     data: '/data/ultraman/', store: 'um_', pngKey: 'ultraman-deck', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'RRRR', 'SP', 'SSSP', 'UR', 'AP', 'ExP'],
-    trade: true, sorted: true, shards: true, noShops: true, copyright: '円谷プロ',
+    trade: true, sorted: true, shards: true, copyright: '円谷プロ',
   },
   nikke: {
     title: 'NIKKE × NIVEL ARENA', short: 'NIKKE', zh: '勝利女神：妮姬', logo: 'NIKKE NIVEL ARENA',
