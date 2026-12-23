@@ -7,9 +7,14 @@ import { shardOf, unpackCards, unpackHist, unpackPrices } from './pack';
 
 export const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', CNY: '¥' };
 export const S = {
-  ready: false, gameId: 'hero-rush', g: null, loading: true, error: '', cur: 'HKD', theme: 'auto',
+  ready: false, gameId: 'hero-rush', g: null, loading: true, error: '', cur: 'HKD', theme: 'auto', size: '', games: [],
   lang: 'en', stock: false, overseas: false, decks: [], activeId: null, watch: {}, cart: [], owned: [], mode: 'grid',
 };
+// 字體大細（同網站 js/theme.js、css/theme.css 一致）：fs() = 每個字級要乘幾多
+export const SIZES = { '': '標準', lg: '大', xl: '特大' };
+export const fs = () => (S.size === 'xl' ? 1.3 : S.size === 'lg' ? 1.15 : 1);
+// 我玩開嘅遊戲（跟部機，同網站一樣）：排先
+export const gameList = () => Object.entries(GAMES).sort(([a], [b]) => S.games.includes(b) - S.games.includes(a));
 let version = 0;
 const subs = new Set();
 export const emit = () => { version++; subs.forEach((f) => f()); };
@@ -112,6 +117,8 @@ export async function boot() {
   S.cur = CURRENCIES[read('cur')] ? read('cur') : 'HKD';
   S.mode = read('mode', 'grid');
   S.theme = THEME_NAME[read('theme')] ? read('theme') : 'auto';
+  S.size = SIZES[read('size')] ? read('size') : '';
+  S.games = read('games', []).filter((g) => GAMES[g]);
   S.ready = true;
   ready.forEach((f) => f());
   await switchGame(GAMES[read('game')] ? read('game') : 'hero-rush');
@@ -119,6 +126,8 @@ export async function boot() {
 export function setLang(l) { S.lang = l; save(K('lang'), l); emit(); }
 export function setCur(c) { S.cur = c; save('cur', c); emit(); }
 export function setTheme(t) { S.theme = t; save('theme', t); emit(); }
+export function setSize(v) { S.size = v; save('size', v); emit(); }
+export function pickGame(g) { S.games = S.games.includes(g) ? S.games.filter((x) => x !== g) : [...S.games, g]; save('games', S.games); emit(); }
 export function setListMode(m) { S.mode = m; save('mode', m); emit(); }
 
 // ---------- 價錢（內部全部係港幣，顯示時先換算）----------

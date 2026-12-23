@@ -34,6 +34,13 @@ def why():
 def tap(pat, wait=1.5, **k):
     b = find(pat, **k); sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(wait)
 def swipe(): sh('input swipe 540 1700 540 700 400'); time.sleep(1.5)
+def seek(pat):  # 掃落去直至見到
+    for _ in range(8):
+        if any((re.search(pat, t) or re.search(pat, d)) and b[3] - b[1] > 30 for t, d, b in nodes()): return
+        swipe()
+    find(pat, 2)
+def top():
+    for _ in range(4): sh('input swipe 540 700 540 1900 250'); time.sleep(.6)
 def back(): sh('input keyevent 4'); time.sleep(1.5)
 def clear(): sh('input keyevent 123' + ' 67' * 9)
 def alert(price, name):  # 喺卡牌詳情設定減價通知；第一次會問准唔准發通知
@@ -75,7 +82,11 @@ tap('^齊卡進度$'); find('^每個版本都要'); shot('sets'); tap(r'^BP01 .*
 tap('^成交紀錄$'); find('登入之後先可以睇成交紀錄'); shot('deals-logged-out'); back()
 tap('^信箱'); find('登入之後先可以睇訊息'); shot('messages-logged-out'); back()
 tap('^設定'); shot('settings')
-swipe(); tap('^睇下相片水印效果$', wait=6); find('^水印示範圖$'); shot('watermark'); tap('^關閉$', last=True); sh('input swipe 540 700 540 1900 300'); time.sleep(1)
+seek('^睇下相片水印效果$'); tap('^睇下相片水印效果$', wait=6); find('^水印示範圖$'); shot('watermark'); tap('^關閉$', last=True)
+# 回報問題：太短唔會送出（唔好真係送）；字體特大＋淨係揀高達，睇主頁變成點，再改返
+seek('^回報問題$'); tap('^回報問題$'); tap('^發生咩事', last=True); sh('input text ab'); time.sleep(1); back(); tap('^傳送$', wait=.5); shot('report-too-short'); back()
+top(); seek('^特大$'); tap('^特大$'); shot('settings-xl'); seek('^Gundam$'); tap('^Gundam$'); shot('settings-games'); back(); tab('主頁'); find(r'^其他 \d+ 隻遊戲$'); shot('home-xl-gundam'); tab('比價'); time.sleep(2); shot('market-xl')
+tab('我的'); shot('me-xl'); tap('^設定'); seek('^標準$'); tap('^標準$'); seek('^Gundam$'); tap('^Gundam$'); top()
 for t in ['米色', '深綠', '深藍', '純黑']: tap(f'^背景色 {t}$'); shot('theme')
 back(); tab('比價'); time.sleep(2); shot('black-market'); tab('我的'); tap('^設定'); tap('^背景色 跟手機設定$'); time.sleep(2); shot('theme-auto'); back()
 tap('^轉遊戲'); shot('games')

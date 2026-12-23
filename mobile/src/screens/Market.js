@@ -1,7 +1,7 @@
 import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { C } from '../config';
-import { boxUnit, buyPrice, cheapestBox, emit, filterCards, game, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setCode, setQty, setTitle, switchGame, useS } from '../store';
+import { boxUnit, buyPrice, cheapestBox, emit, filterCards, fs, game, langLabel, money, nameOf, qtyOf, S, sealedSets, setListMode, setCode, setQty, setTitle, switchGame, useS } from '../store';
 import { addCart } from '../cart';
 import { Btn, CardImg, Check, Empty, Hint, Icon, NO_OUTLINE, Pic, Price, Rar, Select, Sheet, st, T, Tag } from '../ui';
 import { toast } from '../toast';
@@ -90,7 +90,7 @@ export default function Market({ navigation }) {
       <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 10, paddingHorizontal: 12 }}>
         <View style={[st.input, { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 23 }]}>
           <Icon n="search" s={17} c={C.muted} />
-          <TextInput value={f.q} onChangeText={(q) => set({ q })} placeholder="搜尋卡名、編號或系列" placeholderTextColor={C.muted} accessibilityLabel="搜尋卡名、編號或系列" returnKeyType="search" autoCorrect={false} style={[{ flex: 1, color: C.text, fontSize: 15, padding: 0, minWidth: 0 }, NO_OUTLINE]} />
+          <TextInput value={f.q} onChangeText={(q) => set({ q })} placeholder="搜尋卡名、編號或系列" placeholderTextColor={C.muted} accessibilityLabel="搜尋卡名、編號或系列" returnKeyType="search" autoCorrect={false} style={[{ flex: 1, color: C.text, fontSize: 15 * fs(), padding: 0, minWidth: 0 }, NO_OUTLINE]} />
           {f.q ? <Pressable onPress={() => set({ q: '' })} hitSlop={10} accessibilityRole="button" accessibilityLabel="清除搜尋"><Icon n="close-circle" s={18} c={C.muted} /></Pressable> : null}
         </View>
         <Btn icon={rows ? 'grid' : 'list'} label={rows ? '格仔顯示' : '列表顯示'} onPress={() => setListMode(rows ? 'grid' : 'list')} />

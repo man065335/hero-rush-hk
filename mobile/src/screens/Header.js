@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, GAMES } from '../config';
-import { game, S, setLang, switchGame } from '../store';
+import { C } from '../config';
+import { game, gameList, S, setLang, switchGame } from '../store';
 import { Hint, Icon, Sheet, T } from '../ui';
 
 // 官方 Logo（[圖, 闊高比]）
@@ -48,7 +48,7 @@ export function GameSheet({ visible, onClose }) {
   return (
     <Sheet visible={visible} onClose={onClose} title="轉遊戲">
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 }}>
-        {Object.entries(GAMES).map(([id, g]) => (
+        {gameList().map(([id, g]) => (
           <Pressable key={id} onPress={() => { onClose(); if (id !== S.gameId) switchGame(id); }} accessibilityRole="button" accessibilityLabel={g.title} accessibilityState={{ selected: id === S.gameId }}
             style={{ width: '48.5%', gap: 5, padding: 8, borderRadius: 12, borderWidth: id === S.gameId ? 2 : 1, borderColor: id === S.gameId ? C.price : C.line, backgroundColor: C.panel2 }}>
             <Logo id={id} h={40} /><Hint numberOfLines={1}>{g.zh}</Hint>

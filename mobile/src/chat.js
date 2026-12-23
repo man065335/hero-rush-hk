@@ -5,7 +5,7 @@ import { card, emit, langLabel, money, nameOf, onReady } from './store';
 import { onAuth, user } from './auth';
 import { oops, toast } from './toast';
 
-// list = 對話；n = 未讀總數；info = { nickname, phone, area }（只有自己睇到）
+// list = 對話；n = 未讀總數；info = { nickname, phone, area, paused, no }（只有自己睇到）
 export const CH = { list: [], n: 0, info: {} };
 const set = (list) => { CH.list = list; CH.n = list.reduce((a, c) => a + (c.blocked ? 0 : c.n), 0); emit(); };
 export async function loadChats() {
@@ -23,6 +23,11 @@ export async function loadInfo() {
 export async function saveInfo(v) {
   await api('rpc/save_my_info', { p_nickname: v.nickname, p_phone: v.phone, p_area: v.area });
   CH.info = { ...CH.info, ...v }; emit();
+}
+// 暫停交易：其他人即刻睇唔到我啲帖（資料庫：supabase/settings.sql）
+export async function setPaused(on) {
+  try { await api('rpc/set_paused', { p_on: on }); CH.info = { ...CH.info, paused: on }; emit(); toast(on ? '已暫停交易，其他人睇唔到你嘅帖' : '已恢復交易，你嘅帖重新出現'); }
+  catch (e) { oops('操作唔成功', e); }
 }
 export const readChat = (id) => api('rpc/chat_read', { p_chat: id });
 export const sendChat = (id, listing, body) => api('rpc/chat_send', { p_chat: id || null, p_listing: listing || null, p_body: body }); // 有 id 都傳埋帖子編號：計入嗰個帖嘅查詢人數

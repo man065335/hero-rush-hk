@@ -3,7 +3,7 @@ do $$
 declare u uuid[]; l1 uuid; l2 uuid; l3 uuid; c uuid; d uuid; r jsonb; s text; log text := '';
 begin
   select array_agg(user_id order by login_id) into u from profiles where login_id in ('test1','test2','test3');
-  delete from watch_items where user_id = any(u); delete from user_decks where user_id = any(u); delete from follows where user_id = any(u);
+  delete from watch_items where user_id = any(u); delete from user_decks where user_id = any(u); delete from follows where user_id = any(u); delete from listing_asks where user_id = any(u);
   delete from chats where a = any(u) and b = any(u); delete from deals where seller = any(u) or buyer = any(u); delete from contact_views where user_id = any(u);
   delete from listings where user_id = any(u); delete from deal_ratings where ratee = any(u); update member_info set paused = false where user_id = any(u);
   insert into listings (condition, type, card_id, lang, price, contact_type, contact, key_hash, user_id, game) values ('binder','sell','TST-001','ja',100,'whatsapp','91234567','x',u[1],'one-piece') returning id into l1;

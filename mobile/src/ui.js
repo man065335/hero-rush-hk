@@ -1,15 +1,18 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, THEMES } from './config';
 import { toast, Toast } from './toast';
-import { change, imgOf, imgSources, money, range, S, shopName, watchDrop, wKey } from './store';
+import { change, fs, imgOf, imgSources, money, range, S, shopName, watchDrop, wKey } from './store';
 
 export const NO_OUTLINE = Platform.OS === 'web' ? { outlineStyle: 'none' } : null;
 export const open = (u) => u && Linking.openURL(u).catch(() => toast('開唔到連結'));
-export const T = ({ s, c = C.text, b, style, ...p }) => <Text style={[{ color: c, fontSize: s || 14, fontWeight: b ? '700' : '400' }, style]} {...p} />;
+export function T({ s, c = C.text, b, style, ...p }) {
+  const k = fs(), lh = k > 1 && StyleSheet.flatten(style)?.lineHeight; // 字大咗，寫死咗嘅行距都要跟住大
+  return <Text style={[{ color: c, fontSize: (s || 14) * k, fontWeight: b ? '700' : '400' }, style, lh ? { lineHeight: lh * k } : null]} {...p} />;
+}
 export const Icon = ({ n, s = 20, c = C.text }) => <Ionicons name={n} size={s} color={c} />;
 export const Hint = (p) => <T s={12} c={C.muted} {...p} />;
 
@@ -92,9 +95,13 @@ export const confirm = (msg, yes, onYes, onNo) => (Platform.OS === 'web' ? (wind
   : Alert.alert('', msg, [{ text: '取消', style: 'cancel', onPress: onNo }, { text: yes, style: 'destructive', onPress: onYes }], { cancelable: false }));
 // iPhone 要等上一個彈出視窗收埋先可以再彈／再收，唔係會消失或者卡住
 export const afterSheet = (f) => (Platform.OS === 'ios' ? setTimeout(f, 600) : f());
+// 由出錯視窗轉去「回報問題」：彈出面板會遮住新一頁，要先收埋
+const sheets = new Set();
+export const closeSheets = () => { const n = sheets.size; [...sheets].forEach((f) => f()); return n; };
 // 底部彈出
 export function Sheet({ visible, onClose, title, children, footer, scroll = true }) {
   const ins = useSafeAreaInsets();
+  useEffect(() => { if (!visible) return undefined; sheets.add(onClose); return () => sheets.delete(onClose); }, [visible, onClose]);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
@@ -162,12 +169,13 @@ const styles = () => StyleSheet.create({
   tag: { borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
   panel: { backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.line, padding: 12, gap: 10 },
   sheet: { backgroundColor: C.panel, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 16, gap: 8, maxHeight: '82%' },
-  input: { backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, borderRadius: 10, minHeight: 46, paddingHorizontal: 12, color: C.text, fontSize: 15 },
+  input: { backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, borderRadius: 10, minHeight: 46, paddingHorizontal: 12, color: C.text, fontSize: 15 * fs() },
   opt: { flexDirection: 'row', alignItems: 'center', minHeight: 48, borderBottomWidth: 1, borderBottomColor: C.line },
   qty: { width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' },
 });
 export const st = styles();
+let size = 1;
 export function applyTheme(name) {
   const t = THEMES[name];
-  if (C.bg !== t.bg) { Object.assign(C, t); Object.assign(st, styles()); }
+  if (C.bg !== t.bg || size !== fs()) { size = fs(); Object.assign(C, t); Object.assign(st, styles()); }
 }

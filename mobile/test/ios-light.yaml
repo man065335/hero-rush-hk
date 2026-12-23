@@ -355,6 +355,47 @@ appId: hk.cardprice.native.test
     index: 1
 - scrollUntilVisible:
     element:
+      text: "回報問題"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "回報問題"
+- extendedWaitUntil:
+    visible: "傳送"
+    timeout: 20000
+- takeScreenshot: "18c-report"
+- tapOn:
+    id: "BackButton"
+- scrollUntilVisible:
+    element:
+      text: "特大"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "特大"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "18d-settings-xl"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "主頁, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "18e-home-xl"
+- tapOn:
+    text: "我的, tab.*"
+- tapOn:
+    text: ".*設定.*"
+- scrollUntilVisible:
+    element:
+      text: "標準"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "標準"
+- scrollUntilVisible:
+    element:
       text: "背景色 米色"
     direction: UP
     timeout: 20000

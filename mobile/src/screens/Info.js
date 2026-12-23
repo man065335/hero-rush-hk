@@ -5,7 +5,7 @@ import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { C, GAMES, SITE } from '../config';
 import { getJson } from '../files';
-import { imgSources, money, S, setLang, switchGame, useS } from '../store';
+import { gameList, imgSources, money, S, setLang, switchGame, useS } from '../store';
 import { Btn, Empty, Hint, open, Pic, Rar, Seg, Sheet, st, T, Tag } from '../ui';
 import { toast } from '../toast';
 
@@ -18,7 +18,7 @@ function useJson(name) {
 const Wait = ({ err, load }) => (err ? <Empty t="載入唔到資料，請檢查網絡" retry={load} /> : <Empty busy t="載入緊…" />);
 const page = { padding: 14, gap: 12, paddingBottom: 30 };
 const md = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
-const GAME_OPTS = Object.entries(GAMES).map(([k, g]) => [k, g.short]);
+const gameOpts = () => gameList().map(([k, g]) => [k, g.short]);
 
 // ---------- 升跌榜 ----------
 const pct = (x) => Math.round(((x.price - x.prev) / x.prev) * 100);
@@ -83,7 +83,7 @@ export function Movers({ navigation }) {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={page}>
-        <Seg value={g} onChange={setG} opts={GAME_OPTS} />
+        <Seg value={g} onChange={setG} opts={gameOpts()} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Hint style={{ flex: 1, lineHeight: 18 }}>{days ? `${md(w.from)} 至 ${md(w.to)}（${days} 日）${days < 7 ? '，記錄夠 7 日就會變成每週榜' : ''}` : '啱啱開始記錄，聽日就有得比較。'}</Hint>
           {any ? <Btn t="出圖分享" icon="share-social" kind="primary" onPress={() => setShare(true)} /> : null}
@@ -124,7 +124,7 @@ export function Calendar() {
   const group = (title, l, s) => <View key={title} style={[st.panel, { gap: 4 }]}><T s={16} b style={{ marginBottom: 4 }}>{title}</T>{l.map((x) => <Release key={x.g + x.l + x.d + x.n} x={x} soon={s} />)}</View>;
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={page}>
-      <Seg value={g} onChange={setG} opts={[['', '全部'], ...GAME_OPTS]} />
+      <Seg value={g} onChange={setG} opts={[['', '全部'], ...gameOpts()]} />
       {[...by].map(([m, l]) => group(`${+m.slice(0, 4)} 年 ${+m.slice(5)} 月`, l, true))}
       {none.length ? <Hint style={{ lineHeight: 18 }}>暫時未查到下一彈嘅發售日：{none.join('、')}</Hint> : null}
       {past.length ? group('最近 60 日出咗', past) : null}

@@ -1,13 +1,16 @@
-// 設定：背景色、貨幣、會員資料、改密碼、登入登出
+// 設定：會員資料、暫停交易、封鎖名單、改密碼同電郵、背景色、字體大細、貨幣、玩開嘅遊戲、回報問題、下載同刪除資料（同網站 js/settings.js 一致）
 import { useEffect, useState } from 'react';
-import { Image, KeyboardAvoidingView, Pressable, ScrollView, useColorScheme, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, SITE, THEME_NAME, THEMES } from '../config';
-import { CURRENCIES, imgOf, r2, S, save, setCur, setTheme, useS } from '../store';
-import { setPassword, signOut, user } from '../auth';
-import { CH, loadInfo, saveInfo } from '../chat';
-import { Btn, Check, Field, Hint, open, Select, Sheet, st, T } from '../ui';
-import { deleteAccount } from '../market';
+import app from '../../app.json';
+import { C, GAMES, SITE, THEME_NAME, THEMES } from '../config';
+import { CURRENCIES, fs, imgOf, pickGame, r2, S, save, setCur, setSize, setTheme, SIZES, useS } from '../store';
+import { setEmail, setPassword, signOut, signOutOthers, user } from '../auth';
+import { blockChat, CH, loadChats, loadInfo, saveInfo, setPaused } from '../chat';
+import { Btn, Check, Empty, Field, Hint, Icon, open, Seg, Select, Sheet, st, T } from '../ui';
+import { api, deleteAccount } from '../market';
 import { stampPhoto } from '../stamp';
 import { forgetAll } from '../sync';
 import { dmNotify, setDmNotify } from '../alerts';
@@ -52,6 +55,50 @@ function Password() {
     </View>
   );
 }
+function Email() {
+  const [on, setOn] = useState(false), [v, setV] = useState(''), [busy, setBusy] = useState(false);
+  if (!on) return <Btn icon="mail-outline" t="更改電郵" onPress={() => setOn(true)} />;
+  const go = async () => {
+    const x = v.trim();
+    if (!/^\S+@\S+\.\S+$/.test(x)) return toast('請填有效嘅電郵');
+    if (x.toLowerCase() === (user()?.email || '').toLowerCase()) return toast('新電郵同而家嘅一樣');
+    setBusy(true);
+    try { await setEmail(x); setV(''); setOn(false); toast('確認信已經寄去新舊兩個電郵，兩封都撳咗先會改。可能喺垃圾郵件。'); } catch (e) { oops('改唔到電郵', e); } finally { setBusy(false); }
+  };
+  return (
+    <View style={{ gap: 10 }}>
+      <Field label="新電郵" value={v} onChangeText={setV} keyboardType="email-address" autoCapitalize="none" autoComplete="email" autoCorrect={false} />
+      <Hint style={{ lineHeight: 18 }}>我哋會寄確認信去舊電郵同新電郵，兩封都撳咗先會改，咁樣就算有人攞咗你部機都改唔到。</Hint>
+      <View style={{ flexDirection: 'row', gap: 10 }}><Btn t="取消" style={{ flex: 1 }} onPress={() => setOn(false)} /><Btn kind="primary" t="寄確認信" style={{ flex: 1 }} busy={busy} onPress={go} /></View>
+    </View>
+  );
+}
+function Others() {
+  const [busy, setBusy] = useState(false);
+  const go = () => confirm('登出所有其他裝置？呢部機會繼續登入。', '登出其他裝置', async () => {
+    setBusy(true);
+    try { await signOutOthers(); toast('其他裝置已經登出，最遲一個鐘內生效'); } catch (e) { oops('操作唔成功', e); } finally { setBusy(false); }
+  });
+  return <Btn icon="phone-portrait-outline" t="登出其他裝置" busy={busy} onPress={go} />;
+}
+// 暫停交易同封鎖名單
+function Trading() {
+  const [busy, setBusy] = useState(false), [on, setOn] = useState(false), [err, setErr] = useState(''), [load, setLoad] = useState(false);
+  const show = () => { setOn(true); setLoad(true); setErr(''); loadChats().catch((e) => setErr(e.message)).finally(() => setLoad(false)); };
+  const free = async (c) => { setBusy(true); try { await blockChat(c.id, false); toast('已解除封鎖'); await loadChats(); } catch (e) { oops('操作唔成功', e); } finally { setBusy(false); } };
+  const list = CH.list.filter((c) => c.blocked);
+  return (
+    <>
+      <Check t="暫停交易" value={!!CH.info.paused} onChange={async (v) => { if (busy) return; setBusy(true); await setPaused(v); setBusy(false); }} />
+      <Hint style={{ lineHeight: 18 }}>去旅行或者冇時間交收嗰陣用：其他人即刻睇唔到你所有帖，亦開唔到新私訊；已經傾緊嘅對話照用。帖子嘅到期日照計。</Hint>
+      <Btn icon="ban-outline" t="封鎖名單" onPress={show} />
+      <Sheet visible={on} onClose={() => setOn(false)} title="封鎖名單">
+        {list.map((c) => <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><T b numberOfLines={1} style={{ flex: 1 }}>{c.name}</T><Btn t="解除封鎖" label={`解除封鎖 ${c.name}`} disabled={busy} onPress={() => free(c)} /></View>)}
+        {list.length ? null : <Empty busy={load} t={load ? '載入緊…' : err ? `載入唔到：${err}` : '冇封鎖任何人。喺私訊入面撳「封鎖」就會加入呢度。'} retry={err ? show : null} />}
+      </Sheet>
+    </>
+  );
+}
 
 // 用一張卡圖示範水印會變成點
 function StampDemo() {
@@ -78,6 +125,23 @@ function DmNotify() {
   return <Check t="有新私訊就通知我" value={on} onChange={async (v) => { const ok = await setDmNotify(v); setOn(ok && v); if (v && !ok) toast('手機未准呢個 App 發通知，可以喺手機設定開返'); }} />;
 }
 
+// 下載我嘅資料：整一個檔，用手機嘅分享選單儲存或者傳送。下次入設定就會刪走 App 入面嗰份
+const dataFile = () => new File(Paths.cache, 'my-data.json');
+function MyData() {
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (Platform.OS !== 'web') try { if (dataFile().exists) dataFile().delete(); } catch {} }, []);
+  const go = async () => {
+    setBusy(true);
+    try {
+      const text = JSON.stringify(await api('rpc/my_export', {}), null, 2), f = dataFile();
+      if (f.exists) f.delete();
+      f.create(); await f.write(text);
+      await Sharing.shareAsync(f.uri, { mimeType: 'application/json', UTI: 'public.json', dialogTitle: '下載我嘅資料' });
+    } catch (e) { oops('下載唔到', e); } finally { setBusy(false); }
+  };
+  return <Btn icon="download-outline" t="下載我嘅資料" busy={busy} onPress={go} />;
+}
+
 // 刪除帳戶：要再輸入密碼
 function DeleteAccount() {
   const [on, setOn] = useState(false), [pw, setPw] = useState(''), [busy, setBusy] = useState(false);
@@ -90,28 +154,53 @@ function DeleteAccount() {
   return (
     <View style={[st.panel, { borderColor: C.up }]}>
       <T s={16} b>永久刪除帳戶</T>
-      <Hint style={{ lineHeight: 18 }}>會刪走所有關於你嘅資料。已確認嘅成交價會留低做參考，但唔會再同你有任何關連。想下載自己嘅資料，可以喺網站版「設定」入面做。</Hint>
+      <Hint style={{ lineHeight: 18 }}>會刪走所有關於你嘅資料。已確認嘅成交價會留低做參考，但唔會再同你有任何關連。想留底，可以先撳「下載我嘅資料」。</Hint>
       <Field label="密碼（用電郵連結登入、冇設定密碼嘅可以留空）" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete="current-password" />
       <View style={{ flexDirection: 'row', gap: 10 }}><Btn t="取消" style={{ flex: 1 }} onPress={() => setOn(false)} /><Btn kind="primary" t="永久刪除" style={{ flex: 1 }} busy={busy} onPress={go} /></View>
     </View>
   );
 }
 
+// 回報問題：唔使登入。由出錯視窗入嚟就幫手填埋錯誤內容（params.text）
+export function Report({ navigation, route }) {
+  useS();
+  const ins = useSafeAreaInsets(), { width, height } = useWindowDimensions();
+  const [v, setV] = useState(route.params?.text || ''), [busy, setBusy] = useState(false);
+  const go = async () => {
+    if (v.trim().length < 5) return toast('請寫最少 5 個字');
+    setBusy(true);
+    try {
+      await api('rpc/send_feedback', { p_body: v.trim(), p_page: `App ${S.gameId}`, p_device: `App ${app.expo.version} ${Platform.OS} ${Platform.Version} ${Math.round(width)}×${Math.round(height)}` });
+      toast('多謝回報，我哋收到喇'); navigation.goBack();
+    } catch (e) { oops('傳送唔到', e); } finally { setBusy(false); }
+  };
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding" keyboardVerticalOffset={ins.top + 56}>
+      <ScrollView contentContainerStyle={{ padding: 14, gap: 12 }} keyboardShouldPersistTaps="handled">
+        <Field label="發生咩事？" value={v} onChangeText={setV} multiline maxLength={1000} placeholder="例如：喺 One Piece 撳放帖之後冇反應" />
+        <Hint style={{ lineHeight: 18 }}>會一齊傳送你嘅會員編號（有登入先有）、手機系統版本、畫面大細同 App 版本，等我哋搵到原因。唔好寫密碼或者電話。</Hint>
+        <Btn kind="primary" t="傳送" busy={busy} onPress={go} />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const Panel = ({ t, children }) => <View style={st.panel}><T s={16} b>{t}</T>{children}</View>;
 export default function Settings({ navigation }) {
   useS();
   const ins = useSafeAreaInsets(), phone = useColorScheme() === 'dark' ? 'dark' : 'light', u = user();
   useEffect(() => { loadInfo().catch(() => {}); }, [u?.id]);
-  const line = (k, v) => <View style={{ flexDirection: 'row', gap: 12 }}><T c={C.muted} style={{ width: 64 }}>{k}</T><T style={{ flex: 1 }} selectable>{v}</T></View>;
+  const line = (k, v) => <View style={{ flexDirection: 'row', gap: 12 }}><T c={C.muted} style={{ width: 64 * fs() }}>{k}</T><T style={{ flex: 1 }} selectable>{v}</T></View>;
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding" keyboardVerticalOffset={ins.top + 56}>
       <ScrollView contentContainerStyle={{ padding: 14, gap: 16, paddingBottom: ins.bottom + 24 }} keyboardShouldPersistTaps="handled">
-        <View style={st.panel}>
-          <T s={16} b>會員</T>
-          {u ? <>{line('會員編號', CH.info.no ? `M${CH.info.no}` : '…')}{line('登入 ID', u.name)}{line('電郵', u.email)}<Info key={u.id + JSON.stringify(CH.info)} /><Password /><DmNotify /></>
+        <Panel t="會員">
+          {u ? <>{line('會員編號', CH.info.no ? `M${CH.info.no}` : '…')}{line('登入 ID', u.name)}{line('電郵', u.email)}<Info key={[u.id, CH.info.nickname, CH.info.phone, CH.info.area].join('|')} /><DmNotify /></>
             : <><Hint style={{ lineHeight: 18 }}>登入之後可以放帖、私訊賣家，購物車、卡冊、收藏同牌組會跟住帳號。</Hint><Btn kind="primary" t="登入／註冊" onPress={() => navigation.navigate('Login')} /></>}
-        </View>
-        <View style={st.panel}>
-          <T s={16} b>背景色</T>
+        </Panel>
+        {u ? <Panel t="交易"><Trading /></Panel> : null}
+        {u ? <Panel t="登入同保安"><Password /><Email /><Others /></Panel> : null}
+        <Panel t="背景色">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {Object.entries(THEME_NAME).map(([k, t]) => {
               const p = THEMES[k === 'auto' ? (S.theme === 'auto' ? phone : 'light') : k], on = S.theme === k;
@@ -123,12 +212,31 @@ export default function Settings({ navigation }) {
               );
             })}
           </View>
-        </View>
-        <View style={st.panel}><Select label="顯示貨幣" value={S.cur} onChange={setCur} opts={Object.entries(CUR_NAME).map(([k, t]) => [k, `${t} ${CURRENCIES[k]}`])} /></View>
+        </Panel>
+        <Panel t="顯示">
+          <View><Hint style={{ marginBottom: 5 }}>字體大細</Hint><Seg value={S.size} onChange={setSize} opts={Object.entries(SIZES)} /></View>
+          <Select label="顯示貨幣" value={S.cur} onChange={setCur} opts={Object.entries(CUR_NAME).map(([k, t]) => [k, `${t} ${CURRENCIES[k]}`])} />
+        </Panel>
+        <Panel t="我玩開嘅遊戲">
+          <Hint style={{ lineHeight: 18 }}>揀咗嘅會排喺選單最前，主頁亦淨係顯示佢哋（其他撳一下就出返）。唔揀就全部顯示。</Hint>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {Object.entries(GAMES).map(([k, g]) => {
+              const on = S.games.includes(k);
+              return (
+                <Pressable key={k} onPress={() => pickGame(k)} accessibilityRole="checkbox" accessibilityLabel={g.short} accessibilityState={{ checked: on }} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40, paddingHorizontal: 12, borderRadius: 20, borderWidth: 1, borderColor: on ? C.price : C.line, backgroundColor: on ? C.panel2 : 'transparent' }}>
+                  {on ? <Icon n="checkmark" s={15} c={C.price} /> : null}<T s={13} b={on} c={on ? C.price : C.text}>{g.short}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Panel>
         <StampDemo />
+        <Btn icon="chatbox-ellipses-outline" t="回報問題" onPress={() => navigation.navigate('Report')} />
+        {u ? <MyData /> : null}
         {u ? <Btn icon="log-out-outline" t="登出" onPress={() => confirm('登出呢部手機？', '登出', () => signOut().then(() => toast('已登出')))} /> : null}
         <Btn kind="ghost" icon="shield-checkmark-outline" t="私隱政策" onPress={() => open(`${SITE}/privacy/`)} />
         {u ? <DeleteAccount /> : null}
+        <Hint style={{ textAlign: 'center' }}>版本 {app.expo.version}</Hint>
       </ScrollView>
     </KeyboardAvoidingView>
   );
