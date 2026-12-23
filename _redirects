@@ -12,6 +12,7 @@
 /ultraman/ /app  200
 /nikke/ /app  200
 /fusion-world/ /app  200
+/godzilla/ /app  200
 /hero-rush   /hero-rush/  301
 /one-piece   /one-piece/  301
 /gundam      /gundam/     301
@@ -25,5 +26,6 @@
 /ultraman /ultraman/ 301
 /nikke /nikke/ 301
 /fusion-world /fusion-world/ 301
+/godzilla /godzilla/ 301
 # 舊卡牌專頁搬咗去 /hero-rush/card/
 /card/*      /hero-rush/card/:splat  301

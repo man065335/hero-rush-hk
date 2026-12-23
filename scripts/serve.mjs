@@ -14,7 +14,7 @@ const headers = Object.fromEntries((await readFile(join(root, '_headers'), 'utf8
 http.createServer(async (req, res) => {
   let p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([\\/]\.\.)+/, '');
   if (p.endsWith('/') || p.endsWith('\\')) p += 'index.html';
-  if (/^[\\/](hero-rush|one-piece|gundam|pokemon|riftbound|digimon|union-arena|weiss-schwarz|yugioh|lorcana|ultraman|nikke|fusion-world)[\\/]index\.html$/.test(p)) p = '/app.html'; // 同 _redirects 一樣
+  if (/^[\\/](hero-rush|one-piece|gundam|pokemon|riftbound|digimon|union-arena|weiss-schwarz|yugioh|lorcana|ultraman|nikke|fusion-world|godzilla)[\\/]index\.html$/.test(p)) p = '/app.html'; // 同 _redirects 一樣
   try {
     const body = await readFile(join(root, p));
     res.writeHead(200, { ...headers, 'content-type': types[extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' });

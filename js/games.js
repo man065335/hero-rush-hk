@@ -82,7 +82,15 @@ const GAMES = {
     data: '/data/fusion-world/', store: 'db_', pngKey: 'fusionworld-deck', yuyu: 'dbf', langs: { ja: '日文版' }, setOrder: [], rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SCR', 'PR'],
     trade: true, sorted: true, shards: true, copyright: 'バードスタジオ／集英社・東映アニメーション / BANDAI',
   },
+  // 日文、英文分開顯示（卡號唔同）；香港未搵到舖賣單卡，英文版用 TCGplayer 海外參考價
+  godzilla: {
+    title: 'GODZILLA CARD GAME', short: 'Godzilla', zh: '哥斯拉卡牌遊戲', logo: 'GODZILLA CARD GAME',
+    data: '/data/godzilla/', store: 'gz_', pngKey: 'godzilla-deck', langs: { ja: '日文版', en: '英文版' }, setOrder: [], rarOrder: ['C', 'UC', 'R', 'SR', 'GR', 'SD', 'T', 'FC', 'P', 'RP', 'PP', 'SP', 'ReSP', 'SSP', 'SSPT', 'SSSP', 'GSSP', 'GSSSP', 'ACSP', 'ACSSP', 'CGP', 'PR', 'PRP', 'PRPP', 'PRSP', 'PRSSP', 'PRSSSP'],
+    trade: true, byLang: true, sorted: true, shards: true, overseasFallback: true, noShops: true, copyright: 'TOHO / BUSHIROAD',
+  },
 };
+// 未推出嘅遊戲：淨係喺主頁同發售日曆出現，官方有卡表先開價錢頁
+const COMING = { naruto: { short: 'Naruto', langs: { ja: '日文版', en: '英文版' } } };
 // 「設定 → 我玩開嘅遊戲」（跟部機；冇揀 = 空）。GAME_LIST：揀咗嘅排最前，選單同分頁都用呢個次序
 const MY_GAMES = (() => { try { return JSON.parse(localStorage.getItem('hr_games')).filter((g) => Object.hasOwn(GAMES, g)); } catch { return []; } })();
 const GAME_LIST = Object.entries(GAMES).sort(([a], [b]) => MY_GAMES.includes(b) - MY_GAMES.includes(a));
