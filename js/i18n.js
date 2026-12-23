@@ -373,7 +373,7 @@ const EN = {
   '只顯示我牌組入面的卡': 'Only cards in my deck',
   '重新載入': 'Reload',
   '＋ 放帖（出售／徵求）': '＋ New post (sell / want)',
-  '我的帖子': 'My posts',
+  '我的帖子': 'My posts', '我的：卡冊、收藏、瀏覽紀錄、帖子、成交紀錄': 'Me: collection, watchlist, history, posts, deals',
   '最新帖子': 'Latest posts',
   '本站只提供刊登及配對，交易由買賣雙方自行聯絡進行。建議面交或使用有保障的付款方式，小心騙徒。': 'This site only lists posts; buyers and sellers deal directly. Meet in person or use protected payments, and beware of scams.',
   '全新': 'Mint',

@@ -121,38 +121,6 @@
   /* 放帖：浮動掣 */
   .mkNew { position: fixed; right: 14px; bottom: calc(var(--navH) + var(--safeB) + 14px); z-index: 20; min-height: 48px; padding: 0 18px; border-radius: 24px; box-shadow: 0 6px 18px #000a; }
 
-  /* ---------- 我的 ---------- */
-  .meCard { color: #fff; display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; margin-bottom: 18px; border-radius: 14px; background: linear-gradient(100deg, #7d0d10, #b31217 60%, #d12a2a); border: 0; text-align: left; color: #fff; }
-  .meCard .av { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: #0004; font-size: calc(22px * var(--fs, 1)); font-weight: 800; }
-  .meCard b { display: block; font-size: calc(17px * var(--fs, 1)); }
-  .meCard small { opacity: .85; font-size: calc(12px * var(--fs, 1)); }
-  .meList { margin: 0 0 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
-  .meList > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 50px; padding: 0 16px; background: none; border: 0; border-radius: 0; font-size: calc(15px * var(--fs, 1)); text-align: left; }
-  .meList > button + button { border-top: 1px solid var(--line); }
-  .meList > button::after { content: '›'; color: var(--muted); font-size: calc(20px * var(--fs, 1)); }
-  .meOwn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; margin: 0 0 14px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); font-size: calc(16px * var(--fs, 1)); font-weight: 700; text-align: left; }
-  .meOwn span { flex: 1; }
-  .meOwn i { color: var(--muted); font-style: normal; font-size: calc(13px * var(--fs, 1)); font-weight: 400; }
-  .meOwn::after { content: '›'; color: var(--muted); font-size: calc(20px * var(--fs, 1)); }
-  .meQuad, .mePanel { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
-  .meQuad { display: grid; grid-template-columns: 1fr 1fr; padding: 0 12px; }
-  .meQuad button { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 58px; padding: 0 4px; background: none; border: 0; border-radius: 0; font-size: calc(15px * var(--fs, 1)); text-align: left; }
-  .meQuad button:nth-child(odd) { padding-right: 12px; }
-  .meQuad button:nth-child(even) { padding-left: 14px; }
-  .meQuad button:nth-child(n + 3) { border-top: 1px solid var(--line); }
-  .meQuad button:nth-child(even)::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--line); }
-  .meQuad button::after { content: '›'; color: var(--muted); font-size: calc(20px * var(--fs, 1)); }
-  .meQuad span:not(.badge) { flex: 1; }
-  .meQuad i { color: var(--muted); font-style: normal; font-size: calc(13px * var(--fs, 1)); }
-  .meOwn svg, .meQuad svg, .meGrid svg { flex: none; width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  .mePanel { padding: 14px 8px 10px; }
-  .mePanel h2 { margin: 0 8px 8px; font-size: calc(15px * var(--fs, 1)); }
-  .meGrid { display: grid; grid-template-columns: repeat(4, 1fr); }
-  .meGrid button { display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 68px; padding: 8px 2px; background: none; border: 0; font-size: calc(12px * var(--fs, 1)); text-align: center; }
-  .meGrid button span { color: var(--muted); }
-  .meH { margin: 0 4px 8px; color: var(--muted); font-size: calc(13px * var(--fs, 1)); font-weight: 400; }
-  #meGames { padding: 6px; }
-
   .toast { bottom: calc(var(--navH) + var(--safeB) + 14px); max-width: 90vw; }
 
   /* ---------- 主頁 ---------- */
@@ -202,3 +170,84 @@
   #chatBack, #setsBack { min-width: 40px; min-height: 40px; }
   .chatBox > .close { min-width: 40px; min-height: 40px; }
 }
+
+/* ---------- 我的 ---------- */
+.meCard { color: #fff; display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; margin-bottom: 18px; border-radius: 14px; background: linear-gradient(100deg, #7d0d10, #b31217 60%, #d12a2a); border: 0; text-align: left; color: #fff; }
+.meCard .av { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: #0004; font-size: calc(22px * var(--fs, 1)); font-weight: 800; }
+.meCard b { display: block; font-size: calc(17px * var(--fs, 1)); }
+.meCard small { opacity: .85; font-size: calc(12px * var(--fs, 1)); }
+.meList { margin: 0 0 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
+.meList > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 50px; padding: 0 16px; background: none; border: 0; border-radius: 0; font-size: calc(15px * var(--fs, 1)); text-align: left; }
+.meList > button + button { border-top: 1px solid var(--line); }
+.meList > button::after { content: '›'; color: var(--muted); font-size: calc(20px * var(--fs, 1)); }
+.meOwn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; margin: 0 0 14px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); font-size: calc(16px * var(--fs, 1)); font-weight: 700; text-align: left; }
+.meOwn span { flex: 1; }
+.meOwn i { color: var(--muted); font-style: normal; font-size: calc(13px * var(--fs, 1)); font-weight: 400; }
+.meOwn::after { content: '›'; color: var(--muted); font-size: calc(20px * var(--fs, 1)); }
+.meQuad, .mePanel { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
+.meQuad { display: grid; grid-template-columns: 1fr 1fr; padding: 0 12px; }
+.meQuad button { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 58px; padding: 0 4px; background: none; border: 0; border-radius: 0; font-size: calc(15px * var(--fs, 1)); text-align: left; }
+.meQuad button:nth-child(odd) { padding-right: 12px; }
+.meQuad button:nth-child(even) { padding-left: 14px; }
+.meQuad button:nth-child(n + 3) { border-top: 1px solid var(--line); }
+.meQuad button:nth-child(even)::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--line); }
+.meQuad button::after { content: '›'; color: var(--muted); font-size: calc(20px * var(--fs, 1)); }
+.meQuad span:not(.badge) { flex: 1; }
+.meQuad i { color: var(--muted); font-style: normal; font-size: calc(13px * var(--fs, 1)); }
+.meOwn svg, .meQuad svg, .meGrid svg { flex: none; width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mePanel { padding: 14px 8px 10px; }
+.mePanel h2 { margin: 0 8px 8px; font-size: calc(15px * var(--fs, 1)); }
+.meGrid { display: grid; grid-template-columns: repeat(4, 1fr); }
+.meGrid button { display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 68px; padding: 8px 2px; background: none; border: 0; font-size: calc(12px * var(--fs, 1)); text-align: center; }
+.meGrid button span { color: var(--muted); }
+.meH { margin: 0 4px 8px; color: var(--muted); font-size: calc(13px * var(--fs, 1)); font-weight: 400; }
+#meGames { padding: 6px; }
+/* 電腦版：兩欄；轉遊戲喺左上角已經有 */
+@media (min-width: 861px) {
+  #view-me.active { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; max-width: 980px; margin: 0 auto; }
+  #view-me > * { margin: 0; }
+  #view-me > :is(.meCard, .todo, .meOwn, .meQuad) { grid-column: 1 / -1; }
+  #view-me > :is(.meH, #meGames, #meUpdated) { display: none; }
+  .meQuad { grid-template-columns: repeat(4, 1fr); }
+  .meQuad button:nth-child(n) { padding: 0 14px; border-top: 0; }
+  .meQuad button:nth-child(n + 2)::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--line); }
+  #view-me button:hover { background-color: var(--panel2); }
+  #view-me .meCard:hover { background-color: transparent; filter: brightness(1.1); }
+}
+/* 設定視窗入面去「我的」 */
+.setMe { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin: 0 0 12px; text-align: left; }
+.setMe::after { content: '›'; color: var(--muted); font-size: calc(20px * var(--fs, 1)); }
+
+/* ---------- 電腦版導航樣本（js/theme.js；揀定之後會刪走冇用嗰個） ---------- */
+@media (min-width: 861px) {
+  html:is([data-nav=menu], [data-nav=rail]) :is(#meBtn, .tab[data-view=me]) { display: none; }
+  /* 樣本一：右上角「☰」 */
+  [data-nav=menu] .hd { position: relative; }
+  [data-nav=menu] .menuBtn { position: relative; order: 3; flex: none; display: grid; place-items: center; width: 44px; height: 38px; margin: 0 0 0 8px; padding: 0; border-radius: 8px; }
+  [data-nav=menu] .home .menuBtn { color: #fff; background: #0004; border-color: #fff7; }
+  [data-nav=menu] .topbar .menuBtn { height: 33px; margin: 0; }
+  [data-nav=menu] .menuBtn[aria-expanded=true]::before { content: ''; position: fixed; inset: 0; z-index: 39; }
+  [data-nav=menu] :is(.menuBtn, .topMenu) svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  [data-nav=menu] .topMenu:not([hidden]) { display: block; position: absolute; z-index: 40; top: calc(100% + 8px); right: 16px; min-width: 230px; padding: 6px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 34px #000a; }
+  [data-nav=menu] .topbar .topMenu { top: 50px; }
+  [data-nav=menu] .topbar:has(.menuBtn[aria-expanded=true]) { z-index: 41; }
+  [data-nav=menu] .topMenu :is(a, button) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; margin: 0; padding: 0 12px; color: var(--text); background: none; border: 0; border-radius: 9px; font: inherit; font-size: calc(15px * var(--fs, 1)); text-align: left; text-decoration: none; }
+  [data-nav=menu] .topMenu :is(a, button):hover { background: var(--panel2); }
+  [data-nav=menu] .topMenu svg { stroke: var(--price); }
+  [data-nav=menu] .topMenu a.active { font-weight: 700; color: var(--price); }
+  [data-nav=menu] .topMenu .n:not(:empty) { margin-left: auto; min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--accent); color: #fff; font-size: calc(12px * var(--fs, 1)); line-height: 20px; text-align: center; font-weight: 700; }
+  [data-nav=menu] .topMenu hr { margin: 6px 4px; border: 0; border-top: 1px solid var(--line); }
+  /* 樣本二：右邊直列 */
+  [data-nav=rail] .appNav { position: fixed; right: 14px; top: 50%; transform: translateY(-50%); z-index: 30; display: flex; flex-direction: column; gap: 4px; width: calc(78px * var(--fs, 1)); padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 26px #0007; }
+  [data-nav=rail] .appNav a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 66px; border-radius: 11px; color: var(--muted); text-decoration: none; font-size: calc(13px * var(--fs, 1)); }
+  [data-nav=rail] .appNav a:hover { background: var(--panel2); color: var(--text); }
+  [data-nav=rail] .appNav a.active { background: var(--panel2); color: var(--price); font-weight: 700; }
+  [data-nav=rail] .appNav svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  [data-nav=rail] .appNav .n { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: #fff; font-size: calc(11px * var(--fs, 1)); line-height: 18px; text-align: center; font-weight: 700; }
+  [data-nav=rail] .appNav .n:empty { display: none; }
+  [data-nav=rail] .topbar .tabs { display: none; }
+  [data-nav=rail] .topbar { padding-bottom: 10px; }
+  [data-nav=rail] .sideCol { top: 76px; max-height: calc(100vh - 96px); }
+}
+@media (min-width: 861px) { [data-nav=rail] body:not(.home) main { padding-right: calc(78px * var(--fs, 1) + 30px); } }
+@media (min-width: 861px) and (max-width: 1820px) { [data-nav=rail] .home main { padding-right: calc(78px * var(--fs, 1) + 30px); } }
