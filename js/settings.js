@@ -130,7 +130,7 @@ const Settings = (() => {
     });
     $('#delForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!confirm(T('真係要刪除帳戶？帖子、私訊、購物車、卡冊同評價會即刻冇晒，救唔返。'))) return;
+      if (!confirm(T('真係要刪除帳戶？帖子、私訊、購物車、卡冊、收藏、牌組同評價會即刻冇晒，救唔返。'))) return;
       const b = $('#delGo'); b.disabled = true;
       try {
         const photos = ((await Chat.rpc('my_export')).listings || []).flatMap((l) => l.photos || []);
