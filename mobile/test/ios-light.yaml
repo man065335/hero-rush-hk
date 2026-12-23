@@ -212,16 +212,27 @@ appId: hk.cardprice.native.test
 - tapOn:
     text: "加入購物車"
     index: 0
-# 頭一個帖好長，掣可能喺底部選單後面：捲上去先撳，唔係會撳中「比價」
-- swipe:
-    start: 50%, 78%
-    end: 50%, 25%
-    duration: 900
-- waitForAnimationToEnd:
-    timeout: 4000
 - tapOn:
     text: "私訊賣家"
     index: 0
+- waitForAnimationToEnd:
+    timeout: 4000
+# 頭一個帖好長嗰陣，個掣喺底部選單後面，會撳中「比價」：返去交易區、捲上去再撳
+- runFlow:
+    when:
+      notVisible: "登入 ID 或電郵"
+    commands:
+      - tapOn:
+          text: "交易, tab.*"
+      - swipe:
+          start: 50%, 78%
+          end: 50%, 25%
+          duration: 900
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - tapOn:
+          text: "私訊賣家"
+          index: 0
 - extendedWaitUntil:
     visible: "登入 ID 或電郵"
     timeout: 30000

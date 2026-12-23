@@ -10,7 +10,7 @@ import { Btn, Check, Field, Hint, open, Select, Sheet, st, T } from '../ui';
 import { deleteAccount } from '../market';
 import { stampPhoto } from '../stamp';
 import { dmNotify, setDmNotify } from '../alerts';
-import { toast } from '../toast';
+import { oops, toast } from '../toast';
 import { confirm } from './Listing';
 
 const CUR_NAME = { HKD: '港幣', SGD: '新加坡元', MYR: '馬來西亞令吉', TWD: '新台幣', PHP: '菲律賓披索', USD: '美元', CNY: '人民幣' };
@@ -22,7 +22,7 @@ function Info() {
     const x = { nickname: (v.nickname || '').trim(), phone: (v.phone || '').trim(), area: (v.area || '').trim() };
     if (x.phone && !(/^[0-9+ ()-]{8,20}$/.test(x.phone) && x.phone.replace(/\D/g, '').length >= 8)) return toast('手機號碼最少要 8 個數字');
     setBusy(true);
-    try { await saveInfo(x); toast('已儲存會員資料'); } catch (e) { toast('儲存唔到：' + e.message); } finally { setBusy(false); }
+    try { await saveInfo(x); toast('已儲存會員資料'); } catch (e) { oops('儲存唔到', e); } finally { setBusy(false); }
   };
   return (
     <>
@@ -41,7 +41,7 @@ function Password() {
     if (a.length < 8) return toast('密碼最少 8 個字');
     if (a !== b) return toast('兩次輸入嘅密碼唔一樣');
     setBusy(true);
-    try { await setPassword(a); setA(''); setB(''); setOn(false); toast('密碼已更新'); } catch (e) { toast('改唔到密碼：' + e.message); } finally { setBusy(false); }
+    try { await setPassword(a); setA(''); setB(''); setOn(false); toast('密碼已更新'); } catch (e) { oops('改唔到密碼', e); } finally { setBusy(false); }
   };
   return (
     <View style={{ gap: 10 }}>
@@ -84,7 +84,7 @@ function DeleteAccount() {
   const go = () => confirm('真係要刪除帳戶？帖子、私訊、購物車、卡冊同評價會即刻冇晒，救唔返。', '永久刪除', async () => {
     setBusy(true);
     try { if (await deleteAccount(pw)) { await signOut(true); ['cart', 'cartBase', 'owned', 'ownedBase', 'contact', 'mykeys'].forEach((k) => save(k, k === 'cart' || k === 'owned' ? [] : null)); S.cart = []; S.owned = []; toast('帳戶已經刪除'); } else toast('密碼唔啱'); }
-    catch (e) { toast(e.message); } finally { setBusy(false); setPw(''); }
+    catch (e) { oops('操作唔成功', e); } finally { setBusy(false); setPw(''); }
   });
   return (
     <View style={[st.panel, { borderColor: C.up }]}>

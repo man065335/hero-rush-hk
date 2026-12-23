@@ -7,7 +7,7 @@ import { ago, closeListing, COND, CONTACT, contactLink, isMine, itemsOf, photoUr
 import { picked, pickSeller } from '../cart';
 import { dmDraft, startChat } from '../chat';
 import { Btn, CardImg, Field, Hint, open, Rar, Sheet, st, T, Tag } from '../ui';
-import { toast } from '../toast';
+import { oops, toast } from '../toast';
 import { DealSheet, Rep } from '../deals';
 import { dealOf } from '../own';
 import { user } from '../auth';
@@ -28,7 +28,7 @@ export default function Listing({ l, focus, nav }) {
   const c = card(its[0].c), total = its.reduce((a, it) => a + (it.p || 0) * it.q, 0);
   const act = async (fn, msg) => {
     setBusy(true);
-    try { await fn(); toast(msg); setEdit(null); await refreshMarket(); } catch (e) { toast('操作失敗：' + e.message); } finally { setBusy(false); }
+    try { await fn(); toast(msg); setEdit(null); await refreshMarket(); } catch (e) { oops('操作唔成功', e); } finally { setBusy(false); }
   };
   const saveEdit = () => {
     const p = edit.p.trim() === '' ? null : Number(edit.p), q = Math.round(Number(edit.q));
