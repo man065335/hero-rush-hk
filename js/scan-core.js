@@ -62,10 +62,47 @@ const ScanCore = (() => {
   }
   function part(o, n, k) { let m = 0, q = 0; for (let i = o; i < o + n; i++) m += V[i]; m /= n; for (let i = o; i < o + n; i++) { V[i] -= m; q += V[i] * V[i]; } q = k / (Math.sqrt(q * n) + 1e-6); for (let i = o; i < o + n; i++) V[i] *= q; }
   const pop = (v) => { v -= (v >>> 1) & 0x55555555; v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return Math.imul((v + (v >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24; };
-  const dist = (b, codes, i) => { let d = 0; for (let k = 0, o = i * WORDS; k < WORDS; k++) d += pop(b[k] ^ codes[o + k]); return d; };
-  const agree = (d) => 1 - (2 * d) / DIM; // 1 = 全中，0 = 亂估
+  // 官方圖有「SAMPLE」水印，真卡冇，所以嗰啲位置唔計（M：1 = 計）
+  let M, NB;
+  const setMask = (m) => { M = m || new Int32Array(WORDS).fill(-1); M[WORDS - 1] &= 0xffff; NB = 0; for (const v of M) NB += pop(v); };
+  setMask();
+  const dist = (b, codes, i) => { let d = 0; for (let k = 0, o = i * WORDS; k < WORDS; k++) d += pop((b[k] ^ codes[o + k]) & M[k]); return d; };
+  const agree = (d) => 1 - (2 * d) / NB; // 1 = 全中，0 = 亂估
   // 用數值再計一次（分得開同一個編號嘅唔同版本）
-  const fine = (codes, i) => { let s = 0; for (let k = 0, o = i * WORDS; k < DIM; k++) s += (codes[o + (k >> 5)] >>> (k & 31)) & 1 ? V[k] : -V[k]; return s; };
+  const fine = (codes, i) => { let s = 0; for (let k = 0, o = i * WORDS; k < DIM; k++) if ((M[k >> 5] >>> (k & 31)) & 1) s += (codes[o + (k >> 5)] >>> (k & 31)) & 1 ? V[k] : -V[k]; return s; };
+
+  // 中英文版同一幅圖、淨係字唔同：另外睇卡下半部嘅文字位置（32×18 格，邊度有字、邊度冇），用嚟分語言
+  const TW = 32, TH = 18, TN = TW * TH, TWORDS = TN / 32, TV = new Float32Array(TN), TS = new Float32Array(TN);
+  function text(img, p) {
+    const { w, h, L } = img, ch = p.h, cw = ch * RATIO, c = Math.cos(p.a), s = Math.sin(p.a);
+    for (let gy = 0, k = 0; gy < TH; gy++) for (let gx = 0; gx < TW; gx++, k++) {
+      let t = 0;
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+        const X = (0.05 + (0.9 * (gx + (i + 0.5) / 3)) / TW - 0.5) * cw, Y = (0.63 + (0.29 * (gy + (j + 0.5) / 3)) / TH - 0.5) * ch;
+        t += L[Math.max(0, Math.min(h - 1, (p.y + X * s + Y * c) | 0)) * w + Math.max(0, Math.min(w - 1, (p.x + X * c - Y * s) | 0))];
+      }
+      TS[k] = t;
+    }
+    for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+      let a = 0, q = 0;
+      for (let j = Math.max(0, y - 3); j <= Math.min(TH - 1, y + 3); j++) for (let i = Math.max(0, x - 3); i <= Math.min(TW - 1, x + 3); i++) { a += TS[j * TW + i]; q++; }
+      TV[y * TW + x] = TS[y * TW + x] - a / q;
+    }
+    const bits = new Int32Array(TWORDS); for (let i = 0; i < TN; i++) if (TV[i] > 0) bits[i >> 5] |= 1 << (i & 31);
+    return bits;
+  }
+  // i 同 j 係同一張卡嘅兩個語言：返返似啲嗰個
+  let texts = null, pair = null;
+  const setText = (t, p) => { texts = t; pair = p; };
+  function speaks(img, p, i, j) {
+    let a = -1e9, b = -1e9;
+    for (const dx of [-0.01, 0, 0.01]) for (const dy of [-0.008, 0, 0.008]) {
+      text(img, { ...p, x: p.x + dx * p.h, y: p.y + dy * p.h }); let m = 1e-6, s = 0, t = 0;
+      for (let k = 0; k < TN; k++) { const v = TV[k], w = k >> 5, z = k & 31; m += Math.abs(v); s += (texts[i * TWORDS + w] >>> z) & 1 ? v : -v; t += (texts[j * TWORDS + w] >>> z) & 1 ? v : -v; }
+      a = Math.max(a, s / m); b = Math.max(b, t / m);
+    }
+    return b > a ? j : i;
+  }
 
   // 喺一堆位置搵最夾嘅卡；每個位置記住最夾嗰張。隔行用一半答案快速篩，唔會影響最後結果（之後會用全部答案微調）
   function scan(img, poses, codes, n) {
@@ -73,7 +110,7 @@ const ScanCore = (() => {
     for (const p of poses) {
       describe(img, p, b, true);
       let best = 1e9, at = -1;
-      for (let i = 0, o = 0; i < n; i++, o += WORDS) { let d = 0; for (let k = 0; k < WORDS; k += 2) d += pop(b[k] ^ codes[o + k]); if (d < best) { best = d; at = i; } }
+      for (let i = 0, o = 0; i < n; i++, o += WORDS) { let d = 0; for (let k = 0; k < WORDS; k += 2) d += pop((b[k] ^ codes[o + k]) & M[k]); if (d < best) { best = d; at = i; } }
       out.push({ p, i: at, d: best });
     }
     return out;
@@ -97,9 +134,16 @@ const ScanCore = (() => {
     const r = [...seen.values()].map((h) => refine(img, h.p, h.i, codes)).sort((a, b) => a.d - b.d), top = r[0];
     if (!top) return null;
     const b = new Int32Array(WORDS); describe(img, top.p, b);
-    const same = []; for (let i = 0; i < n; i++) if (nums[i] === nums[top.i]) same.push([i, fine(codes, i)]);
-    same.sort((x, y) => y[1] - x[1]);
-    return { pose: top.p, score: agree(top.d), gap: r[1] ? agree(top.d) - agree(r[1].d) : 1, best: same.map((x) => x[0]), others: r.slice(1, 6).map((x) => x.i) };
+    // 同一個編號嘅唔同版本，加埋同圖唔同編號嘅再版卡（例如預組同補充包），全部俾人揀
+    const me = codes.slice(top.i * WORDS, (top.i + 1) * WORDS), alike = (i) => nums[i] === nums[top.i] || agree(dist(me, codes, i)) > 0.75;
+    const next = r.slice(1).filter((x) => !alike(x.i)), best = []; let rival = next[0] ? agree(next[0].d) : -1; // rival = 最似嘅另一張卡有幾似
+    for (let i = 0; i < n; i++) if (alike(i)) best.push([i, fine(codes, i)]); else rival = Math.max(rival, agree(dist(b, codes, i)));
+    best.sort((x, y) => y[1] - x[1]);
+    // 同一幅圖嘅再版（淨係系列唔同）喺相入面分唔到：預設揀排先嗰張，多數係原版
+    const o = best[0][0], ref = codes.slice(o * WORDS, (o + 1) * WORDS), pic = best.filter((x) => agree(dist(ref, codes, x[0])) > 0.9).sort((x, y) => x[0] - y[0]);
+    const ids = [...pic, ...best.filter((x) => !pic.includes(x))].map((x) => x[0]), two = texts ? pair[ids[0]] : -1;
+    if (two >= 0 && speaks(img, top.p, ids[0], two) === two) { ids.splice(ids.indexOf(two), 1); ids.unshift(two); }
+    return { pose: top.p, score: agree(top.d), gap: agree(top.d) - rival, best: ids, others: next.slice(0, 5).map((x) => x.i) };
   }
 
   // 對準框影：只搵框附近。frame = { x, y, h }
@@ -136,7 +180,7 @@ const ScanCore = (() => {
     }
     return found;
   }
-  const sure = (r) => !!r && r.score > 0.45 && r.score + r.gap > 0.7; // 門檻由模擬測試定（亂認嘅相加最高 0.62，認啱嘅多數 0.95 以上）
-  return { WORDS, RATIO, toLab, describe, near, all, sure };
+  const sure = (r) => !!r && r.score > 0.45 && r.score + r.gap > 0.72; // 門檻由模擬測試定（冇卡或者影錯遊戲嘅卡，相加最高 0.67；認啱嘅差唔多全部 0.77 以上）
+  return { WORDS, TWORDS, RATIO, NL, NA, GW, GH, AW, AH, setMask, setText, toLab, describe, text, near, all, sure };
 })();
 if (typeof globalThis !== 'undefined') globalThis.ScanCore = ScanCore;
