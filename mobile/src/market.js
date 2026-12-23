@@ -8,7 +8,8 @@ import { card, emit, gameData, onGameLoaded, qtyOf, read, S, save } from './stor
 import { onAuth, token, user } from './auth';
 import { stampPhoto } from './stamp';
 
-export const COND = { new: '全新', near: '近全新', played: '有使用痕跡' };
+export const COND = { mint: '美品', offcenter: '有大細邊', binder: '入簿品', new: '全新', near: '近全新', played: '有使用痕跡' }; // 後三個淨係舊帖先有
+export const NEED_PHOTO = ['mint', 'offcenter']; // 呢兩種卡況一定要放相（資料庫 condition.sql 都會查）
 export const CONTACT = { whatsapp: 'WhatsApp', ig: 'Instagram', fb: 'Facebook', telegram: 'Telegram', other: '其他', dm: '只用站內私訊' };
 const MSG = {
   'no owner': '呢個帖已經落架，私訊唔到', 'own listing': '呢個係你自己嘅帖', 'too many messages': '傳得太密，請等一陣再試', blocked: '呢個對話已經封鎖，傳唔到訊息', 'bad message': '訊息要有內容，最多 1000 字',

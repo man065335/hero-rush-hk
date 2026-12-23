@@ -8,7 +8,7 @@ import { C, GAMES } from '../config';
 import { best, card, deckRows, ensureGame, game, money, nameOf, read, S, save, setCode, switchGame, useS } from '../store';
 import { setCart } from '../cart';
 import { suggest } from '../own';
-import { COND, CONTACT, createListing, refreshMarket, uploadPhotos } from '../market';
+import { COND, CONTACT, createListing, NEED_PHOTO, refreshMarket, uploadPhotos } from '../market';
 import { user } from '../auth';
 import { CH, loadInfo } from '../chat';
 import { afterSheet, Btn, CardImg, Check, Empty, Field, Hint, Qty, Rar, Seg, Select, Sheet, st, T } from '../ui';
@@ -64,7 +64,7 @@ export default function Post({ route, navigation }) {
   }
   if (!S.g || S.gameId !== gameId.current) return <View style={{ flex: 1, backgroundColor: C.bg }}><Empty t="已經轉咗遊戲，請返去重新放帖" /></View>;
 
-  const sell = f.type === 'sell', total = items.reduce((a, r) => a + (Number(r.p) || 0) * r.q, 0);
+  const sell = f.type === 'sell', needPhoto = sell && NEED_PHOTO.includes(f.cond), total = items.reduce((a, r) => a + (Number(r.p) || 0) * r.q, 0);
   // 一個帖只可以放一隻遊戲嘅卡，所以轉遊戲要清走已揀嘅卡。先載入好先轉，畫面唔會閃
   const onGame = async (g) => {
     if (items.length && !(await new Promise((ok) => afterSheet(() => confirm(`一個帖只可以放一隻遊戲嘅卡。轉去 ${GAMES[g].short} 會清走已經揀咗嘅卡，繼續？`, '繼續', () => ok(true), () => ok(false)))))) return false;
@@ -95,6 +95,8 @@ export default function Post({ route, navigation }) {
     if (!its.length) return oops('放唔到帖', '請至少揀一張卡');
     if (its.some((r) => r.p !== null && !(r.p >= 1 && r.p <= 100000))) return oops('放唔到帖', '價錢要係 1 至 100000');
     if (sell && its.some((r) => !r.p)) return oops('放唔到帖', '出售請為每張卡填售價');
+    if (sell && !f.cond) return oops('放唔到帖', '出售請揀卡況');
+    if (needPhoto && !photos.length) return oops('放唔到帖', `「${COND[f.cond]}」一定要放相，請加最少一張卡牌相片`);
     if (its.length > 60) return oops('放唔到帖', '一個帖最多 60 款卡');
     if (each && its.length > 10) return oops('放唔到帖', '逐張分開放帖一次最多 10 款，請合併或者分批放');
     if (contact.length < 2) return oops('放唔到帖', '請填寫聯絡方法');
@@ -143,10 +145,10 @@ export default function Post({ route, navigation }) {
         {items.length > 1 ? <Check t="逐張分開放帖（唔剔就合併做一個帖）" value={split} onChange={setSplit} /> : null}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Select style={{ flex: 1 }} label="版本" value={f.lang} onChange={set('lang')} opts={Object.entries(game().langs)} />
-          {sell ? <Select style={{ flex: 1 }} label="卡況" value={f.cond} onChange={set('cond')} opts={[['', '不註明'], ...Object.entries(COND)]} /> : null}
+          {sell ? <Select style={{ flex: 1 }} label="卡況" value={f.cond} onChange={set('cond')} opts={[['', '請揀卡況'], ...['mint', 'offcenter', 'binder'].map((k) => [k, `${COND[k]}（${NEED_PHOTO.includes(k) ? '要放相' : '相片隨意'}）`])]} /> : null}
         </View>
         <View style={{ gap: 8 }}>
-          <Hint>卡牌相片（可留空，最多 4 張）</Hint>
+          <Hint>卡牌相片（{needPhoto ? '一定要放' : '可留空'}，最多 4 張）</Hint>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {photos.map((p, i) => (
               <Pressable key={p.uri} onPress={() => setPhotos((l) => l.filter((_, k) => k !== i))} accessibilityRole="button" accessibilityLabel={`移除相片 ${i + 1}`}>

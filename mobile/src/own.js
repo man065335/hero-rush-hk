@@ -53,8 +53,8 @@ export const MATCH = {
   fav: ['你收藏嘅卡有 # 個放售帖', (l) => l.type === 'sell' && !isMine(l) && itemsOf(l).some((it) => S.watch[`${it.c}|${l.lang}`])],
 };
 
-// 放售建議價：卡舖最低價同其他玩家最低價，揀平嗰個；唔係全新就再減（同網站 js/market.js 一致）
-const COND_RATE = { near: 0.9, played: 0.7 };
+// 放售建議價：卡舖最低價同其他玩家最低價，揀平嗰個；唔係美品就再減（同網站 js/market.js 一致）
+const COND_RATE = { offcenter: 0.9, binder: 0.7, near: 0.9, played: 0.7 };
 export function suggest(id, lang, cond) {
   const q = quote(S.gameId, id, lang), shop = q?.p;
   const ps = S.g.listings.filter((l) => l.type === 'sell' && l.lang === lang && !isMine(l)).flatMap(itemsOf).filter((it) => it.c === id && it.p && !(shop && it.p < shop / 2)).map((it) => it.p); // 平過卡舖一半：當佢亂開價
