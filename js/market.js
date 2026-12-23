@@ -1016,7 +1016,7 @@ const Market = !GAME.trade ? undefined : (() => {
       if (q) for (const c of S.cards) if (cardText(c).includes(q) && hit.push(c) >= 50) break;
       $('#pfCards').innerHTML = hit.map((c) => `<option value="${esc(c.id)} ${esc(c.nameEn)}${c.nameZh ? ' ' + esc(c.nameZh) : ''}">`).join('');
     });
-    $('#pfGame').innerHTML = Object.keys(GAMES).map((g) => `<option value="${g}"${g === GAME_ID ? ' selected' : ''}>${esc(gameTitle(g))}</option>`).join('');
+    $('#pfGame').innerHTML = GAME_LIST.map(([g]) => `<option value="${g}"${g === GAME_ID ? ' selected' : ''}>${esc(gameTitle(g))}</option>`).join('');
     $('#pfSet').innerHTML = `<option value="">${T('揀系列')}</option>` + [...new Set(S.cards.map((c) => c.set))].map((s) => { const n = setTitle(s); return `<option value="${esc(s)}">${esc(setCode(s))}${n && n !== s ? ' ' + esc(n) : ''}</option>`; }).join('');
     bind();
     Auth.onChange(refresh); // 登入／登出後重新載入，「我的帖子」會跟住變

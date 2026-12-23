@@ -44,21 +44,9 @@ const img = (c) => { const u = S.lang === 'zh' ? c.imageUrlZh || c.imageUrl : c.
 const name = (c) => (S.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id;
 const shopName = (id) => T(S.shops[id]?.name || id);
 // 顯示貨幣：所有價錢內部都係港幣，顯示時先換算。輸入（你的單價、放帖價錢）仍然係港幣。
-const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', CNY: '¥' };
-// 第一次嚟：瀏覽器語言有香港／澳門就用港幣，否則按時區估貨幣
-const curGuess = () => {
-  if ((navigator.languages || [navigator.language]).some((l) => /-(HK|MO)\b/i.test(l))) return 'HKD';
-  const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '');
-  return { 'Asia/Singapore': 'SGD', 'Asia/Kuala_Lumpur': 'MYR', 'Asia/Kuching': 'MYR', 'Asia/Taipei': 'TWD', 'Asia/Manila': 'PHP', 'Asia/Shanghai': 'CNY' }[tz]
-    || (/^America\//.test(tz) ? 'USD' : 'HKD');
-};
-S.cur = CURRENCIES[localStorage.getItem('hr_cur')] ? localStorage.getItem('hr_cur') : curGuess();
+S.cur = Cur.get();
 const conv = (n) => (S.cur === 'HKD' || !S.fx?.[S.cur] ? n : n / S.fx[S.cur]);
-const money = (n) => {
-  if (n == null) return '—';
-  const v = conv(n), r = Math.round(v * 10) / 10;
-  return CURRENCIES[S.cur] + (S.cur === 'TWD' || S.cur === 'PHP' || v >= 1000 ? Math.round(v).toLocaleString('en-US') : Number.isInteger(r) ? r : r.toFixed(1));
-};
+const money = (n) => (n == null ? '—' : Cur.fmt(n, S.cur, S.fx));
 
 // 海外報價（未計運費）預設唔計入最平價；剔「計埋海外報價」先計。卡牌詳情（includeOverseas）永遠顯示。
 // 寶可夢（overseasFallback）：張卡冇香港報價就顯示海外參考價，唔係成版「暫無公開報價」
@@ -799,8 +787,10 @@ function bind() {
   $('#gameLogo').src = `/img/games/${GAME_ID}-bar.webp`; $('#gameLogo').alt = GAME.title;
   document.documentElement.dataset.game = GAME_ID;
   // 撳 logo 切換遊戲
-  $('#gameMenu').innerHTML = `<div class="gmHead">${T('切換遊戲')}</div>`
-    + Object.entries(GAMES).map(([k, g]) => `<a href="/${k}/" class="gmItem g-${k}${k === GAME_ID ? ' on' : ''}"><img class="gameLogo" src="/img/games/${k}-bar.webp" alt="${esc(g.title)}" height="40"><span class="hint">${T(g.zh)}</span>${k === GAME_ID ? '<span class="gmNow">✓</span>' : ''}</a>`).join('')
+  const gmList = (l) => l.map(([k, g]) => `<a href="/${k}/" class="gmItem g-${k}${k === GAME_ID ? ' on' : ''}"><img class="gameLogo" src="/img/games/${k}-bar.webp" alt="${esc(g.title)}" height="40"><span class="hint">${T(g.zh)}</span>${k === GAME_ID ? '<span class="gmNow">✓</span>' : ''}</a>`).join('');
+  const gmMine = GAME_LIST.filter(([k]) => MY_GAMES.includes(k)), gmRest = GAME_LIST.slice(gmMine.length);
+  $('#gameMenu').innerHTML = `<div class="gmHead">${T(gmMine.length ? '我玩開嘅遊戲' : '切換遊戲')}</div>` + gmList(gmMine)
+    + (gmMine.length && gmRest.length ? `<div class="gmHead">${T('其他遊戲')}</div>` : '') + gmList(gmRest)
     + `<a href="/" class="gmHome">🏠 ${T('主頁：熱門單卡')}</a>`;
   const gm = (open) => { $('#gameMenu').hidden = !open; $('#gamePick').setAttribute('aria-expanded', open); };
   $('#gamePick').addEventListener('click', (e) => { e.stopPropagation(); gm($('#gameMenu').hidden); });
@@ -819,8 +809,9 @@ function bind() {
   $('#boxStrip').addEventListener('click', (e) => { const t = e.target.closest('[data-set]'); if (t) openBox(t.dataset.set); });
   $('#boxDlgClose').addEventListener('click', () => $('#boxDlg').close());
   $('#boxDlg').addEventListener('click', (e) => { if (e.target.id === 'boxDlg') $('#boxDlg').close(); });
-  $('#fCur').addEventListener('change', (e) => {
-    S.cur = e.target.value; localStorage.setItem('hr_cur', S.cur);
+  $('#fCur').addEventListener('change', (e) => Cur.set(e.target.value));
+  addEventListener('hr-cur', () => {
+    S.cur = $('#fCur').value = Cur.get();
     $('#curNote').hidden = S.cur === 'HKD';
     renderGrid(); renderDeckAll(); renderBoxStrip(); Own.render(); if (S.dlgCard && $('#cardDlg').open) openCard(S.dlgCard);
     if (typeof Market !== 'undefined') Market.render();

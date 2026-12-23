@@ -1,21 +1,23 @@
 'use strict';
 const TITLE = { movers: '升跌榜', calendar: '發售日曆', shops: '香港卡舖' };
 const $ = (s) => document.querySelector(s);
-const money = (n) => 'HK$' + (Math.round(n * 10) / 10).toLocaleString('en-HK');
+let fx = null;
+const money = (n) => Cur.fmt(n, Cur.get(), fx);
 const safe = (u) => (/^https:\/\//.test(u || '') ? u : '');
 const json = {}, load = (f) => (json[f] ||= fetch(`/data/${f}.json`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(() => null));
 const enDate = (d, o) => new Date(d).toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
 const md = (d) => (UI === 'en' ? enDate(d.slice(0, 10), { day: 'numeric', month: 'short' }) : `${+d.slice(5, 7)}/${+d.slice(8, 10)}`);
 const last = localStorage.getItem('hr_last_game');
-let mvG = GAMES[last] ? last : 'one-piece', calG = '';
+let mvG = GAMES[last] ? last : MY_GAMES[0] || 'one-piece', calG = '';
 const segs = (el, list, on) => { el.innerHTML = list.map(([k, t]) => `<button data-g="${k}" class="${k === on ? 'on' : ''}">${t}</button>`).join(''); const b = el.querySelector('.on'); if (b) el.scrollLeft = b.offsetLeft - el.offsetLeft - 60; };
 
 // ---------- 升跌榜 ----------
 const pct = (x) => Math.round(((x.price - x.prev) / x.prev) * 100);
 const nameOf = (x) => (UI === 'en' || x.lang === 'en' ? x.nameEn || x.nameZh : x.nameZh || x.nameEn) || x.id;
 async function movers() {
-  segs($('#mvGame'), Object.entries(GAMES).map(([k, g]) => [k, g.short]), mvG);
+  segs($('#mvGame'), GAME_LIST.map(([k, g]) => [k, g.short]), mvG);
   const h = await load('home'), w = h?.games[mvG]?.wk;
+  fx = h?.fx;
   const n = w ? Math.round((new Date(w.to) - new Date(w.from)) / 864e5) : 0;
   $('#mvInfo').textContent = !h ? T('載入唔到資料，請再試') : !w ? T('呢隻遊戲暫時未有升跌紀錄。') : n ? T('{a} 至 {b}（{n} 日）', { a: md(w.from), b: md(w.to), n }) + (n < 7 ? T('，記錄夠 7 日就會變成每週榜') : '') : T('啱啱開始記錄，聽日就有得比較。');
   $('#share').hidden = !w || !(w.up.length + w.down.length);
@@ -76,7 +78,7 @@ function calRow(x, soon) {
     ${soon && day ? `<span class="left">${n ? T('仲有 {n} 日', { n }) : T('今日')}</span>` : ''}</${u ? 'a' : 'div'}></li>`;
 }
 async function calendar() {
-  segs($('#calGame'), [['', '全部'], ...Object.entries(GAMES).map(([k, g]) => [k, g.short])], calG);
+  segs($('#calGame'), [['', '全部'], ...GAME_LIST.map(([k, g]) => [k, g.short])], calG);
   const r = await load('releases');
   if (!r) { $('#calList').innerHTML = '<p class="empty">載入唔到資料，請再試</p>'; return; }
   const t = hk(), all = r.items.filter((x) => GAMES[x.g] && (!calG || x.g === calG)), soon = all.filter((x) => (x.d.length > 7 ? x.d >= t : x.d >= t.slice(0, 7))), past = all.filter((x) => !soon.includes(x)).reverse();
@@ -116,4 +118,5 @@ $('#calGame').addEventListener('click', (e) => { const b = e.target.closest('but
 // 開卡之前轉埋語言（同一隻遊戲日文、英文係分開嘅）
 $('#mvCols').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) localStorage.setItem(GAMES[mvG].store + 'lang', a.dataset.l); });
 addEventListener('hashchange', show);
+addEventListener('hr-cur', show);
 show();

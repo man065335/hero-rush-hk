@@ -8,7 +8,7 @@
   // 主頁撳「比價／交易／牌組」就去返上次睇嗰款遊戲
   if (inGame) localStorage.setItem('hr_last_game', GAME_ID);
   const saved = localStorage.getItem('hr_last_game');
-  const game = Object.hasOwn(GAMES, saved || '') ? saved : 'hero-rush';
+  const game = Object.hasOwn(GAMES, saved || '') ? saved : MY_GAMES[0] || 'hero-rush';
 
   const ICON = {
     home: '<path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/>',

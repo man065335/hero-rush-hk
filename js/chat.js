@@ -3,14 +3,15 @@
 const Chat = (() => {
   const cfg = window.HR_CONFIG || {};
   const ON = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
-  const ERR = { 'login required': '請先登入', 'no owner': '呢個帖已經落架，私訊唔到', 'own listing': '呢個係你自己嘅帖', 'too many messages': '傳得太密，請等一陣再試', blocked: '呢個對話已經封鎖，傳唔到訊息', 'bad message': '訊息要有內容，最多 1000 字', 'too many contacts': '今日睇得太多聯絡方法，請聽日再試，或者用站內私訊', 'too many reports': '今日檢舉得太多，請聽日再試' };
+  const ERR = { 'bad feedback': '請寫最少 5 個字，最多 1000 字', 'too many feedback': '今日回報得太多，請聽日再試', 'login required': '請先登入', 'no owner': '呢個帖已經落架，私訊唔到', 'own listing': '呢個係你自己嘅帖', 'too many messages': '傳得太密，請等一陣再試', blocked: '呢個對話已經封鎖，傳唔到訊息', 'bad message': '訊息要有內容，最多 1000 字', 'too many contacts': '今日睇得太多聯絡方法，請聽日再試，或者用站內私訊', 'too many reports': '今日檢舉得太多，請聽日再試' };
   let cur = null; // 開住嘅對話：{ id（未傳過就 null）, listing, name }
   let list = [], sig = '', timer = 0;
 
-  async function rpc(fn, body = {}) {
+  // guest：未登入都可以用（回報問題）
+  async function rpc(fn, body = {}, guest = false) {
     const tok = await Auth.token();
-    if (!tok) throw new Error(T('請先登入'));
-    const res = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!tok && !guest) throw new Error(T('請先登入'));
+    const res = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: cfg.supabaseAnonKey, ...(tok ? { Authorization: `Bearer ${tok}` } : {}), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await res.json().catch(() => null);
     if (!res.ok) throw new Error(ERR[j?.message] ? T(ERR[j.message]) : j?.message || `HTTP ${res.status}`);
     return j;
@@ -146,5 +147,5 @@ const Chat = (() => {
     loadList().catch(() => {});
     tick();
   }
-  return { init, start, rpc };
+  return { init, start, rpc, refresh: () => loadList() };
 })();

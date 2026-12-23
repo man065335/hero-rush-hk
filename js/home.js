@@ -1,6 +1,6 @@
 'use strict';
 const $ = (s) => document.querySelector(s);
-const money = (n) => 'HK$' + (Math.round(n * 10) / 10).toLocaleString('en-HK');
+const money = (n) => Cur.fmt(n, Cur.get(), home?.fx);
 let home = null, kind = 'top', game = '', market = null;
 // 排名喺各自遊戲入面計
 const rank = (x) => home.games[x.game][kind].findIndex((y) => y.id === x.id && y.lang === x.lang) + 1;
@@ -35,23 +35,25 @@ async function loadMarket() {
     return { ...x, number: c.number, rarity: c.rarity, nameEn: c.nameEn, nameZh: c.nameZh, img: (x.lang === 'zh' && c.imageUrlZh) || c.imageUrl };
   });
 }
+// 冇揀遊戲分頁：有設定「我玩開嘅遊戲」就淨係計嗰幾隻
+const want = (g) => (game ? g === game : !MY_GAMES.length || MY_GAMES.includes(g));
 async function render() {
   const el = $('#hot');
   let list = [];
   if (kind === 'mk') {
     if (!market) { el.innerHTML = '<p class="empty">' + T('載入緊…') + '</p>'; try { market = await loadMarket(); } catch { market = []; } }
-    list = market.filter((x) => !game || x.game === game).slice(0, 24);
+    list = market.filter((x) => want(x.game)).slice(0, 24);
   } else if (home) {
     const pct = (x) => (x.price - x.prev) / x.prev;
     const sortFn = kind === 'up' ? (a, b) => pct(b) - pct(a) : (a, b) => b.price - a.price;
-    const per = Object.entries(home.games).filter(([g]) => !game || g === game).map(([g, d]) => d[kind].map((x) => ({ ...x, game: g })).sort(sortFn));
+    const per = GAME_LIST.filter(([g]) => home.games[g] && want(g)).map(([g]) => [g, home.games[g]]).map(([g, d]) => d[kind].map((x) => ({ ...x, game: g })).sort(sortFn));
     // 「全部」：每款遊戲輪流揀，唔會俾價錢高嘅遊戲霸晒
     list = [];
     for (let i = 0; list.length < 12 && per.some((p) => p[i]); i++) per.forEach((p) => p[i] && list.push(p[i]));
   }
   el.innerHTML = list.map(tile).join('') || `<p class="empty">${T(kind === 'up' ? '價格記錄未夠日子，過幾日就會見到升幅最大嘅卡。' : kind === 'mk' ? '暫時未有玩家放售。' : '暫時未有資料。')}</p>`;
 }
-$('#game').innerHTML = '<button data-g="" class="on">' + T('全部') + '</button>' + Object.entries(GAMES).map(([k, g]) => `<button data-g="${k}">${esc(T(g.short))}</button>`).join('');
+$('#game').innerHTML = '<button data-g="" class="on">' + T(MY_GAMES.length ? '我玩開嘅' : '全部') + '</button>' + GAME_LIST.map(([k, g]) => `<button data-g="${k}">${esc(T(g.short))}</button>`).join('');
 for (const [sel, set] of [['#kind', (b) => { kind = b.dataset.k; }], ['#game', (b) => { game = b.dataset.g; }]]) {
   $(sel).addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -60,6 +62,15 @@ for (const [sel, set] of [['#kind', (b) => { kind = b.dataset.k; }], ['#game', (
     render();
   });
 }
+// 主頁淨係顯示玩開嘅遊戲，其他撳掣先出
+const rest = MY_GAMES.length ? [...document.querySelectorAll('.game')].filter((a) => !MY_GAMES.includes(a.pathname.split('/')[1])) : [];
+if (rest.length) {
+  $('.games').append(...rest);
+  $('.games').insertAdjacentHTML('afterend', `<button type="button" class="moreGames">${T('顯示其他 {n} 隻遊戲', { n: rest.length })}</button>`);
+  rest.forEach((a) => { a.hidden = true; });
+  $('.moreGames').addEventListener('click', (e) => { rest.forEach((a) => { a.hidden = false; }); e.target.remove(); });
+}
+addEventListener('hr-cur', render);
 (async () => {
   try { home = await (await fetch('/data/home.json')).json(); } catch { home = null; }
   if (home) {

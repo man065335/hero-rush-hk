@@ -20,7 +20,7 @@ const Auth = (() => {
     if (!res.ok) throw new Error(j?.message === 'too many attempts' ? T('試錯太多次，請 15 分鐘後再試') : j?.message || res.statusText);
     return j;
   }
-  const ERR = { invalid_credentials: '登入 ID 或密碼唔啱', user_already_exists: '呢個電郵已經註冊咗', email_exists: '呢個電郵已經註冊咗', email_not_confirmed: '電郵未確認：請先撳確認信入面嘅連結', email_address_invalid: '電郵地址唔啱', weak_password: '密碼太弱，請用最少 8 個字', same_password: '新密碼同舊密碼一樣', over_request_rate_limit: '試得太多次，請等一陣再試' };
+  const ERR = { invalid_credentials: '登入 ID 或密碼唔啱', user_already_exists: '呢個電郵已經註冊咗', email_exists: '呢個電郵已經註冊咗', email_not_confirmed: '電郵未確認：請先撳確認信入面嘅連結', email_address_invalid: '電郵地址唔啱', weak_password: '密碼太弱，請用最少 8 個字', same_password: '新密碼同舊密碼一樣', over_request_rate_limit: '試得太多次，請等一陣再試', over_email_send_rate_limit: '寄信次數到咗上限，請過一個鐘再試', email_address_not_authorized: '寄信服務未開通俾呢個電郵地址，請用「設定 → 回報問題」通知我哋' };
   let session = null; // { access_token, refresh_token, expires_at, user: { id, email } }
   let refreshing = null;
   let google = false;
@@ -52,18 +52,23 @@ const Auth = (() => {
   // 由登入連結返嚟：網址 # 後面帶住 access_token（或者錯誤訊息）
   async function fromLink() {
     const h = new URLSearchParams(location.hash.slice(1));
+    // 改電郵：新舊兩個電郵都要撳確認信，撳咗第一封返嚟淨係得 message
+    if (/confirm link sent to the other email/i.test(h.get('message') || '')) {
+      history.replaceState(null, '', location.pathname + location.search);
+      return oops(T('改電郵仲差一步'), T('呢個電郵確認咗。請再撳寄去另一個電郵嗰封確認信，兩封都撳咗先會改。'));
+    }
     if (!h.get('access_token') && !h.get('error_description')) return;
     history.replaceState(null, '', location.pathname + location.search);
     if (h.get('error_description')) return oops(T('登入唔到'), h.get('error_description'));
     try {
       const u = await call('/user', { token: h.get('access_token') });
       save(toSession(Object.fromEntries(h), userOf(u)));
-      toast(T('已登入：{e}', { e: u.email }));
+      toast(T(h.get('type') === 'email_change' ? '電郵已改做 {e}' : '已登入：{e}', { e: u.email }));
     } catch (e) { oops(T('登入唔到'), e); }
   }
 
   async function refresh() {
-    try { save(toSession(await call('/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: session.refresh_token }) }), session.user)); }
+    try { save(toSession(await call('/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: session.refresh_token }) }))); }
     catch { save(null); toast(T('登入已過期，請重新登入')); }
   }
   // 有效嘅 access token；就快過期就先更新。未登入 = null
@@ -93,6 +98,12 @@ const Auth = (() => {
   async function setPassword(pw) {
     await call('/user', { method: 'PUT', token: await token(), body: JSON.stringify({ password: pw }) });
   }
+  // 改電郵：要新舊兩個電郵都撳咗確認信先會改（Supabase「Secure email change」）
+  async function setEmail(email) {
+    await call(`/user?redirect_to=${encodeURIComponent(back())}`, { method: 'PUT', token: await token(), body: JSON.stringify({ email }) });
+  }
+  // 登出其他裝置。佢哋手上嘅短期憑證最多仲用到一個鐘，之後就要重新登入
+  const signOutOthers = async () => call('/logout?scope=others', { method: 'POST', token: await token() });
   // 刪走自己上載嘅相（落架、刪除帳戶）
   async function deletePhotos(paths) {
     await fetch(`${cfg.supabaseUrl}/storage/v1/object/listing-photos`, { method: 'DELETE', headers: headers(await token()), body: JSON.stringify({ prefixes: paths }) }).catch(() => {});
@@ -101,7 +112,7 @@ const Auth = (() => {
     if (typeof Cart !== 'undefined') await Promise.all([Cart.leave(), Owned.leave()]);
     const tok = session?.access_token;
     save(null);
-    if (tok) call('/logout', { method: 'POST', token: tok }).catch(() => {});
+    if (tok) call('/logout?scope=local', { method: 'POST', token: tok }).catch(() => {}); // 唔寫 scope 會連其他裝置一齊登出
     toast(T('已登出'));
   }
 
@@ -196,5 +207,5 @@ const Auth = (() => {
     call('/settings').then((s) => { google = !!s?.external?.google; }).catch(() => {});
   }
 
-  return { init, token, user, open, deletePhotos, onChange: (f) => listeners.push(f), get on() { return ON; } };
+  return { init, token, user, open, setEmail, signOutOthers, deletePhotos, onChange: (f) => listeners.push(f), get on() { return ON; } };
 })();
