@@ -42,8 +42,8 @@ begin
   log := log || ' admin:' || (select count(*)=10 from admin.feedback where member_no = 'M'||member_no(u[1]));
   delete from auth.users where id=u[1];
   log := log || ' erase:' || not exists (select 1 from feedback where body like 'my report%');
-  log := log || ' locked:' || not (has_table_privilege('anon','feedback','select') or has_table_privilege('authenticated','feedback','select') or has_table_privilege('authenticated','feedback','insert') or has_table_privilege('authenticated','member_info','select')
-    or has_schema_privilege('authenticated','admin','usage') or has_function_privilege('anon','set_paused(boolean)','execute') or has_function_privilege('anon','my_info()','execute') or has_function_privilege('authenticated','check_paused()','execute'))
+  log := log || ' locked:' || (not (has_table_privilege('anon','feedback','select') or has_table_privilege('authenticated','feedback','select') or has_table_privilege('authenticated','feedback','insert') or has_table_privilege('authenticated','member_info','select')
+    or has_schema_privilege('authenticated','admin','usage') or has_function_privilege('anon','set_paused(boolean)','execute') or has_function_privilege('anon','my_info()','execute') or has_function_privilege('authenticated','check_paused()','execute')))
     || ' open:' || (has_function_privilege('anon','send_feedback(text,text,text)','execute') and has_function_privilege('authenticated','set_paused(boolean)','execute') and has_table_privilege('anon','public_listings','select'));
   raise exception 'RESULT%', log;
 end $$;
