@@ -5,7 +5,7 @@ import { GAMES, IMG_BASE, SITE, THEME_NAME } from './config';
 import { getJson } from './files';
 import { shardOf, unpackCards, unpackHist, unpackPrices } from './pack';
 
-export const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', CNY: '¥' };
+export const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', JPY: 'JP¥', CNY: '¥' };
 export const S = {
   ready: false, gameId: 'hero-rush', g: null, loading: true, error: '', cur: 'HKD', theme: 'auto', size: '', games: [],
   lang: 'en', stock: false, overseas: false, decks: [], activeId: null, watch: {}, cart: [], owned: [], mode: 'grid',
@@ -136,7 +136,7 @@ const comma = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 export function money(n) {
   if (n == null) return '—';
   const v = conv(n), r = Math.round(v * 10) / 10;
-  return CURRENCIES[S.cur] + (S.cur === 'TWD' || S.cur === 'PHP' || v >= 1000 ? comma(Math.round(v)) : Number.isInteger(r) ? r : r.toFixed(1));
+  return CURRENCIES[S.cur] + (S.cur === 'TWD' || S.cur === 'PHP' || S.cur === 'JPY' || v >= 1000 ? comma(Math.round(v)) : Number.isInteger(r) ? r : r.toFixed(1));
 }
 export const shopName = (id) => S.g.shops[id]?.name || S.g.sealed.shops?.[id]?.name || id;
 export function offers(id, stockOnly = S.stock, includeOverseas = S.overseas, game = S.gameId) {

@@ -55,6 +55,17 @@ h2 small{font-size:calc(12px * var(--fs, 1));color:var(--muted);font-weight:400}
 .tag{display:inline-block;font-size:calc(10px * var(--fs, 1));padding:0 5px;border-radius:3px;background:var(--panel2);border:1px solid var(--line);margin-left:4px;color:var(--text)}
 .empty{grid-column:1/-1;color:var(--muted);padding:24px 0;text-align:center}
 footer{color:var(--muted);font-size:calc(12px * var(--fs, 1));text-align:center;padding:28px 16px}
+/* 電腦版：揀遊戲放左邊（跟住捲），行情同熱門單卡喺右邊最頂 */
+@media (min-width:1000px){
+.wrap{max-width:1600px}.hd{max-width:1568px}
+main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 24px;align-items:start}
+.side{position:sticky;top:0;max-height:100vh;overflow-y:auto;scrollbar-width:thin;padding:2px 2px 12px}
+.side h2,.quick{margin-top:0}
+.games{grid-template-columns:1fr;gap:5px}
+.game{flex-direction:row;align-items:center;gap:10px;padding:5px}
+.game .art{flex:none;width:80px}
+.game p{display:none}
+}
 @media (max-width:520px){.quick{gap:8px}.quick a{flex-direction:column;gap:4px;min-height:66px;font-size:calc(13px * var(--fs, 1))}h1{font-size:calc(20px * var(--fs, 1))}.games{grid-template-columns:repeat(2,1fr);gap:10px}.grid{grid-template-columns:repeat(2,1fr)}.seg button{padding:6px 9px}}
 </style>
 <link rel="stylesheet" href="/css/theme.css">
@@ -77,6 +88,7 @@ footer{color:var(--muted);font-size:calc(12px * var(--fs, 1));text-align:center;
   </div>
 </header>
 <main class="wrap">
+  <section class="side">
   <h2>揀卡牌遊戲</h2>
   <div class="games">
     <a class="game" href="/hero-rush/"><img class="art" src="/img/games/hero-rush.webp" width="752" height="400" alt="Marvel Hero Rush"><div><b>漫威超英擊戰</b><p>英文／簡中版</p><div class="stats" data-stats="hero-rush"></div></div></a>
@@ -95,7 +107,9 @@ footer{color:var(--muted);font-size:calc(12px * var(--fs, 1));text-align:center;
     <a class="game" href="/godzilla/"><img class="art" src="/img/games/godzilla.webp" width="752" height="400" loading="lazy" alt="GODZILLA CARD GAME"><div><b>哥斯拉卡牌遊戲</b><p>日文／英文版</p><div class="stats" data-stats="godzilla"></div></div></a>
     <a class="game" href="/info/?g=naruto#calendar"><img class="art" src="/img/games/naruto.webp" width="752" height="400" loading="lazy" alt="NARUTO CARD GAME"><div><b>火影忍者卡牌遊戲</b><p>即將推出（2027 年）</p><div class="stats">睇發售日</div></div></a>
   </div>
+  </section>
 
+  <div>
   <nav class="quick" aria-label="行情">
     <a href="/info/#movers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>升跌榜</a>
     <a href="/info/#calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.500v4M16 2.500v4"/></svg>發售日曆</a>
@@ -113,6 +127,7 @@ footer{color:var(--muted);font-size:calc(12px * var(--fs, 1));text-align:center;
     </div>
   </div>
   <div class="grid" id="hot"></div>
+  </div>
 </main>
 <footer><a href="/privacy/">私隱政策</a> · <a href="/privacy/#sources">資料來源</a> · 價格為香港卡舖有貨最低價，只供參考；本網站與任何卡店無關。卡圖及卡名版權屬各遊戲版權持有人。</footer>
 <script src="/js/games.js"></script>
