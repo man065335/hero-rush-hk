@@ -3,25 +3,25 @@ import { GAMES } from './config';
 import { bestIn, decksOf, gameData, langOf, onTouch, read, save, setDecks, setWatch, watchOf } from './store';
 import { value } from './own';
 import { syncList } from './sync';
+import { alertsChanged } from './alerts';
 
-// 收藏：p = 收藏時嘅最平價，t = 收藏時間。減價通知嘅目標價（a）同卡名（n）淨係存喺呢部機，同步嗰陣要留返
-const KEPT = 'alertsOf'; // { uid, m }：登出嗰陣記低目標價，同一個人再登入就放返
+// 收藏：p = 收藏時嘅最平價，t = 收藏時間，a = 減價通知嘅目標價。卡名（n，通知用）淨係存喺呢部機
+const KEPT = 'alertsOf'; // { uid, m }：0.19 登出嗰陣留喺部機嘅目標價，再登入就搬上帳號。之後嘅版本唔會再有
 const wk = (r) => `${r.c}|${r.l}`;
+const alertKeys = () => Object.keys(GAMES).flatMap((g) => Object.entries(watchOf(g)).filter(([, w]) => w.a > 0).map(([k, w]) => `${g}|${k}|${w.a}`)).join();
 const watched = syncList({
   name: 'watch', rpc: 'watch_sync', key: (r) => `${r.g}|${wk(r)}`, del: ({ g, c, l }) => ({ g, c, l }), full: ['watch full', '收藏最多 2,000 張卡'],
+  same: (o, r) => (o.p ?? null) === (r.p ?? null) && (r.a === undefined || (o.a ?? null) === r.a), // 冇 a = 舊版存低嘅，唔知有冇目標價，唔好當係取消咗
   own: {
-    load: () => Object.keys(GAMES).flatMap((g) => Object.entries(watchOf(g)).map(([k, w]) => { const [c, l] = k.split('|'); return { g, c, l, p: w.p ?? null, t: w.t || 0 }; })),
+    load: () => Object.keys(GAMES).flatMap((g) => Object.entries(watchOf(g)).map(([k, w]) => { const [c, l] = k.split('|'); return { g, c, l, p: w.p ?? null, t: w.t || 0, a: w.a }; })),
     write: (l, uid) => {
-      const back = !!uid && read(KEPT)?.uid === uid, kept = back ? read(KEPT).m : {};
+      const back = !!uid && read(KEPT)?.uid === uid, kept = back ? read(KEPT).m : {}, had = alertKeys();
       for (const g of Object.keys(GAMES)) {
-        const old = watchOf(g), next = Object.fromEntries(l.filter((r) => r.g === g).map((r) => [wk(r), { ...kept[`${g}|${wk(r)}`], ...old[wk(r)], p: r.p ?? null, t: r.t }]));
+        const old = watchOf(g), next = Object.fromEntries(l.filter((r) => r.g === g).map((r) => { const o = old[wk(r)], k = kept[`${g}|${wk(r)}`], n = o?.n || k?.n; return [wk(r), { p: r.p ?? null, t: r.t, a: r.a ?? k?.a ?? null, ...(n ? { n } : {}) }]; }));
         if (JSON.stringify(next) !== JSON.stringify(old)) setWatch(g, next);
       }
-      if (back) save(KEPT, null);
-    },
-    leave: (uid) => {
-      const m = Object.fromEntries(Object.keys(GAMES).flatMap((g) => Object.entries(watchOf(g)).filter(([, w]) => w.a > 0).map(([k, { a, n }]) => [`${g}|${k}`, { a, n }])));
-      if (uid && Object.keys(m).length) save(KEPT, { uid, m });
+      if (back) { save(KEPT, null); watched.touch(); }
+      if (alertKeys() !== had) alertsChanged(!!alertKeys()); // 喺另一部機設定咗／取消咗：呢部機都要開始／停止查價
     },
   },
 });

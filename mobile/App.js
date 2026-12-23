@@ -15,9 +15,9 @@ import { initAuth } from './src/auth';
 import { CH } from './src/chat';
 import { ME } from './src/me';
 import './src/mine';
-import { Toast } from './src/toast';
+import { onReport, Toast } from './src/toast';
 import { StampHost } from './src/stamp';
-import { applyTheme } from './src/ui';
+import { afterSheet, applyTheme, closeSheets } from './src/ui';
 import Home from './src/screens/Home';
 import Market from './src/screens/Market';
 import Trade from './src/screens/Trade';
@@ -27,7 +27,7 @@ import Card, { Box } from './src/screens/Card';
 import Post from './src/screens/Post';
 import Checkout from './src/screens/Checkout';
 import Chats, { Chat } from './src/screens/Chat';
-import Settings from './src/screens/Settings';
+import Settings, { Report } from './src/screens/Settings';
 import Own from './src/screens/Own';
 import Sets, { SetOne } from './src/screens/Sets';
 import { Deals, Follows } from './src/screens/Mine';
@@ -50,12 +50,13 @@ function Tabs() {
   );
 }
 const nav = createNavigationContainerRef();
+onReport((text) => { const go = () => nav.isReady() && nav.navigate('Report', { text }); if (closeSheets()) afterSheet(go); else go(); });
 export default function App() {
   useS();
   const phone = useColorScheme() === 'dark' ? 'dark' : 'light', name = S.theme === 'auto' ? phone : S.theme;
   applyTheme(name);
   const { dark } = C;
-  useEffect(() => { emit(); SystemUI.setBackgroundColorAsync(C.bg).catch(() => {}); }, [name]); // 轉色之後叫所有畫面重畫
+  useEffect(() => { emit(); SystemUI.setBackgroundColorAsync(C.bg).catch(() => {}); }, [name, S.size]); // 轉色、轉字體大細之後叫所有畫面重畫
   // 系統視窗、鍵盤同導覽列都跟住明暗
   useEffect(() => { if (S.ready) Appearance.setColorScheme?.(S.theme === 'auto' ? 'unspecified' : dark ? 'dark' : 'light'); }, [S.ready, S.theme]);
   const [fonts] = useFonts(Ionicons.font);
@@ -93,6 +94,7 @@ export default function App() {
           <Stack.Screen name="Chats" component={Chats} options={{ title: '信箱' }} />
           <Stack.Screen name="Chat" component={Chat} options={{ title: '訊息' }} />
           <Stack.Screen name="Settings" component={Settings} options={{ title: '設定' }} />
+          <Stack.Screen name="Report" component={Report} options={{ title: '回報問題' }} />
           <Stack.Screen name="Movers" component={Movers} options={{ title: '升跌榜' }} />
           <Stack.Screen name="Calendar" component={Calendar} options={{ title: '發售日曆' }} />
           <Stack.Screen name="Shops" component={Shops} options={{ title: '香港卡舖' }} />

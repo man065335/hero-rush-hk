@@ -27,10 +27,10 @@ export function CardRow({ nav, g, id, l, tag, sub, right }) {
     <Pressable onPress={() => goCard(nav, g, id, l)} disabled={!c} accessibilityRole="button" style={{ flex: 1, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
       {c ? <CardImg c={c} lang={l} style={{ width: 54 }} /> : <View style={{ width: 54, aspectRatio: 5 / 7, borderRadius: 6, backgroundColor: C.panel2 }} />}
       <View style={{ flex: 1, gap: 3 }}>
-        <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint numberOfLines={1} style={{ flexShrink: 1 }}>{c?.number || id}</Hint><Rar r={c?.rarity} />{tag}</View>
-        <T b s={13} numberOfLines={1}>{c ? (l === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || id : '載入緊…'}</T>{sub ? <Hint numberOfLines={1}>{sub}</Hint> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 5, rowGap: 2, alignItems: 'center' }}><Hint numberOfLines={1}>{c?.number || id}</Hint><Rar r={c?.rarity} />{tag}</View>
+        <T b s={13} numberOfLines={1}>{c ? (l === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || id : '載入緊…'}</T>{sub ? <Hint numberOfLines={2}>{sub}</Hint> : null}
       </View>
-      <View style={{ alignItems: 'flex-end', gap: 3 }}>{right}</View>
+      <View style={{ alignItems: 'flex-end', gap: 3, maxWidth: '42%' }}>{right}</View>
     </Pressable>
   );
 }

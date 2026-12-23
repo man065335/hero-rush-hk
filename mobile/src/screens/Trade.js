@@ -8,6 +8,7 @@ import { Btn, CardImg, Check, Empty, Field, Hint, Qty, Seg, Select, st, T, Tag }
 import { dealOf, MATCH } from '../own';
 import { countViews, loadStats } from '../me';
 import { user } from '../auth';
+import { CH, setPaused } from '../chat';
 import { toast } from '../toast';
 import Header from './Header';
 import Listing, { confirm } from './Listing';
@@ -86,7 +87,11 @@ export default function Trade({ navigation, route }) {
               <View style={{ flexDirection: 'row', gap: 8 }}><Select style={{ flex: 1.4 }} label="排序" value={sort} onChange={setSort} opts={Object.entries(SORT).map(([k2, [t]]) => [k2, t])} /><Select style={{ flex: 1 }} label="地區" value={areas.includes(area) ? area : ''} onChange={setArea} opts={[['', '全部地區'], ...areas.map((a) => [a, a])]} /></View>
               <Check t="只顯示我牌組入面嘅卡" value={deckOnly} onChange={setDeckOnly} />
               {hits.map(([m, t, n]) => <Btn key={m} icon={on === m ? 'checkmark' : 'sparkles-outline'} t={t.replace('#', n)} onPress={() => setMatch(on === m ? '' : m)} style={{ borderColor: C.ok }} />)}
-            </View>) : user() ? <Btn icon="receipt-outline" t="成交紀錄" onPress={() => navigation.navigate('Deals')} /> : null}
+            </View>) : user() ? (
+            <View style={{ gap: 8 }}>
+              {CH.info.paused ? <View style={[st.panel, { borderColor: C.gold }]}><T style={{ lineHeight: 21 }}>你暫停緊交易，其他人而家睇唔到你嘅帖。</T><Btn kind="primary" icon="play" t="恢復交易" onPress={() => setPaused(false)} /></View> : null}
+              <Btn icon="receipt-outline" t="成交紀錄" onPress={() => navigation.navigate('Deals')} />
+            </View>) : null}
           ListEmptyComponent={S.g.marketError ? <Empty t={S.g.marketError} retry={() => refreshMarket()} /> : <Empty t={tab === 'mine' ? '你未有帖子。登入之後撳右下角「放帖」。' : k || type || deckOnly || area || on ? '搵唔到符合條件嘅帖子' : '暫時未有帖子。做第一個放帖嘅人啦！'} />}
           ListFooterComponent={<Hint style={{ lineHeight: 18, marginTop: 6 }}>本 App 只提供刊登及配對，交易由買賣雙方自行聯絡進行。建議面交或使用有保障的付款方式，小心騙徒。</Hint>} />
       )}

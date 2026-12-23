@@ -14,7 +14,7 @@ export const CONTACT = { whatsapp: 'WhatsApp', ig: 'Instagram', fb: 'Facebook', 
 const MSG = {
   'no owner': '呢個帖已經落架，私訊唔到', 'own listing': '呢個係你自己嘅帖', 'too many messages': '傳得太密，請等一陣再試', blocked: '呢個對話已經封鎖，傳唔到訊息', 'bad message': '訊息要有內容，最多 1000 字',
   'too many contacts': '今日睇得太多聯絡方法，請聽日再試，或者用站內私訊', 'too many reports': '今日檢舉得太多，請聽日再試',
-  'captcha failed': '真人驗證失敗，請重新再試', 'bad photos': '相片上載唔完整，請再試', 'login required': '請先登入', 'too many posts, try later': '放帖太密，請 10 分鐘後再試', 'too many follows': '最多追蹤 200 個賣家' };
+  'captcha failed': '真人驗證失敗，請重新再試', 'bad photos': '相片上載唔完整，請再試', 'login required': '請先登入', 'too many posts, try later': '放帖太密，請 10 分鐘後再試', 'too many follows': '最多追蹤 200 個賣家', 'bad feedback': '請寫最少 5 個字，最多 1000 字', 'too many feedback': '今日回報得太多，請聽日再試' };
 const auth = async () => { const t = await token(); return { apikey: SUPABASE_KEY, ...(t ? { Authorization: `Bearer ${t}` } : {}) }; };
 export async function api(path, body) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { method: body ? 'POST' : 'GET', headers: { ...(await auth()), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });

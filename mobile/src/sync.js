@@ -1,6 +1,6 @@
 // 跟帳號同步嘅清單（購物車、我的卡冊、收藏、牌組共用；規則同網站 js/cart.js 一致）。未登入存喺部機，登入咗跟帳號。
 // name = S 入面嘅名；key = 點樣分辨唔同嘅行；full = [資料庫嘅錯誤, 顯示嘅字]；prepare = 讀返出嚟之後要唔要整理
-// 收藏同牌組原本每隻遊戲各自儲存（own = { load, write, leave }，見 mine.js）：照用原本嘅位置，淨係同步嗰陣夾埋做一個清單。same = 兩行係咪一樣
+// 收藏同牌組原本每隻遊戲各自儲存（own = { load, write }，見 mine.js）：照用原本嘅位置，淨係同步嗰陣夾埋做一個清單。same = 兩行係咪一樣
 import { AppState } from 'react-native';
 import { GAMES } from './config';
 import { emit, onReady, read, S, save } from './store';
@@ -29,7 +29,7 @@ export function syncList({ name, rpc, key, del, full, prepare = (l) => l, own, s
     const uid = user()?.id;
     if (!uid) return;
     let base = read(BASE);
-    if (base && base.uid !== uid) { own?.leave?.(base.uid); save(BASE, null); put([]); base = null; } // 上一個帳號嘅，唔好撈亂
+    if (base && base.uid !== uid) { save(BASE, null); put([]); base = null; } // 上一個帳號嘅，唔好撈亂
     const at = epoch, sent = load(), d = diff(sent, base?.rows || []);
     const rows = await api(`rpc/${rpc}`, { p_set: d.set, p_del: d.del, p_merge: !base });
     if (at !== epoch || user()?.id !== uid) return;
@@ -55,9 +55,7 @@ export function syncList({ name, rpc, key, del, full, prepare = (l) => l, own, s
   function forget(careful) {
     const base = read(BASE), d = diff(load(), base?.rows || []);
     if (careful && (!base || d.set.length || d.del.length)) return;
-    epoch++;
-    own?.leave?.(base?.uid);
-    save(BASE, null); put([]);
+    epoch++; save(BASE, null); put([]);
   }
   lists.push(() => forget(false));
 

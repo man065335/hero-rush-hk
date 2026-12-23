@@ -9,7 +9,7 @@ import { toast } from './toast';
 const box = Platform.OS === 'web'
   ? { get: () => AsyncStorage.getItem('session'), set: (v) => AsyncStorage.setItem('session', v), del: () => AsyncStorage.removeItem('session') }
   : { get: () => SecureStore.getItemAsync('session'), set: (v) => SecureStore.setItemAsync('session', v, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY }), del: () => SecureStore.deleteItemAsync('session') };
-const ERR = { invalid_credentials: '登入 ID 或密碼唔啱', user_already_exists: '呢個電郵已經註冊咗', email_exists: '呢個電郵已經註冊咗', email_not_confirmed: '電郵未確認：請先撳確認信入面嘅連結', email_address_invalid: '電郵地址唔啱', weak_password: '密碼太弱，請用最少 8 個字', same_password: '新密碼同舊密碼一樣', reauthentication_needed: '登入咗太耐，請登出再登入先改密碼', over_request_rate_limit: '試得太多次，請等一陣再試', over_email_send_rate_limit: '寄信太多次，請等一陣再試' };
+const ERR = { invalid_credentials: '登入 ID 或密碼唔啱', user_already_exists: '呢個電郵已經註冊咗', email_exists: '呢個電郵已經註冊咗', email_not_confirmed: '電郵未確認：請先撳確認信入面嘅連結', email_address_invalid: '電郵地址唔啱', weak_password: '密碼太弱，請用最少 8 個字', same_password: '新密碼同舊密碼一樣', reauthentication_needed: '登入咗太耐，請登出再登入先改', over_request_rate_limit: '試得太多次，請等一陣再試', over_email_send_rate_limit: '寄信太多次，請等一陣再試' };
 let session = null, refreshing = null;
 const listeners = [];
 export const onAuth = (f) => listeners.push(f);
@@ -73,6 +73,10 @@ export async function signUp(id, pw, email) {
   return !j?.access_token;
 }
 export const setPassword = async (password) => call('/auth/v1/user', { password }, await token(), 'PUT');
+// 改電郵：新舊兩個電郵都會收到確認信，兩封都撳咗先會改（同網站一樣）
+export const setEmail = async (email) => call(`/auth/v1/user?redirect_to=${encodeURIComponent(SITE + '/hero-rush/')}`, { email }, await token(), 'PUT');
+// 登出其他裝置。佢哋手上嘅短期憑證最多仲用到一個鐘，之後就要重新登入
+export const signOutOthers = async () => call('/auth/v1/logout?scope=others', {}, await token());
 export async function signOut(gone) { // gone：帳戶已經刪除，唔好再同步
   if (!gone) await Promise.all(beforeOut.map((f) => f()));
   const tok = session?.access_token;

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, GAMES } from '../config';
 import { getJson } from '../files';
 import { unpackCards } from '../pack';
-import { money, switchGame, useS } from '../store';
+import { fs, gameList, money, S, switchGame, useS } from '../store';
 import { latestSells } from '../market';
 import { Empty, Hint, Icon, Pic, Rar, Seg, T, Tag } from '../ui';
 
@@ -23,7 +23,7 @@ const LOGO = { 'hero-rush': require('../../assets/games/hero-rush.webp'), 'one-p
   nikke: require('../../assets/games/nikke.webp'),
   'fusion-world': require('../../assets/games/fusion-world.webp'),
 };
-const TILE_H = 136; // 揀遊戲：兩行，左右掃
+const want = (g, game) => (game ? g === game : !S.games.length || S.games.includes(g)); // 冇揀邊隻遊戲：淨係計我玩開嘅
 const pct = (x) => (x.price - x.prev) / x.prev;
 const two = (n) => String(n).padStart(2, '0');
 
@@ -42,10 +42,10 @@ async function sellItems() {
 }
 
 function hotList(home, sells, kind, game) {
-  if (kind === 'mk') return (sells || []).filter((x) => !game || x.game === game).slice(0, 24);
+  if (kind === 'mk') return (sells || []).filter((x) => want(x.game, game)).slice(0, 24);
   if (!home) return [];
   const sort = kind === 'up' ? (a, b) => pct(b) - pct(a) : (a, b) => b.price - a.price;
-  const per = Object.entries(home.games).filter(([g]) => GAMES[g] && (!game || g === game))
+  const per = Object.entries(home.games).filter(([g]) => GAMES[g] && want(g, game))
     .map(([g, d]) => d[kind].map((x) => ({ ...x, game: g })).sort(sort).map((x, i) => ({ ...x, rank: i + 1 })));
   // 「全部」：每款遊戲輪流揀，唔會俾價錢高嘅遊戲霸晒
   const list = [];
@@ -57,13 +57,15 @@ export default function Home({ navigation }) {
   useS();
   const ins = useSafeAreaInsets(), focused = useIsFocused();
   const [home, setHome] = useState(null), [err, setErr] = useState(false), [sells, setSells] = useState(null), [busy, setBusy] = useState(false);
-  const [kind, setKind] = useState('top'), [game, setGame] = useState('');
+  const [kind, setKind] = useState('top'), [game, setGame] = useState(''), [more, setMore] = useState(false);
   const load = () => getJson('/data/home.json', setHome).then((d) => { setHome(d); setErr(false); }).catch(() => setErr(true));
   useEffect(() => { load(); }, []);
   useEffect(() => { if (kind === 'mk' && !sells) sellItems().then(setSells).catch(() => setSells([])); }, [kind, sells]);
   const go = (g, x) => { switchGame(g); if (x) navigation.navigate('Card', { id: x.id }); else navigation.navigate('Market'); };
   const list = hotList(home, sells, kind, game);
-  const upd = home && new Date(home.updatedAt);
+  // 揀咗玩開嘅遊戲：其他要撳掣先出
+  const rest = S.games.length ? Object.keys(GAMES).length - S.games.length : 0, tiles = gameList().slice(0, rest && !more ? S.games.length : undefined), rows = tiles.length + !!rest > 2 ? 2 : 1;
+  const upd = home && new Date(home.updatedAt), tile = 98 + Math.round(38 * fs()); // 揀遊戲：兩行，左右掃
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
     {focused ? <StatusBar style="light" /> : null}
@@ -76,16 +78,17 @@ export default function Home({ navigation }) {
       </View>
       <T s={17} b style={{ margin: 16, marginBottom: 10 }}>揀卡牌遊戲</T>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
-        <View style={{ flexDirection: 'column', flexWrap: 'wrap', height: 2 * TILE_H + 12, columnGap: 12, rowGap: 12 }}>
-        {Object.entries(GAMES).map(([id, g]) => {
+        <View style={{ flexDirection: 'column', flexWrap: 'wrap', height: rows * tile + (rows - 1) * 12, columnGap: 12, rowGap: 12 }}>
+        {tiles.map(([id, g]) => {
           const d = home?.games[id];
           return (
-            <Pressable key={id} onPress={() => go(id)} accessibilityRole="button" accessibilityLabel={g.title} style={{ width: 158, height: TILE_H, backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.line, padding: 8, gap: 5 }}>
+            <Pressable key={id} onPress={() => go(id)} accessibilityRole="button" accessibilityLabel={g.title} style={{ width: 158, height: tile, backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.line, padding: 8, gap: 5 }}>
               <Image source={LOGO[id]} style={{ height: 74, borderRadius: 7 }} contentFit="cover" />
               <T b s={14} numberOfLines={1}>{g.zh}</T><Hint numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{d ? `${d.cards} 張 · ${d.priced ? d.priced + ' 張有港價' : d.note || ''}` : ' '}</Hint>
             </Pressable>
           );
         })}
+        {rest ? <Pressable onPress={() => setMore(!more)} accessibilityRole="button" style={{ width: 158, height: tile, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 12, borderWidth: 1, borderColor: C.line, borderStyle: 'dashed' }}><Icon n={more ? 'remove-circle-outline' : 'add-circle-outline'} s={26} c={C.price} /><T s={13} b>{more ? '收埋其他遊戲' : `其他 ${rest} 隻遊戲`}</T></Pressable> : null}
         </View>
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 14 }}>
@@ -101,7 +104,7 @@ export default function Home({ navigation }) {
           {upd ? <Hint>更新於 {upd.getDate()}/{upd.getMonth() + 1} {two(upd.getHours())}:{two(upd.getMinutes())}</Hint> : null}
         </View>
         <Seg value={kind} onChange={setKind} opts={[['top', '最高價'], ['up', '升幅最大'], ['mk', '玩家放售']]} />
-        <Seg value={game} onChange={setGame} opts={[['', '全部'], ...Object.entries(GAMES).map(([k, g]) => [k, g.short])]} />
+        <Seg value={game} onChange={setGame} opts={[['', S.games.length ? '我玩開嘅' : '全部'], ...gameList().map(([k, g]) => [k, g.short])]} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>
           {list.map((x, i) => (
             <Pressable key={x.game + x.id + x.lang + i} onPress={() => go(x.game, x)} accessibilityRole="button" accessibilityLabel={`${x.number} ${x.nameZh || x.nameEn}`} style={{ width: '48.5%', backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>

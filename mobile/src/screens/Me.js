@@ -90,8 +90,8 @@ function CardList({ navigation, rows, empty, fav }) {
           <CardRow nav={navigation} g={r.g} id={r.c} l={r.l} tag={<Hint>{GAMES[r.g].langs[r.l]}</Hint>} sub={`${GAMES[r.g].short}${fav && r.a ? ` · 跌到 HK$${r.a} 通知` : ''}`}
             right={<>
               {r.now ? <T b c={C.price}>{money(r.now)}</T> : null}
-              {r.off ? <T s={12} b c={C.ok}>平咗 {money(r.p - r.now)}（{Math.min(99, Math.max(1, Math.round(r.off * 100)))}%）</T> : null}
-              <Hint>{fav && r.p && r.now && r.p !== r.now ? `收藏時 ${money(r.p)}` : day(r.t)}</Hint>
+              {r.off ? <T s={12} b c={C.ok} style={{ textAlign: 'right' }}>平咗 {money(r.p - r.now)}（{Math.min(99, Math.max(1, Math.round(r.off * 100)))}%）</T> : null}
+              <Hint style={{ textAlign: 'right' }}>{fav && r.p && r.now && r.p !== r.now ? `收藏時 ${money(r.p)}` : day(r.t)}</Hint>
             </>} />
           {fav ? <Pressable onPress={() => unfav(r)} accessibilityRole="button" accessibilityLabel={`取消收藏 ${gameData(r.g)?.byId.get(r.c)?.number || r.c}`} hitSlop={6} style={{ padding: 8 }}><Icon n="star" c={C.price} /></Pressable> : null}
         </View>
