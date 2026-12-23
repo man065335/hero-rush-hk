@@ -15,9 +15,9 @@ import { afterSheet, Btn, CardImg, Check, Empty, Field, Hint, Qty, Rar, Seg, Sel
 import { oops, toast } from '../toast';
 import { confirm } from './Listing';
 
-const start = ({ card: id, from, qty }) => (from === 'list' ? S.cart.filter((r) => r.g === S.gameId && !r.l && card(r.c)).map((r) => ({ ...r }))
+const start = ({ card: id, from, qty, ids }) => (from === 'list' ? S.cart.filter((r) => r.g === S.gameId && !r.l && card(r.c)).map((r) => ({ ...r }))
   : from === 'deck' ? deckRows().map((r) => ({ c: r.c.id, q: r.q, p: r.custom ?? null }))
-    : id ? [{ c: id, q: Math.min(99, qty || 1), p: null }] : []).map((r) => ({ ...r, p: r.p ? String(r.p) : '' }));
+    : ids ? ids.filter(card).map((c) => ({ c, q: 1, p: null })) : id ? [{ c: id, q: Math.min(99, qty || 1), p: null }] : []).map((r) => ({ ...r, p: r.p ? String(r.p) : '' }));
 
 // 同一編號有幾個版本：寫埋稀有度同異畫／再版
 const optLabel = (c) => {

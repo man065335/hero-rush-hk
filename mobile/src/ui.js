@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -88,6 +88,8 @@ export function Price({ id, s = 17 }) {
   );
 }
 
+export const confirm = (msg, yes, onYes, onNo) => (Platform.OS === 'web' ? (window.confirm(msg) ? onYes() : onNo?.())
+  : Alert.alert('', msg, [{ text: '取消', style: 'cancel', onPress: onNo }, { text: yes, style: 'destructive', onPress: onYes }], { cancelable: false }));
 // iPhone 要等上一個彈出視窗收埋先可以再彈／再收，唔係會消失或者卡住
 export const afterSheet = (f) => (Platform.OS === 'ios' ? setTimeout(f, 600) : f());
 // 底部彈出

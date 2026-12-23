@@ -3,6 +3,7 @@
 import { GAMES } from './config';
 import { buys, gameData, loadHistory, money, S } from './store';
 import { COND, isMine, itemsOf } from './market';
+import { follows } from './me';
 import { syncList } from './sync';
 import { toast } from './toast';
 
@@ -47,10 +48,11 @@ export function dealOf(l, it) {
   const q = l.type === 'sell' && it.p && quote(l.game, it.c, l.lang);
   return q && !q.os && it.p <= q.p * 0.95 ? Math.round((1 - it.p / q.p) * 100) : 0;
 }
-// 配對：有人徵求我卡冊有嘅卡；有人放售我收藏咗嘅卡
+// 配對：有人徵求我卡冊有嘅卡；有人放售我收藏咗嘅卡；追蹤緊嘅賣家
 export const MATCH = {
   want: ['有 # 個帖徵求你卡冊入面嘅卡', (l) => l.type === 'want' && !isMine(l) && itemsOf(l).some((it) => findOwn(l.game, it.c, l.lang))],
   fav: ['你收藏嘅卡有 # 個放售帖', (l) => l.type === 'sell' && !isMine(l) && itemsOf(l).some((it) => S.watch[`${it.c}|${l.lang}`])],
+  follow: ['你追蹤嘅賣家有 # 個放售帖', (l) => l.type === 'sell' && follows(l.seller)],
 };
 
 // 放售建議價：卡舖最低價同其他玩家最低價，揀平嗰個；唔係美品就再減（同網站 js/market.js 一致）

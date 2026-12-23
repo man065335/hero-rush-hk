@@ -6,9 +6,10 @@ import { C } from '../config';
 import { useS } from '../store';
 import { user } from '../auth';
 import { blockChat, CH, loadChats, readChat, sendChat } from '../chat';
-import { afterSheet, Btn, Empty, Hint, NO_OUTLINE, Sheet, st, T } from '../ui';
+import { afterSheet, Btn, Empty, Hint, Icon, NO_OUTLINE, Sheet, st, T } from '../ui';
 import { oops, toast } from '../toast';
 import { ChatDeals } from '../deals';
+import { ME } from '../me';
 import { confirm } from './Listing';
 
 const p2 = (n) => String(n).padStart(2, '0');
@@ -22,6 +23,11 @@ export default function Chats({ navigation }) {
   if (!user()) return <View style={{ flex: 1, backgroundColor: C.bg, padding: 24, gap: 14, justifyContent: 'center' }}><T s={18} b style={{ textAlign: 'center' }}>登入之後先可以睇訊息</T><Btn kind="primary" t="登入／註冊" onPress={() => navigation.navigate('Login')} /></View>;
   return (
     <FlatList style={{ backgroundColor: C.bg }} data={CH.list} keyExtractor={(c) => c.id} refreshing={busy} onRefresh={load}
+      ListHeaderComponent={
+        <Pressable onPress={() => navigation.navigate('Follows')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderBottomWidth: 1, borderColor: C.line, backgroundColor: C.panel }}>
+          <Icon n="people-outline" /><T style={{ flex: 1 }}>追蹤緊 {ME.todo.follow.length} 個賣家</T>
+          {ME.todo.news ? <View style={{ backgroundColor: C.accent, borderRadius: 10, paddingHorizontal: 8 }}><T s={12} b c="#fff">{ME.todo.news} 個新帖</T></View> : null}<Icon n="chevron-forward" s={15} c={C.muted} />
+        </Pressable>}
       ListEmptyComponent={busy ? null : err ? <Empty t={`載入唔到訊息：${err}`} retry={load} /> : <Empty t="未有訊息。喺交易帖撳「私訊賣家」就可以開始傾。" />}
       renderItem={({ item: c }) => (
         <Pressable onPress={() => navigation.navigate('Chat', { id: c.id, name: c.name })} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderBottomWidth: 1, borderColor: C.line }}>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, GAMES } from '../config';
@@ -13,6 +13,7 @@ import Listing from './Listing';
 import { OwnSheet } from './Own';
 import { setAlert } from '../alerts';
 import { CardDeals } from '../deals';
+import { countViews } from '../me';
 
 const verLabel = (v, first) => [v.rarity, v.set !== first.set ? v.set : '', /_p\d+$/i.test(v.id) ? '異畫' : /_r\d+$/.test(v.id) ? '再版' : ''].filter(Boolean).join(' ');
 
@@ -118,6 +119,15 @@ export default function Card({ route, navigation }) {
     if (c) { markSeen(id); loadEffect(c).then((t) => live && setFx(t || '')); }
     return () => { live = false; };
   }, [id, S.lang, !!c]);
+  // 計邊個帖喺畫面停留咗 1 秒：box = { 捲咗幾多, 畫面高, 帖子欄位置, 每個帖嘅 [位置, 高度] }
+  const box = useRef({ y: 0, h: 0, top: 0, at: {} }).current, timer = useRef(0);
+  const look = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      if (navigation.isFocused()) countViews((S.g?.listings || []).filter((l) => { const p = box.at[l.id]; if (!p) return false; const y = box.top + p[0] - box.y; return Math.min(y + p[1], box.h) - Math.max(y, 0) >= p[1] * 0.3; }));
+    }, 1000);
+  };
+  useEffect(() => { box.at = {}; return () => clearTimeout(timer.current); }, [id]);
   if (!c) return <View style={{ flex: 1, backgroundColor: C.bg }}><Empty busy={S.loading} t={S.loading ? '載入緊…' : S.error || '搵唔到呢張卡'} /></View>;
   const b = best(id), all = offers(id, false, true), vers = S.g.cards.filter((v) => v.number === c.number);
   const mine = findOwn(S.gameId, id, S.lang), watched = S.watch[wKey(id)], drop = watchDrop(id);
@@ -128,7 +138,7 @@ export default function Card({ route, navigation }) {
   const want = Math.max(0, ...ls.filter((l) => l.type === 'want' && l.lang === S.lang && !isMine(l)).map((l) => price(l) || 0));
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 14, gap: 18, paddingBottom: 30 }}>
+      <ScrollView contentContainerStyle={{ padding: 14, gap: 18, paddingBottom: 30 }} scrollEventThrottle={100} onLayout={(e) => { box.h = e.nativeEvent.layout.height; look(); }} onScroll={(e) => { box.y = e.nativeEvent.contentOffset.y; look(); }}>
         <View style={{ flexDirection: 'row', gap: 14 }}>
           <CardImg c={c} style={{ width: 132, borderRadius: 8 }} />
           <View style={{ flex: 1, gap: 6 }}>
@@ -159,14 +169,14 @@ export default function Card({ route, navigation }) {
           </View>
         ) : null}
         <Chart id={id} />
-        <View style={st.panel}>
+        <View style={st.panel} onLayout={(e) => { box.top = e.nativeEvent.layout.y; look(); }}>
           <T s={16} b>玩家放售{ls.length ? <Hint>（{ls.length} 個帖）</Hint> : null}</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn t="出售" kind="primary" style={{ flex: 1 }} onPress={() => navigation.navigate('Post', { card: id, type: 'sell' })} />
             <Btn t="＋購物車" style={{ flex: 1.4 }} onPress={() => addCart(id)} />
             <Btn t="徵求" style={{ flex: 1 }} onPress={() => navigation.navigate('Post', { card: id, type: 'want' })} />
           </View>
-          {ls.map((l) => <Listing key={l.id} l={l} focus={id} nav={navigation} />)}
+          {ls.map((l) => <View key={l.id} onLayout={(e) => { const { y, height } = e.nativeEvent.layout; box.at[l.id] = [y, height]; look(); }}><Listing l={l} focus={id} nav={navigation} /></View>)}
           {ls.length ? null : <Hint style={{ lineHeight: 19 }}>暫時未有玩家放售呢張卡。有卡想賣？撳「出售」做第一個！</Hint>}
         </View>
         <CardDeals id={id} />
