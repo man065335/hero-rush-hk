@@ -7,7 +7,8 @@ const Market = !GAME.trade ? undefined : (() => {
   const CLOUD = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
   const DEMO_KEY = 'hr_market_demo';
   const MINE_KEY = 'hr_mykeys';
-  const COND = { new: T('全新'), near: T('近全新'), played: T('有使用痕跡') };
+  const COND = { mint: T('美品'), offcenter: T('有大細邊'), binder: T('入簿品'), new: T('全新'), near: T('近全新'), played: T('有使用痕跡') }; // 後三個淨係舊帖先有
+  const NEED_PHOTO = ['mint', 'offcenter']; // 呢兩種卡況一定要放相（資料庫 create_listing 都會查）
   const CONTACT = { whatsapp: 'WhatsApp', ig: 'Instagram', fb: 'Facebook', telegram: 'Telegram', other: T('其他'), dm: T('站內私訊') };
   let all = [], loaded = false; // loaded：交易區讀取成功先可以話賣家落咗架
   let typeFilter = '';
@@ -672,10 +673,12 @@ const Market = !GAME.trade ? undefined : (() => {
     const want = $('#pfType').value === 'want';
     $('#pfPriceLabel').firstChild.textContent = T(want ? '預算 HK$（可留空）' : '售價 HK$');
     $('#pfPrice').required = !want;
+    $('#pfCondWrap').hidden = want;
+    condChanged('pf');
     showSuggest();
   }
-  // ---------- 放售建議價：卡舖最低價同其他玩家最低價，揀平嗰個；唔係全新就再減 ----------
-  const COND_RATE = { near: 0.9, played: 0.7 };
+  // ---------- 放售建議價：卡舖最低價同其他玩家最低價，揀平嗰個；唔係美品就再減 ----------
+  const COND_RATE = { offcenter: 0.9, binder: 0.7, near: 0.9, played: 0.7 };
   function suggest(id, lang, cond) {
     const q = Own.quote(GAME_ID, id, lang), shop = q?.p;
     const ps = all.filter((l) => l.type === 'sell' && l.lang === lang && !isMine(l.id)).flatMap(itemsOf).filter((it) => it.c === id && it.p && !(shop && it.p < shop / 2)).map((it) => it.p); // 平過卡舖一半：當佢亂開價
@@ -683,6 +686,15 @@ const Market = !GAME.trade ? undefined : (() => {
     if (!shop && !player) return null;
     const p = Math.min(shop || Infinity, player || Infinity) * (COND_RATE[cond] || 1);
     return { p: Math.max(1, p >= 20 ? Math.round(p) : Math.round(p * 2) / 2), shop, player, os: q?.os };
+  }
+  // 出售要揀卡況；美品、有大細邊要放相。回傳仲欠啲咩，齊晒就係空字串
+  const condMissing = (p) => {
+    const v = $(`#${p}Cond`).value;
+    return !v ? T('出售請揀卡況') : NEED_PHOTO.includes(v) && !picked[p].length ? T('「{c}」一定要放相，請加最少一張卡牌相片', { c: COND[v] }) : '';
+  };
+  function condChanged(p) {
+    const need = $(`#${p}Type`).value === 'sell' && NEED_PHOTO.includes($(`#${p}Cond`).value);
+    $(`#${p}PhotoLabel`).textContent = T(need ? '卡牌相片（一定要放，最多 4 張）' : '卡牌相片（可留空，最多 4 張）');
   }
   function showSuggest() {
     const id = resolveId($('#pfCard').value.trim().split(/\s+/)[0]), cond = $('#pfCond').value;
@@ -700,10 +712,12 @@ const Market = !GAME.trade ? undefined : (() => {
     const l = {
       type: $('#pfType').value, card: id, lang: $('#pfLang').value,
       price: $('#pfPrice').value ? Number($('#pfPrice').value) : null, qty: Number($('#pfQty').value) || 1,
-      condition: $('#pfCond').value || null, area: $('#pfArea').value.trim() || null,
+      condition: $('#pfType').value === 'sell' ? $('#pfCond').value : null, area: $('#pfArea').value.trim() || null,
       contactType: $('#pfContactType').value, contact: contactOf('#pf'),
       nickname: $('#pfNick').value.trim() || null, note: $('#pfNote').value.trim() || null,
     };
+    const miss = l.type === 'sell' && condMissing('pf');
+    if (miss) return oops(T('放唔到帖'), miss);
     if (l.contact.length < 2) return oops(T('放唔到帖'), T('請填寫聯絡方法'));
     localStorage.setItem('hr_contact', JSON.stringify({ type: l.contactType, contact: l.contact, nickname: l.nickname, area: l.area }));
     const btn = $('#pfSubmit'); btn.disabled = true;
@@ -762,6 +776,7 @@ const Market = !GAME.trade ? undefined : (() => {
     }).join('');
     fillContact('#bf');
     clearPicked('bf');
+    condChanged('bf');
     bulkSummary();
     $('#bulkDlg').showModal();
   }
@@ -784,6 +799,8 @@ const Market = !GAME.trade ? undefined : (() => {
     if (!items.length) return oops(T('放唔到帖'), T('請至少揀一張卡'));
     if (items.length > 60) return oops(T('放唔到帖'), T('一個帖最多 60 款卡'));
     if (type === 'sell' && items.some((it) => !it.p)) return oops(T('放唔到帖'), T('出售請為每張已揀嘅卡填售價'));
+    const miss = type === 'sell' && condMissing('bf');
+    if (miss) return oops(T('放唔到帖'), miss);
     const contact = contactOf('#bf');
     if (contact.length < 2) return oops(T('放唔到帖'), T('請填寫聯絡方法'));
     const split = items.length > 1 && document.querySelector('[name=bfSplit]:checked').value === 'each';
@@ -794,7 +811,7 @@ const Market = !GAME.trade ? undefined : (() => {
       qty: Math.min(99, items.reduce((a, it) => a + it.q, 0)),
       price: single ? items[0].p : null,
       items: single ? null : items,
-      condition: type === 'sell' ? $('#bfCond').value || null : null,
+      condition: type === 'sell' ? $('#bfCond').value : null,
       area: $('#bfArea').value.trim() || null, contactType: $('#bfContactType').value, contact,
       nickname: $('#bfNick').value.trim() || null, note: $('#bfNote').value.trim() || null,
     };
@@ -869,6 +886,7 @@ const Market = !GAME.trade ? undefined : (() => {
     document.querySelectorAll('.mkNew').forEach((b) => b.addEventListener('click', () => openPost(null)));
     $('#mkRefresh').addEventListener('click', refresh);
     $('#pfType').addEventListener('change', typeChanged);
+    ['pf', 'bf'].forEach((p) => $(`#${p}Cond`).addEventListener('change', () => condChanged(p)));
     ['#pfCard', '#pfSet', '#pfSel', '#pfLang', '#pfCond'].forEach((s) => $(s).addEventListener('change', showSuggest));
     $('#pfSuggest').addEventListener('click', (e) => { const b = e.target.closest('[data-suggest]'); if (b) $('#pfPrice').value = b.dataset.suggest; });
     // 一次過放多張：未填價嘅先填

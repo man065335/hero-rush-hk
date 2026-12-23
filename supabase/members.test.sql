@@ -5,7 +5,7 @@ begin
   select user_id into u1 from profiles where login_id='test1'; select user_id into u2 from profiles where login_id='test2';
   log := log || ' all:' || (select count(*) = (select count(*) from auth.users) from member_numbers where user_id is not null);
   select no into n1 from member_numbers where user_id = u1;
-  insert into listings (type, card_id, lang, price, contact_type, contact, key_hash, user_id, game) values ('sell','TST-001','ja',1,'whatsapp','91234567','x',u1,'one-piece') returning id into l1;
+  insert into listings (condition, type, card_id, lang, price, contact_type, contact, key_hash, user_id, game) values ('binder','sell','TST-001','ja',1,'whatsapp','91234567','x',u1,'one-piece') returning id into l1;
   perform set_config('request.jwt.claims','{}',true);
   log := log || ' post:' || (select member_no = n1 and contact is null from public_listings where id = l1);
   perform set_config('request.jwt.claims', json_build_object('sub',u2)::text, true);

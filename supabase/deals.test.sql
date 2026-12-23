@@ -3,8 +3,8 @@ do $$
 declare u1 uuid; u2 uuid; u3 uuid; l1 uuid; l2 uuid; c uuid; d uuid; d2 uuid; r jsonb; log text := '';
 begin
   select user_id into u1 from profiles where login_id='test1'; select user_id into u2 from profiles where login_id='test2'; select user_id into u3 from profiles where login_id='test3';
-  insert into listings (type, card_id, lang, price, qty, contact_type, contact, key_hash, user_id, game) values ('sell','TST-001','ja',100,3,'dm','dm','x',u1,'one-piece') returning id into l1;
-  insert into listings (type, card_id, lang, qty, contact_type, contact, key_hash, user_id, game, items) values ('sell','TST-001','ja',3,'dm','dm','x',u1,'one-piece','[{"c":"TST-001","q":2,"p":90},{"c":"TST-002","q":1,"p":50}]') returning id into l2;
+  insert into listings (condition, type, card_id, lang, price, qty, contact_type, contact, key_hash, user_id, game) values ('binder','sell','TST-001','ja',100,3,'dm','dm','x',u1,'one-piece') returning id into l1;
+  insert into listings (condition, type, card_id, lang, qty, contact_type, contact, key_hash, user_id, game, items) values ('binder','sell','TST-001','ja',3,'dm','dm','x',u1,'one-piece','[{"c":"TST-001","q":2,"p":90},{"c":"TST-002","q":1,"p":50}]') returning id into l2;
   delete from chats where least(a,b)=least(u1,u2) and greatest(a,b)=greatest(u1,u2);
   perform set_config('request.jwt.claims', json_build_object('sub',u2)::text, true);
   c := chat_send(null,l1,'hi');
