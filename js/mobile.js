@@ -24,7 +24,7 @@
   document.body.append(nav);
   // 去「我的」：設定視窗入面嗰行、主頁右上角
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('#setMe, #meBtn')) return;
+    if (!e.target.closest('#setMe')) return;
     if (!inGame) { location.href = `/${game}/#view=me`; return; }
     q('#setDlg').close(); switchView('me');
   });
@@ -119,22 +119,17 @@
   const item = (tag, attr, icon, text, n = '') => `<${tag} ${attr}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg><span>${esc(text)}</span>${n ? `<span class="badge">${esc(n)}</span>` : ''}</${tag}>`;
   const click = (id, icon, text, n) => ($(id).hidden ? '' : item('button', `type="button" data-click="${id}"`, icon, text, n));
   const link = (href, icon, text) => item('a', `href="${href}"`, icon, T(text));
-  const info = () => link('/info/#movers', 'up', '升跌榜') + link('/info/#calendar', 'cal', '發售日曆') + link('/info/#shops', 'shop', '香港卡舖');
-  const nav = document.querySelector('.appNav');
   const show = (on) => {
-    // 電腦版：登入、信箱、設定已經喺旁邊，呢度放手機底部嗰五個掣
-    if (on && matchMedia('(min-width: 861px)').matches) box.innerHTML = nav.innerHTML + '<hr>' + info() + '<hr>' + ($('#setBtn').hidden ? '' : item('button', 'type="button" data-report', 'fb', T('回報問題')));
-    else if (on) box.innerHTML = click('#authBtn', 'me', $('#authBtn').classList.contains('on') ? $('#authBtn').title : T('登入／註冊'))
+    if (on) box.innerHTML = click('#authBtn', 'me', $('#authBtn').classList.contains('on') ? $('#authBtn').title : T('登入／註冊'))
       + click('#msgBtn', 'msg', T('信箱'), $('#msgN').textContent) + click('#setBtn', 'set', T('設定')) + click('#uiLang', 'lang', UI === 'en' ? '中文' : 'English')
-      + '<hr>' + info()
+      + '<hr>' + link('/info/#movers', 'up', '升跌榜') + link('/info/#calendar', 'cal', '發售日曆') + link('/info/#shops', 'shop', '香港卡舖')
       + '<hr>' + ($('#setBtn').hidden ? '' : item('button', 'type="button" data-report', 'fb', T('回報問題'))) + link('/privacy/', 'lock', '私隱政策');
     box.hidden = !on; btn.setAttribute('aria-expanded', on);
   };
   btn.addEventListener('click', () => show(box.hidden));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) { show(false); btn.focus(); } });
   box.addEventListener('click', (e) => {
-    const b = e.target.closest('button'), v = e.target.closest('[data-view]');
-    if (v) { e.preventDefault(); show(false); nav.querySelector(`[data-view=${v.dataset.view}]`).click(); return; }
+    const b = e.target.closest('button');
     if (b || e.target.closest('a')) show(false);
     if (b) b.dataset.click ? $(b.dataset.click).click() : Settings.report('');
   });

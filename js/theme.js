@@ -12,10 +12,6 @@ const Theme = (() => {
   mq.addEventListener('change', apply);
   addEventListener('storage', (e) => { if (e.key === 'hr_theme' || e.key === 'hr_size') apply(); });
   apply();
-  // 電腦版導航樣本（揀定之後會刪走）：?nav=1 右上角「☰」、?nav=2 右邊直列、?nav=0 還原
-  const nav = new URLSearchParams(location.search).get('nav');
-  if (nav) sessionStorage.setItem('hr_nav', nav);
-  document.documentElement.dataset.nav = { 1: 'menu', 2: 'rail' }[sessionStorage.getItem('hr_nav')] || '';
   return { LIST, SIZES, get, real, size, set: (v) => { localStorage.setItem('hr_theme', v); apply(); }, setSize: (v) => { localStorage.setItem('hr_size', v); apply(); } };
 })();
 // 舊分享連結／QR code（/#d=…、/#deck=…、/#card=…）全部係 Hero Rush 嘅，轉去 /hero-rush/（呢個檔喺 <head> 最先執行）

@@ -59,6 +59,40 @@ ul{list-style:none;margin:0;padding:0}
 .shop .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .shop .tag{margin:0 4px 6px 0}
 footer{color:var(--muted);font-size:calc(12px * var(--fs, 1));text-align:center;padding:24px 16px}
+/* 電腦版：同主頁一樣闊，日曆同卡舖排做幾欄 */
+@media (min-width:1000px){
+.wrap{max-width:1600px}.hd{max-width:1568px}
+h2{font-size:calc(20px * var(--fs, 1));margin:26px 0 12px}
+.hint{font-size:calc(14px * var(--fs, 1))}
+.seg button{min-height:42px;padding:4px 14px;font-size:calc(15px * var(--fs, 1))}
+#tabs{max-width:620px}
+#mvGame,#calGame{flex-wrap:wrap;gap:2px}
+#mvGame button,#calGame button{flex:0 0 auto}
+.cols{gap:0 44px}
+.mv a{gap:16px;padding:10px 8px;border-radius:8px}
+.mv a:hover{background:var(--panel)}
+.mv .k{width:26px;font-size:calc(18px * var(--fs, 1))}
+.mv img{width:72px;border-radius:6px}
+.mv .n{gap:3px}
+.mv .n b{font-size:calc(17px * var(--fs, 1))}
+.mv small{font-size:calc(14px * var(--fs, 1))}
+.mv .r{font-size:calc(19px * var(--fs, 1))}
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(430px * var(--fs, 1)),1fr));gap:12px}
+.cal li>*{height:100%;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.cal a:hover{border-color:var(--muted)}
+.cal .d b{font-size:calc(27px * var(--fs, 1))}
+.cal .im{width:84px;height:84px}
+.cal .n b{font-size:calc(16px * var(--fs, 1));line-height:1.35}
+.cal .d small,.cal .n small{font-size:calc(13px * var(--fs, 1))}
+.cal .left{font-size:calc(14px * var(--fs, 1))}
+#shopList{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(440px * var(--fs, 1)),1fr));gap:14px}
+#shopList .empty{grid-column:1/-1}
+.shop{display:flex;flex-direction:column;margin:0;padding:18px}
+.shop h2{margin:0 0 8px}
+.shop .tag{font-size:calc(12px * var(--fs, 1));padding:1px 7px}
+.shop .pl p{font-size:calc(15px * var(--fs, 1))}
+.shop .act{margin-top:auto;padding-top:10px}
+}
 @media (max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}h1{font-size:calc(19px * var(--fs, 1))}}
 </style>
 <link rel="stylesheet" href="/css/theme.css">
@@ -68,7 +102,6 @@ footer{color:var(--muted);font-size:calc(12px * var(--fs, 1));text-align:center;
 <body class="home">
 <header><div class="wrap hd"><h1><a class="homeLogo" href="/" title="返主頁" aria-label="返主頁"><img src="/img/icon-192.png" width="40" height="40" alt=""></a><span id="title">升跌榜</span></h1>
     <div class="acts">
-      <button id="meBtn" class="uiLang" type="button">我的</button>
       <button id="msgBtn" class="uiLang" type="button">信箱<span class="badge" id="msgN" data-noi18n></span></button>
       <button id="setBtn" class="uiLang" type="button">設定</button>
       <button id="uiLang" class="uiLang" type="button">EN</button>

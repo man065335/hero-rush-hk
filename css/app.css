@@ -218,36 +218,19 @@
 .setMe { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin: 0 0 12px; text-align: left; }
 .setMe::after { content: '›'; color: var(--muted); font-size: calc(20px * var(--fs, 1)); }
 
-/* ---------- 電腦版導航樣本（js/theme.js；揀定之後會刪走冇用嗰個） ---------- */
+/* ---------- 電腦版導航：手機底部嗰五個掣直列喺右邊 ---------- */
 @media (min-width: 861px) {
-  html:is([data-nav=menu], [data-nav=rail]) :is(#meBtn, .tab[data-view=me]) { display: none; }
-  /* 樣本一：右上角「☰」 */
-  [data-nav=menu] .hd { position: relative; }
-  [data-nav=menu] .menuBtn { position: relative; order: 3; flex: none; display: grid; place-items: center; width: 44px; height: 38px; margin: 0 0 0 8px; padding: 0; border-radius: 8px; }
-  [data-nav=menu] .home .menuBtn { color: #fff; background: #0004; border-color: #fff7; }
-  [data-nav=menu] .topbar .menuBtn { height: 33px; margin: 0; }
-  [data-nav=menu] .menuBtn[aria-expanded=true]::before { content: ''; position: fixed; inset: 0; z-index: 39; }
-  [data-nav=menu] :is(.menuBtn, .topMenu) svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-  [data-nav=menu] .topMenu:not([hidden]) { display: block; position: absolute; z-index: 40; top: calc(100% + 8px); right: 16px; min-width: 230px; padding: 6px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 34px #000a; }
-  [data-nav=menu] .topbar .topMenu { top: 50px; }
-  [data-nav=menu] .topbar:has(.menuBtn[aria-expanded=true]) { z-index: 41; }
-  [data-nav=menu] .topMenu :is(a, button) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; margin: 0; padding: 0 12px; color: var(--text); background: none; border: 0; border-radius: 9px; font: inherit; font-size: calc(15px * var(--fs, 1)); text-align: left; text-decoration: none; }
-  [data-nav=menu] .topMenu :is(a, button):hover { background: var(--panel2); }
-  [data-nav=menu] .topMenu svg { stroke: var(--price); }
-  [data-nav=menu] .topMenu a.active { font-weight: 700; color: var(--price); }
-  [data-nav=menu] .topMenu .n:not(:empty) { margin-left: auto; min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--accent); color: #fff; font-size: calc(12px * var(--fs, 1)); line-height: 20px; text-align: center; font-weight: 700; }
-  [data-nav=menu] .topMenu hr { margin: 6px 4px; border: 0; border-top: 1px solid var(--line); }
-  /* 樣本二：右邊直列 */
-  [data-nav=rail] .appNav { position: fixed; right: 14px; top: 50%; transform: translateY(-50%); z-index: 30; display: flex; flex-direction: column; gap: 4px; width: calc(78px * var(--fs, 1)); padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 26px #0007; }
-  [data-nav=rail] .appNav a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 66px; border-radius: 11px; color: var(--muted); text-decoration: none; font-size: calc(13px * var(--fs, 1)); }
-  [data-nav=rail] .appNav a:hover { background: var(--panel2); color: var(--text); }
-  [data-nav=rail] .appNav a.active { background: var(--panel2); color: var(--price); font-weight: 700; }
-  [data-nav=rail] .appNav svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  [data-nav=rail] .appNav .n { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: #fff; font-size: calc(11px * var(--fs, 1)); line-height: 18px; text-align: center; font-weight: 700; }
-  [data-nav=rail] .appNav .n:empty { display: none; }
-  [data-nav=rail] .topbar .tabs { display: none; }
-  [data-nav=rail] .topbar { padding-bottom: 10px; }
-  [data-nav=rail] .sideCol { top: 76px; max-height: calc(100vh - 96px); }
+  :root { --rail: calc(100px * var(--fs, 1)); }
+  .appNav { position: fixed; right: 14px; top: calc(52px + 60px * var(--fs, 1)); bottom: 8px; margin: auto 0; z-index: 30; display: flex; flex-direction: column; gap: 5px; width: var(--rail); height: fit-content; max-height: calc(100vh - 60px - 60px * var(--fs, 1)); padding: 7px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 26px #0007; }
+  .appNav a { position: relative; flex: 0 1 calc(88px * var(--fs, 1)); min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 13px; color: var(--muted); text-decoration: none; font-size: calc(16px * var(--fs, 1)); }
+  .appNav a:hover { background: var(--panel2); color: var(--text); }
+  .appNav a.active { background: var(--panel2); color: var(--price); font-weight: 700; }
+  .appNav svg { width: 33px; height: 33px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .appNav .n { position: absolute; top: 8px; left: calc(50% + 9px); min-width: 21px; padding: 0 5px; border-radius: 11px; background: var(--accent); color: #fff; font-size: calc(12px * var(--fs, 1)); line-height: 21px; text-align: center; font-weight: 700; }
+  .appNav .n:empty { display: none; }
+  .topbar .tabs { display: none; }
+  .topbar { padding-bottom: 10px; }
+  .sideCol { top: 76px; max-height: calc(100vh - 96px); }
+  body:not(.home) main { padding-right: calc(var(--rail) + 30px); }
 }
-@media (min-width: 861px) { [data-nav=rail] body:not(.home) main { padding-right: calc(78px * var(--fs, 1) + 30px); } }
-@media (min-width: 861px) and (max-width: 1820px) { [data-nav=rail] .home main { padding-right: calc(78px * var(--fs, 1) + 30px); } }
+@media (min-width: 861px) and (max-width: 1900px) { .home main { padding-right: calc(var(--rail) + 30px); } }
