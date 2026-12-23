@@ -1,7 +1,7 @@
 // 新彈發售日曆 → data/releases.json：未出同最近 60 日出咗嘅卡包、原盒、預組（唔包卡套、桌墊呢啲周邊）。
 // 每日行一次。邊個來源攞唔到就沿用上次嘅，唔影響其他遊戲。
 //   One Piece 日文版、高達日文版／英文版、寶可夢日文版：官網商品頁
-//   Digimon、Union Arena、龍珠、WS、遊戲王：官網商品頁
+//   Digimon、Union Arena、龍珠、WS、遊戲王、Godzilla、Naruto：官網商品頁
 //   寶可夢英文版、符文戰場、Lorcana：TCGCSV（TCGplayer 嘅系列資料）；Hero Rush 簡中版：官方 API（官方冇公布英文版發售日）
 import { readFile, writeFile } from 'node:fs/promises';
 import { sleep, tcgcsv } from './shops.mjs';
@@ -17,7 +17,7 @@ async function page(url) {
   if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
   return r.text();
 }
-const text = (s) => (s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
+const text = (s) => (s || '').replace(/<[^>]+>/g, ' ').replace(/&(amp|#0?38);/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
 const two = (n) => String(n).padStart(2, '0');
 // 「2027.07.31」「2026年 9月16日」「January 29,2027」→ 2027-07-31；淨係有年月就 2027-07
 const MONTH = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -92,6 +92,10 @@ const SOURCES = {
       return t ? [{ t, d: toDate(f('release-date')), n: text(`${kind} ${f('title')}`), p: f('price-intax'), img: !im || /nowprinting/.test(im) ? null : `https://img.yugioh-card.com/japan/products/${im}`, url: f('url') ? new URL(f('url'), `${site}products/`).href : `${site}products/` }] : [];
     });
   },
+  'godzilla|ja': () => godzilla('https://godzilla-cardgame.com'),
+  'godzilla|en': () => godzilla('https://en.godzilla-cardgame.com'),
+  'naruto|ja': () => naruto('jp'), // 2027 年先推出
+  'naruto|en': () => naruto('en'),
   async 'hero-rush|zh'() {
     const j = JSON.parse(await page('https://server.marvelherorush.com/marvel/product/list?language=zh-CN&page=1&page_size=500'));
     return j.list.filter((x) => Number(x.sale_time)).map((x) => ({ t: x.category === 'base' ? 'deck' : 'pack', d: hkDay(Number(x.sale_time)), n: toHant(x.name.trim()), c: x.series.trim(), img: x.cover_image?.variants?.medium?.url, url: null }));
@@ -105,6 +109,20 @@ async function tcgSets(g, cat, pick) {
   if (stamp === old.tcg && was.length) return was;
   tcg = stamp;
   return (await tcgcsv(`tcgplayer/${cat}/groups`)).flatMap((x) => { const o = pick(x); return o ? [{ t: 'pack', d: x.publishedOn.slice(0, 10), url: null, ...o }] : []; });
+}
+async function godzilla(site) {
+  return (await page(`${site}/products/`)).split('<li class="products__list">').slice(1).flatMap((b) => {
+    const t = { 拡張パック: 'pack', 'Booster Set': 'pack', 構築デッキ: 'deck', 'Starter Deck': 'deck' }[text(/listCategory">([\s\S]*?)<\/p>/.exec(b)?.[1])], url = /href="([^"]+)"/.exec(b)?.[1];
+    const [d, p] = [...b.matchAll(/<dd>([\s\S]*?)<\/dd>/g)].map((m) => text(m[1]));
+    return t ? [{ t, d: toDate(d || ''), n: text(/listTitle">([\s\S]*?)<\/p>/.exec(b)?.[1]).replace(/^ブースターパック『(.+)』$|^Booster Set #\d+ "(.+)"$/, '$1$2'), c: /products\/(e?(?:bp|sd)\d+)\//.exec(url)?.[1].toUpperCase(), p, img: pic(b, /<img src="([^"]+)"/, site), url }] : [];
+  });
+}
+async function naruto(lang) {
+  const site = 'https://www.naruto-cardgame.com';
+  return (await page(`${site}/${lang}/products/`)).split('<li class="productsListItem').slice(1).flatMap((b) => {
+    const t = { boosters: 'pack', decks: 'deck' }[/data-tags="(\w+)/.exec(b)?.[1]], n = text(/cardTitle">([\s\S]*?)<\/div>/.exec(b)?.[1]), p = text(/cardInfoItem price">[\s\S]*?<dd[^>]*>([\s\S]*?)<\/dd>/.exec(b)?.[1]);
+    return t && n ? [{ t, d: /datetime="([\d-]+)"/.exec(b)?.[1], n: n.replace(/^(?:ブースターパック|BOOSTER PACK) |\s*[【[][^】\]]*[】\]]$/g, ''), c: /[【[]([^】\]]+)[】\]]$/.exec(n)?.[1], p: /\d/.test(p) ? p : undefined, img: pic(b, /<img src="([^"?]+)/, site), url: new URL(/href="([^"]+)"/.exec(b)[1], site).href }] : [];
+  });
 }
 async function gundam(lang) {
   const site = 'https://www.gundam-gcg.com', h = await page(`${site}/${lang}/products/list.php?page=1&subcategory=product&tag=all`);

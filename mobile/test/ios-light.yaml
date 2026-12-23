@@ -496,6 +496,24 @@ appId: hk.cardprice.native.test
     text: "轉遊戲.*"
 - waitForAnimationToEnd:
     timeout: 4000
+- scrollUntilVisible:
+    element: "GODZILLA CARD GAME"
+    timeout: 20000
+- tapOn:
+    text: "GODZILLA CARD GAME"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 90000
+- tapOn:
+    text: "英文.*"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "24f2-godzilla-en"
+- tapOn:
+    text: "轉遊戲.*"
+- waitForAnimationToEnd:
+    timeout: 4000
 - tapOn:
     text: "Yu-Gi-Oh! OCG"
 - extendedWaitUntil:

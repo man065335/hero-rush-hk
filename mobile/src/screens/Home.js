@@ -4,7 +4,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, GAMES } from '../config';
+import { C, COMING, GAMES } from '../config';
 import { getJson } from '../files';
 import { unpackCards } from '../pack';
 import { fs, gameList, money, S, switchGame, useS } from '../store';
@@ -22,6 +22,8 @@ const LOGO = { 'hero-rush': require('../../assets/games/hero-rush.webp'), 'one-p
   ultraman: require('../../assets/games/ultraman.webp'),
   nikke: require('../../assets/games/nikke.webp'),
   'fusion-world': require('../../assets/games/fusion-world.webp'),
+  godzilla: require('../../assets/games/godzilla.webp'),
+  naruto: require('../../assets/games/naruto.webp'),
 };
 const want = (g, game) => (game ? g === game : !S.games.length || S.games.includes(g)); // 冇揀邊隻遊戲：淨係計我玩開嘅
 const pct = (x) => (x.price - x.prev) / x.prev;
@@ -64,7 +66,7 @@ export default function Home({ navigation }) {
   const go = (g, x) => { switchGame(g); if (x) navigation.navigate('Card', { id: x.id }); else navigation.navigate('Market'); };
   const list = hotList(home, sells, kind, game);
   // 揀咗玩開嘅遊戲：其他要撳掣先出
-  const rest = S.games.length ? Object.keys(GAMES).length - S.games.length : 0, tiles = gameList().slice(0, rest && !more ? S.games.length : undefined), rows = tiles.length + !!rest > 2 ? 2 : 1;
+  const rest = S.games.length ? Object.keys(GAMES).length - S.games.length : 0, tiles = gameList().slice(0, rest && !more ? S.games.length : undefined), coming = rest && !more ? [] : Object.entries(COMING), rows = tiles.length + !!rest > 2 ? 2 : 1;
   const upd = home && new Date(home.updatedAt), tile = 98 + Math.round(38 * fs()); // 揀遊戲：兩行，左右掃
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -88,6 +90,12 @@ export default function Home({ navigation }) {
             </Pressable>
           );
         })}
+        {coming.map(([id, g]) => (
+          <Pressable key={id} onPress={() => navigation.navigate('Calendar', { g: id })} accessibilityRole="button" accessibilityLabel={g.zh} style={{ width: 158, height: tile, backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.line, padding: 8, gap: 5 }}>
+            <Image source={LOGO[id]} style={{ height: 74, borderRadius: 7 }} contentFit="cover" />
+            <T b s={14} numberOfLines={1}>{g.zh}</T><Hint numberOfLines={1}>即將推出 · 睇發售日</Hint>
+          </Pressable>
+        ))}
         {rest ? <Pressable onPress={() => setMore(!more)} accessibilityRole="button" style={{ width: 158, height: tile, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 12, borderWidth: 1, borderColor: C.line, borderStyle: 'dashed' }}><Icon n={more ? 'remove-circle-outline' : 'add-circle-outline'} s={26} c={C.price} /><T s={13} b>{more ? '收埋其他遊戲' : `其他 ${rest} 隻遊戲`}</T></Pressable> : null}
         </View>
       </ScrollView>

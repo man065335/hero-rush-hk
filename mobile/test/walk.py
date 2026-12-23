@@ -101,8 +101,9 @@ def game(pat):
         if [1 for t, d, b in nodes() if re.search(pat, d)]: break
         swipe()
     t = time.time(); tap(pat, last=True, wait=0); find('張卡（', 90); print(pat, 'loaded in', round(time.time() - t, 1), 's'); time.sleep(6)
-for g, name in [('^UNION ARENA$', 'union-arena'), ('^Riftbound$', 'riftbound'), ('^Disney Lorcana', 'lorcana'), ('^Digimon', 'digimon'), ('^Dragon Ball', 'fusion-world'), ('^ULTRAMAN', 'ultraman'), ('^NIKKE', 'nikke'), ('^Yu-Gi-Oh', 'yugioh'), ('^Wei', 'weiss-schwarz')]:
+for g, name in [('^UNION ARENA$', 'union-arena'), ('^Riftbound$', 'riftbound'), ('^Disney Lorcana', 'lorcana'), ('^Digimon', 'digimon'), ('^Dragon Ball', 'fusion-world'), ('^ULTRAMAN', 'ultraman'), ('^NIKKE', 'nikke'), ('^GODZILLA', 'godzilla'), ('^Yu-Gi-Oh', 'yugioh'), ('^Wei', 'weiss-schwarz')]:
     game(g); shot(name)
+    if name == 'godzilla': tap('^英文'); time.sleep(4); shot('godzilla-en'); tap(r'^EBP\d+-\d+ '); time.sleep(5); shot('godzilla-card'); back()
 tap('^搜尋卡名、編號或系列$'); sh('input text S139-001'); time.sleep(3); shot('ws-search'); back(); tap('^AZL/S139-001 '); time.sleep(6); shot('ws-card'); back()
 print(sh(f'dumpsys meminfo {PKG} | grep -m1 "TOTAL PSS"').strip(), 'after opening every game')
 tap('^轉遊戲'); tap('^GUNDAM CARD GAME$', last=True); tab('比價'); find('張卡（', 60); time.sleep(5); shot('gundam')

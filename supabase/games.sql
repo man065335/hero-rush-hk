@@ -3,4 +3,4 @@
 alter table listings drop constraint if exists listings_game_check;
 alter table listings add constraint listings_game_check check (game in (
   'hero-rush', 'one-piece', 'gundam', 'pokemon', 'riftbound', 'digimon', 'union-arena', 'weiss-schwarz',
-  'yugioh', 'lorcana', 'ultraman', 'nikke', 'fusion-world'));
+  'yugioh', 'lorcana', 'ultraman', 'nikke', 'fusion-world', 'godzilla'));

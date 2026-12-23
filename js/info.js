@@ -8,7 +8,8 @@ const json = {}, load = (f) => (json[f] ||= fetch(`/data/${f}.json`).then((r) =>
 const enDate = (d, o) => new Date(d).toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
 const md = (d) => (UI === 'en' ? enDate(d.slice(0, 10), { day: 'numeric', month: 'short' }) : `${+d.slice(5, 7)}/${+d.slice(8, 10)}`);
 const last = localStorage.getItem('hr_last_game');
-let mvG = GAMES[last] ? last : MY_GAMES[0] || 'one-piece', calG = '';
+const Q = new URLSearchParams(location.search).get('g') || ''; // 主頁「即將推出」：直接睇嗰隻遊戲嘅發售日
+let mvG = GAMES[last] ? last : MY_GAMES[0] || 'one-piece', calG = Object.hasOwn(COMING, Q) ? Q : '';
 const segs = (el, list, on) => { el.innerHTML = list.map(([k, t]) => `<button data-g="${k}" class="${k === on ? 'on' : ''}">${t}</button>`).join(''); const b = el.querySelector('.on'); if (b) el.scrollLeft = b.offsetLeft - el.offsetLeft - 60; };
 
 // ---------- 升跌榜 ----------
@@ -68,22 +69,23 @@ $('#share').addEventListener('click', async (e) => {
 
 // ---------- 發售日曆 ----------
 const hk = () => new Date(Date.now() + 288e5).toISOString().slice(0, 10);
+const CAL = { ...GAMES, ...COMING };
 const TYPE = { pack: '卡包', deck: '預組' };
 const yen = (p) => (UI === 'en' ? p.replace(/[（(]税込[）)]/, ' (tax incl.)').replace('1パック', '1 pack').replace('1ボックス', '1 box').replace(/([\d,]+)円/, '¥$1').replace('￥', '¥') : p);
 function calRow(x, soon) {
   const day = x.d.length > 7, n = day ? Math.round((new Date(x.d) - new Date(hk())) / 864e5) : null, u = safe(x.url), tag = u ? `a href="${esc(u)}" target="_blank" rel="noopener"` : 'div';
   return `<li><${tag}><span class="d">${day ? `<b>${+x.d.slice(8)}</b><small>${UI === 'en' ? enDate(x.d, soon ? { weekday: 'short' } : { month: 'short' }) : `${soon ? '' : +x.d.slice(5, 7) + ' 月 '}週${'日一二三四五六'[new Date(x.d).getUTCDay()]}`}</small>` : `<small>${T('日期')}<br>${T('未定')}</small>`}</span>
     ${x.img ? `<img class="im" loading="lazy" src="${esc(HR_IMG(x.img))}" alt="">` : '<span class="im ph">未有圖</span>'}
-    <span class="n"><small>${esc(T(GAMES[x.g].short))} · ${esc(T(GAMES[x.g].langs[x.l] || x.l))} · ${T(TYPE[x.t])}</small><b>${x.c && x.c !== x.n ? esc(x.c) + ' ' : ''}${esc(x.n)}</b>${x.p ? `<small>${T('官方定價 {p}', { p: esc(yen(x.p)) })}</small>` : ''}</span>
+    <span class="n"><small>${esc(T(CAL[x.g].short))} · ${esc(T(CAL[x.g].langs[x.l] || x.l))} · ${T(TYPE[x.t])}</small><b>${x.c && x.c !== x.n ? esc(x.c) + ' ' : ''}${esc(x.n)}</b>${x.p ? `<small>${T('官方定價 {p}', { p: esc(yen(x.p)) })}</small>` : ''}</span>
     ${soon && day ? `<span class="left">${n ? T('仲有 {n} 日', { n }) : T('今日')}</span>` : ''}</${u ? 'a' : 'div'}></li>`;
 }
 async function calendar() {
-  segs($('#calGame'), [['', '全部'], ...GAME_LIST.map(([k, g]) => [k, g.short])], calG);
+  segs($('#calGame'), [['', '全部'], ...[...GAME_LIST, ...Object.entries(COMING)].map(([k, g]) => [k, g.short])], calG);
   const r = await load('releases');
   if (!r) { $('#calList').innerHTML = '<p class="empty">載入唔到資料，請再試</p>'; return; }
-  const t = hk(), all = r.items.filter((x) => GAMES[x.g] && (!calG || x.g === calG)), soon = all.filter((x) => (x.d.length > 7 ? x.d >= t : x.d >= t.slice(0, 7))), past = all.filter((x) => !soon.includes(x)).reverse();
+  const t = hk(), all = r.items.filter((x) => CAL[x.g] && (!calG || x.g === calG)), soon = all.filter((x) => (x.d.length > 7 ? x.d >= t : x.d >= t.slice(0, 7))), past = all.filter((x) => !soon.includes(x)).reverse();
   const by = new Map(); soon.forEach((x) => { const m = x.d.slice(0, 7); by.set(m, [...(by.get(m) || []), x]); });
-  const none = Object.entries(GAMES).filter(([g]) => !calG || g === calG).flatMap(([g, { short: n, langs: ls }]) => Object.entries(ls).filter(([l]) => !soon.some((x) => x.g === g && x.l === l)).map(([, l]) => `${T(n)} ${T(l)}`));
+  const none = Object.entries(CAL).filter(([g]) => !calG || g === calG).flatMap(([g, { short: n, langs: ls }]) => Object.entries(ls).filter(([l]) => !soon.some((x) => x.g === g && x.l === l)).map(([, l]) => `${T(n)} ${T(l)}`));
   $('#calList').innerHTML = [...by].map(([m, l]) => `<h2>${UI === 'en' ? enDate(m, { month: 'long', year: 'numeric' }) : `${+m.slice(0, 4)} 年 ${+m.slice(5)} 月`}</h2><ul class="cal">${l.map((x) => calRow(x, true)).join('')}</ul>`).join('')
     + (none.length ? `<p class="hint">${T('暫時未查到下一彈嘅發售日：')}${none.join(UI === 'en' ? ', ' : '、')}</p>` : '')
     + (past.length ? `<h2>最近 60 日出咗</h2><ul class="cal">${past.map((x) => calRow(x)).join('')}</ul>` : '');

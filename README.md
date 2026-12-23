@@ -4,7 +4,7 @@
 
 香港單卡比價同玩家交易網站，另有 Android／iPhone App（`mobile/`）。每版改咗乜睇 [VERSIONS.md](VERSIONS.md)。
 
-測試站（`staging` branch）有十三隻遊戲：漫威超英擊戰、航海王、高達、寶可夢（日、英）、符文戰場（英）、Digimon、Union Arena、WS 黑白雙翼、遊戲王、Lorcana（英）、Ultraman、勝利女神妮姬、龍珠 Fusion World。冇寫明嘅都係日文版。新遊戲嘅卡表同配對規則喺 `scripts/games/<遊戲>/game.mjs`，共用引擎係 `scripts/games/engine.mjs`；行 `node scripts/games/run.mjs catalog|prices|all [遊戲…]`（遊戲之間用空格分開）。
+測試站（`staging` branch）有十四隻遊戲：漫威超英擊戰、航海王、高達、寶可夢（日、英）、符文戰場（英）、Digimon、Union Arena、WS 黑白雙翼、遊戲王、Lorcana（英）、Ultraman、勝利女神妮姬、龍珠 Fusion World、哥斯拉 Godzilla（日、英）。冇寫明嘅都係日文版。新遊戲嘅卡表同配對規則喺 `scripts/games/<遊戲>/game.mjs`，共用引擎係 `scripts/games/engine.mjs`；行 `node scripts/games/run.mjs catalog|prices|all [遊戲…]`（遊戲之間用空格分開）。
 
 以下係最早嗰隻遊戲（漫威超英擊戰）嘅說明：
 

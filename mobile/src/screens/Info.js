@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Image as RNImage, PixelRatio, Pressable, ScrollView, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
-import { C, GAMES, SITE } from '../config';
+import { C, COMING, GAMES, SITE } from '../config';
 import { getJson } from '../files';
 import { gameList, imgSources, money, S, setLang, switchGame, useS } from '../store';
 import { Btn, Empty, Hint, open, Pic, Rar, Seg, Sheet, st, T, Tag } from '../ui';
@@ -98,6 +98,7 @@ export function Movers({ navigation }) {
 
 // ---------- 發售日曆 ----------
 const hk = () => new Date(Date.now() + 288e5).toISOString().slice(0, 10);
+const CAL = { ...GAMES, ...COMING };
 function Release({ x, soon }) {
   const day = x.d.length > 7, n = day ? Math.round((new Date(x.d) - new Date(hk())) / 864e5) : null;
   return (
@@ -105,26 +106,26 @@ function Release({ x, soon }) {
       <View style={{ width: 44, alignItems: 'center' }}>{day ? <><T s={21} b c={C.price}>{+x.d.slice(8)}</T><Hint s={11}>{soon ? '' : `${+x.d.slice(5, 7)}月 `}週{'日一二三四五六'[new Date(x.d).getUTCDay()]}</Hint></> : <Hint s={11} style={{ textAlign: 'center' }}>日期{'\n'}未定</Hint>}</View>
       {x.img ? <Pic u={x.img} style={{ width: 54, height: 54, borderRadius: 6, backgroundColor: '#fff' }} contentFit="contain" /> : <View style={{ width: 54, height: 54, borderRadius: 6, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' }}><Hint s={11}>未有圖</Hint></View>}
       <View style={{ flex: 1, gap: 2 }}>
-        <Hint s={11}>{GAMES[x.g].short} · {GAMES[x.g].langs[x.l] || x.l} · {x.t === 'deck' ? '預組' : '卡包'}</Hint>
+        <Hint s={11}>{CAL[x.g].short} · {CAL[x.g].langs[x.l] || x.l} · {x.t === 'deck' ? '預組' : '卡包'}</Hint>
         <T s={14} b>{x.c && x.c !== x.n ? `${x.c} ` : ''}{x.n}</T>{x.p ? <Hint s={11}>官方定價 {x.p}</Hint> : null}
       </View>
       {soon && day ? <T s={12} b c={C.price}>{n ? `仲有 ${n} 日` : '今日'}</T> : null}
     </Pressable>
   );
 }
-export function Calendar() {
+export function Calendar({ route }) {
   useS();
-  const [r, err, load] = useJson('releases'), [g, setG] = useState('');
+  const [r, err, load] = useJson('releases'), [g, setG] = useState(route.params?.g || '');
   if (!r) return <View style={{ flex: 1, backgroundColor: C.bg }}><Wait err={err} load={load} /></View>;
-  const t = hk(), all = r.items.filter((x) => GAMES[x.g] && (!g || x.g === g));
+  const t = hk(), all = r.items.filter((x) => CAL[x.g] && (!g || x.g === g));
   const soon = all.filter((x) => (x.d.length > 7 ? x.d >= t : x.d >= t.slice(0, 7))), past = all.filter((x) => !soon.includes(x)).reverse();
   const by = new Map();
   soon.forEach((x) => { const m = x.d.slice(0, 7); by.set(m, [...(by.get(m) || []), x]); });
-  const none = Object.entries(GAMES).filter(([k]) => !g || k === g).flatMap(([k, v]) => Object.entries(v.langs).filter(([l]) => !soon.some((x) => x.g === k && x.l === l)).map(([, l]) => `${v.short} ${l}`));
+  const none = Object.entries(CAL).filter(([k]) => !g || k === g).flatMap(([k, v]) => Object.entries(v.langs).filter(([l]) => !soon.some((x) => x.g === k && x.l === l)).map(([, l]) => `${v.short} ${l}`));
   const group = (title, l, s) => <View key={title} style={[st.panel, { gap: 4 }]}><T s={16} b style={{ marginBottom: 4 }}>{title}</T>{l.map((x) => <Release key={x.g + x.l + x.d + x.n} x={x} soon={s} />)}</View>;
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={page}>
-      <Seg value={g} onChange={setG} opts={[['', '全部'], ...gameOpts()]} />
+      <Seg value={g} onChange={setG} opts={[['', '全部'], ...gameOpts(), ...Object.entries(COMING).map(([k, v]) => [k, v.short])]} />
       {[...by].map(([m, l]) => group(`${+m.slice(0, 4)} 年 ${+m.slice(5)} 月`, l, true))}
       {none.length ? <Hint style={{ lineHeight: 18 }}>暫時未查到下一彈嘅發售日：{none.join('、')}</Hint> : null}
       {past.length ? group('最近 60 日出咗', past) : null}

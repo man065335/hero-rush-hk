@@ -96,9 +96,17 @@ export const GAMES = {
     langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, noShops: true, rarOrder: ['C', 'R', 'SR', 'SPR', 'UR', 'L', 'SPL', 'SBR', 'SBL', 'SSL', 'ANL', 'P'], effectsFile: false,
     copyright: 'SHIFT UP / Mint Games',
   },
+  godzilla: {
+    title: 'GODZILLA CARD GAME', logo: 'GODZILLA CARD GAME', short: 'Godzilla', zh: '哥斯拉卡牌遊戲', color: '#1c1c1c', data: '/data/godzilla/',
+    langs: { ja: '日文版', en: '英文版' }, setOrder: [], byLang: true, sorted: true, shards: true, overseasFallback: true, noShops: true, effectsFile: false,
+    rarOrder: ['C', 'UC', 'R', 'SR', 'GR', 'SD', 'T', 'FC', 'P', 'RP', 'PP', 'SP', 'ReSP', 'SSP', 'SSPT', 'SSSP', 'GSSP', 'GSSSP', 'ACSP', 'ACSSP', 'CGP', 'PR', 'PRP', 'PRPP', 'PRSP', 'PRSSP', 'PRSSSP'],
+    copyright: 'TOHO / BUSHIROAD',
+  },
   'fusion-world': {
     title: 'Dragon Ball Super Card Game Fusion World', logo: 'DRAGON BALL FUSION WORLD', short: 'Dragon Ball', zh: '龍珠超 Fusion World', color: '#e8731a', data: '/data/fusion-world/', yuyu: 'dbf',
     langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SCR', 'PR'], effectsFile: false,
     copyright: 'バードスタジオ／集英社・東映アニメーション / BANDAI',
   },
 };
+// 未推出嘅遊戲：淨係喺主頁同發售日曆出現（同網站 js/games.js 一致）
+export const COMING = { naruto: { short: 'Naruto', zh: '火影忍者卡牌遊戲', langs: { ja: '日文版', en: '英文版' } } };
