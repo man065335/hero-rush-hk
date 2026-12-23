@@ -10,13 +10,13 @@
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.7}
 header{color:#fff;background:linear-gradient(100deg,#7d0d10,#b31217 40%,#e23636);border-bottom:4px solid var(--accent2);padding:14px 16px}
 .wrap{max-width:760px;margin:0 auto}
-h1{margin:0;font-size:22px;display:flex;align-items:center;gap:10px}
+h1{margin:0;font-size:calc(22px * var(--fs, 1));display:flex;align-items:center;gap:10px}
 main{padding:10px 16px 40px}
-h2{font-size:18px;margin:26px 0 6px}
+h2{font-size:calc(18px * var(--fs, 1));margin:26px 0 6px}
 li{margin:4px 0}
-table{width:100%;border-collapse:collapse;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:calc(15px * var(--fs, 1))}
 td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-.hint{color:var(--muted);font-size:14px}
+.hint{color:var(--muted);font-size:calc(14px * var(--fs, 1))}
 a{color:var(--info)}
 </style>
 <link rel="stylesheet" href="/css/theme.css">
@@ -38,6 +38,7 @@ a{color:var(--info)}
 <tr><td>交易帖：卡、價錢、相片、地區、暱稱、備註</td><td>俾其他玩家搵到你</td><td>所有人</td></tr>
 <tr><td>交易帖嘅電話或者社交帳號</td><td>俾買賣家聯絡你</td><td>登入咗嘅會員，每人每日最多睇 30 個。揀「只用站內私訊」就唔使填。</td></tr>
 <tr><td>私訊</td><td>傳俾對方</td><td>你同對方。有人檢舉嘅時候，管理員會睇返嗰個對話。</td></tr>
+<tr><td>你喺「回報問題」寫嘅內容，連埋嗰頁網址同瀏覽器型號（唔登入都可以寫）</td><td>搵出同修正問題</td><td>只有管理員。登入咗先會連住你嘅會員編號。</td></tr>
 <tr><td>購物車、卡冊</td><td>喺唔同裝置同步</td><td>只有你自己</td></tr>
 <tr><td>成交價同日期、評價</td><td>俾其他玩家參考</td><td>所有人，但唔會顯示係邊兩個人成交</td></tr>
 </table>
@@ -46,11 +47,13 @@ a{color:var(--info)}
 <li>交易帖 30 日後自動過期。落架或者過期再過 30 日，聯絡方法、暱稱、地區同備註會自動清走。</li>
 <li>落架嗰陣，帖入面嘅相片會一齊刪除。相片上載之前，會先清走位置等隱藏資料。</li>
 <li>試錯密碼嘅紀錄最多保留一日。</li>
+<li>回報嘅問題最多保留 180 日。</li>
 <li>其他資料會保留到你刪除帳戶為止。</li>
 </ul>
 <h2>你可以做咩</h2>
 <ul>
-<li><b>睇同更改：</b>「設定」入面可以改暱稱、電話、地區同密碼。</li>
+<li><b>睇同更改：</b>「設定」入面可以改暱稱、電話、地區、電郵同密碼。</li>
+<li><b>暫停交易：</b>「設定 → 暫停交易」可以即刻收起你所有帖，隨時開返。</li>
 <li><b>下載：</b>「設定 → 我嘅資料」可以下載我哋存低嘅所有關於你嘅資料。</li>
 <li><b>刪除：</b>「設定 → 我嘅資料 → 永久刪除帳戶」，會即刻刪走所有資料。你嘅會員編號會停用，唔會再派俾其他人。已確認嘅成交價會留低做參考，但唔會再同你有關連。</li>
 </ul>

@@ -147,6 +147,7 @@
     </div>
     <div class="mkPane" data-pane="mine" hidden>
       <p class="hint">你放嘅帖：可以改價、落架。登入咗就喺任何裝置都睇到。</p>
+      <p class="pausedNote" id="mkPaused" hidden><span>你暫停緊交易，其他人而家睇唔到你嘅帖。</span><button type="button" id="mkResume">恢復交易</button></p>
       <div class="mkBar"><button class="primary mkNew">＋ 放帖（出售／徵求）</button></div>
       <div class="mkList" id="mkMine"></div>
     </div>
@@ -362,8 +363,6 @@
   <div class="reportForm">
     <button class="close" id="setClose" type="button" aria-label="關閉">×</button>
     <h3>設定</h3>
-    <h4>背景色</h4>
-    <div class="themes" id="themes"></div>
     <div id="setMember">
       <h4>會員</h4>
       <div id="setIn">
@@ -379,6 +378,8 @@
           <p class="hint">放帖時會自動幫你填。手機號碼只會喺你揀 WhatsApp 聯絡時先填，放帖前你可以改或者刪走。</p>
           <div class="formBtns"><button class="primary" id="infoSave">儲存會員資料</button></div>
         </form>
+        <label class="setSwitch"><input type="checkbox" id="setPaused">暫停交易</label>
+        <p class="hint" style="margin:0 0 12px">去旅行或者冇時間交收嗰陣用：其他人即刻睇唔到你所有帖，亦開唔到新私訊；已經傾緊嘅對話照用。帖子嘅到期日照計。</p>
         <details class="authAlt">
           <summary>更改密碼</summary>
           <form id="authSetPwForm">
@@ -386,6 +387,18 @@
             <label>再輸入一次新密碼<input id="authNewPw2" type="password" required autocomplete="new-password"></label>
             <div class="formBtns"><button type="submit">儲存密碼</button></div>
           </form>
+        </details>
+        <details class="authAlt">
+          <summary>更改電郵</summary>
+          <form id="mailForm">
+            <label>新電郵<input id="mailNew" type="email" required autocomplete="email"></label>
+            <p class="hint">我哋會寄確認信去舊電郵同新電郵，兩封都撳咗先會改，咁樣就算有人攞咗你部機都改唔到。</p>
+            <div class="formBtns"><button type="submit" id="mailGo">寄確認信</button></div>
+          </form>
+        </details>
+        <details class="authAlt" id="blockBox">
+          <summary>封鎖名單</summary>
+          <ul id="blockList"></ul>
         </details>
         <details class="authAlt">
           <summary>我嘅資料：下載或者刪除帳戶</summary>
@@ -396,10 +409,27 @@
             <div class="formBtns"><button type="submit" class="danger" id="delGo">永久刪除帳戶</button></div>
           </form>
         </details>
-        <p class="hint"><a href="/privacy/" target="_blank" rel="noopener">私隱政策</a></p>
-        <div class="formBtns"><button type="button" id="authSignOut">登出</button></div>
+        <div class="formBtns setEnd"><button type="button" id="setOthers">登出其他裝置</button><button type="button" id="authSignOut">登出</button></div>
       </div>
     </div>
+    <h4>背景色</h4>
+    <div class="themes" id="themes"></div>
+    <h4>顯示</h4>
+    <div class="setRow"><span>語言</span><div class="setSeg" id="setLang" data-noi18n><button type="button" data-v="zh">中文</button><button type="button" data-v="en">English</button></div></div>
+    <div class="setRow"><label for="setCur">貨幣（外幣係約數）</label><select id="setCur"></select></div>
+    <div class="setRow"><span>字體大細</span><div class="setSeg" id="setSize"></div></div>
+    <h4>我玩開嘅遊戲</h4>
+    <p class="hint" style="margin:0 0 8px">揀咗嘅會排喺選單最前，主頁亦淨係顯示佢哋（其他撳一下就出返）。唔揀就全部顯示。</p>
+    <div class="setGames" id="setGames"></div>
+    <details class="authAlt" id="fbBox">
+      <summary>回報問題</summary>
+      <form id="fbForm">
+        <label>發生咩事？<textarea id="fbText" rows="4" required minlength="5" maxlength="1000" placeholder="例如：喺 One Piece 撳放帖之後冇反應"></textarea></label>
+        <p class="hint">會一齊傳送你嘅會員編號（有登入先有）、而家睇緊邊一頁同瀏覽器型號，等我哋搵到原因。唔好寫密碼或者電話。</p>
+        <div class="formBtns"><button class="primary" id="fbSend">傳送</button></div>
+      </form>
+    </details>
+    <p class="hint"><a href="/privacy/" target="_blank" rel="noopener">私隱政策</a></p>
   </div>
 </dialog>
 
@@ -603,7 +633,7 @@
     <h3 id="msgTitle"></h3>
     <p id="msgText"></p>
     <p class="hint" id="msgCode" hidden></p>
-    <div class="formBtns"><button type="button" class="primary" id="msgOk">知道</button></div>
+    <div class="formBtns"><button type="button" id="msgReport">回報問題</button><button type="button" class="primary" id="msgOk">知道</button></div>
   </div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>

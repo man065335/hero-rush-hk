@@ -12,50 +12,50 @@
 <link rel="stylesheet" href="/css/style.css">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-size:16px;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5}
+body{margin:0;font-size:calc(16px * var(--fs, 1));background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5}
 a{color:inherit}
 header{color:#fff;background:linear-gradient(100deg,#7d0d10,#b31217 40%,#e23636);border-bottom:4px solid var(--accent2);padding:22px 16px 20px}
 .wrap{max-width:1080px;margin:0 auto}
 .hd{display:flex;align-items:center;gap:12px;max-width:1048px}
-h1{margin:0;font-size:26px;letter-spacing:.5px}
-.sub{margin:4px 0 0;opacity:.9;font-size:14px}
+h1{margin:0;font-size:calc(26px * var(--fs, 1));letter-spacing:.5px}
+.sub{margin:4px 0 0;opacity:.9;font-size:calc(14px * var(--fs, 1))}
 main{padding:18px 16px 8px}
-h2{font-size:18px;margin:26px 0 10px;display:flex;align-items:center;gap:8px}
-h2 small{font-size:12px;color:var(--muted);font-weight:400}
+h2{font-size:calc(18px * var(--fs, 1));margin:26px 0 10px;display:flex;align-items:center;gap:8px}
+h2 small{font-size:calc(12px * var(--fs, 1));color:var(--muted);font-weight:400}
 /* 遊戲 */
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
 .game{position:relative;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);text-decoration:none;overflow:hidden;transition:border-color .15s,transform .15s}
 .game:hover,.game:focus-visible{border-color:var(--accent2);transform:translateY(-2px)}
 .game .art{width:100%;height:auto;border-radius:8px}
-.game b{font-size:15px;color:var(--text)}
-.game p{margin:2px 0 4px;color:var(--muted);font-size:13px}
-.game .stats{font-size:12px;color:var(--text)}
+.game b{font-size:calc(15px * var(--fs, 1));color:var(--text)}
+.game p{margin:2px 0 4px;color:var(--muted);font-size:calc(13px * var(--fs, 1))}
+.game .stats{font-size:calc(12px * var(--fs, 1));color:var(--text)}
 /* 行情入口 */
 .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
-.quick a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-decoration:none;font-weight:700;font-size:15px}
+.quick a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-decoration:none;font-weight:700;font-size:calc(15px * var(--fs, 1))}
 .quick a:hover,.quick a:focus-visible{border-color:var(--accent2)}
 .quick svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--price);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* 熱門 */
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .seg{display:inline-flex;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px}
-.seg button{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;padding:6px 12px;border-radius:6px;cursor:pointer}
+.seg button{background:none;border:0;color:var(--muted);font:inherit;font-size:calc(13px * var(--fs, 1));padding:6px 12px;border-radius:6px;cursor:pointer}
 .seg button.on{background:var(--accent);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .hc{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;text-decoration:none;transition:border-color .15s}
 .hc:hover,.hc:focus-visible{border-color:var(--accent2)}
 .hc .im{position:relative;aspect-ratio:5/7;background:var(--panel2)}
 .hc img{width:100%;height:100%;object-fit:cover;display:block}
-.hc .rank{position:absolute;top:6px;left:6px;background:#000b;color:var(--accent2);font-weight:800;font-size:12px;padding:1px 7px;border-radius:9px}
-.hc .gm{position:absolute;bottom:6px;left:6px;background:#000b;font-size:10px;padding:1px 6px;border-radius:9px;color:#fff}
-.hc .bd{padding:8px;font-size:12px;display:flex;flex-direction:column;gap:2px;flex:1}
-.hc .nm{font-size:13px;line-height:1.3;max-height:2.6em;overflow:hidden}
+.hc .rank{position:absolute;top:6px;left:6px;background:#000b;color:var(--accent2);font-weight:800;font-size:calc(12px * var(--fs, 1));padding:1px 7px;border-radius:9px}
+.hc .gm{position:absolute;bottom:6px;left:6px;background:#000b;font-size:calc(10px * var(--fs, 1));padding:1px 6px;border-radius:9px;color:#fff}
+.hc .bd{padding:8px;font-size:calc(12px * var(--fs, 1));display:flex;flex-direction:column;gap:2px;flex:1}
+.hc .nm{font-size:calc(13px * var(--fs, 1));line-height:1.3;max-height:2.6em;overflow:hidden}
 .hc .num{color:var(--muted)}
-.hc .pr{margin-top:auto;font-size:16px;font-weight:800;color:var(--price)}
-.hc .up{color:var(--ok);font-size:12px;font-weight:700}
-.tag{display:inline-block;font-size:10px;padding:0 5px;border-radius:3px;background:var(--panel2);border:1px solid var(--line);margin-left:4px;color:var(--text)}
+.hc .pr{margin-top:auto;font-size:calc(16px * var(--fs, 1));font-weight:800;color:var(--price)}
+.hc .up{color:var(--ok);font-size:calc(12px * var(--fs, 1));font-weight:700}
+.tag{display:inline-block;font-size:calc(10px * var(--fs, 1));padding:0 5px;border-radius:3px;background:var(--panel2);border:1px solid var(--line);margin-left:4px;color:var(--text)}
 .empty{grid-column:1/-1;color:var(--muted);padding:24px 0;text-align:center}
-footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
-@media (max-width:520px){.quick{gap:8px}.quick a{flex-direction:column;gap:4px;min-height:66px;font-size:13px}h1{font-size:20px}.games{grid-template-columns:repeat(2,1fr);gap:10px}.grid{grid-template-columns:repeat(2,1fr)}.seg button{padding:6px 9px}}
+footer{color:var(--muted);font-size:calc(12px * var(--fs, 1));text-align:center;padding:28px 16px}
+@media (max-width:520px){.quick{gap:8px}.quick a{flex-direction:column;gap:4px;min-height:66px;font-size:calc(13px * var(--fs, 1))}h1{font-size:calc(20px * var(--fs, 1))}.games{grid-template-columns:repeat(2,1fr);gap:10px}.grid{grid-template-columns:repeat(2,1fr)}.seg button{padding:6px 9px}}
 </style>
 <link rel="stylesheet" href="/css/theme.css">
 <link rel="stylesheet" href="/css/app.css">

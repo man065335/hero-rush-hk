@@ -77,5 +77,5 @@ export async function signOut(gone) { // gone：帳戶已經刪除，唔好再�
   if (!gone) await Promise.all(beforeOut.map((f) => f()));
   const tok = session?.access_token;
   await save(null);
-  if (tok) call('/auth/v1/logout', {}, tok).catch(() => {});
+  if (tok) call('/auth/v1/logout?scope=local', {}, tok).catch(() => {});
 }

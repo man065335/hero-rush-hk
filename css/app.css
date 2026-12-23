@@ -10,10 +10,10 @@
 
   /* ---------- 底部導航 ---------- */
   .appNav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; height: calc(var(--navH) + var(--safeB)); padding-bottom: var(--safeB); background: var(--bar); border-top: 1px solid var(--line); }
-  .appNav a { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); text-decoration: none; font-size: 11px; }
+  .appNav a { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); text-decoration: none; font-size: calc(11px * var(--fs, 1)); }
   .appNav svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .appNav a.active { color: var(--price); font-weight: 700; }
-  .appNav .n { position: absolute; top: 5px; left: calc(50% + 7px); min-width: 17px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 10px; line-height: 17px; text-align: center; font-weight: 700; }
+  .appNav .n { position: absolute; top: 5px; left: calc(50% + 7px); min-width: 17px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: #fff; font-size: calc(10px * var(--fs, 1)); line-height: 17px; text-align: center; font-weight: 700; }
   .appNav .n:empty { display: none; }
 
   /* ---------- 遊戲頁：一行頂欄 ---------- */
@@ -23,15 +23,15 @@
   .topbar .gamePick { min-height: 34px; }
   .topbar .gameLogo { height: 34px; }
   .topbar .homeLogo img { width: 34px; height: 34px; }
-  .topbar .edition button { min-height: 34px; padding: 4px 8px; font-size: 13px; }
+  .topbar .edition button { min-height: 34px; padding: 4px 8px; font-size: calc(13px * var(--fs, 1)); }
   .edX { display: none; }
   /* 英文介面：版本名太長，用縮寫 */
   html[lang=en] .topbar .edition button { font-size: 0; }
-  html[lang=en] .topbar .edition button::before { content: attr(data-short); font-size: 13px; }
+  html[lang=en] .topbar .edition button::before { content: attr(data-short); font-size: calc(13px * var(--fs, 1)); }
   .gameMenu { top: calc(100% + 4px); right: 12px; }
 
   /* iOS：輸入格細過 16px 會自動放大畫面 */
-  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px; }
+  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: calc(16px * var(--fs, 1)); }
 
   /* ---------- 比價 ---------- */
   main { padding: 10px 12px; }
@@ -39,15 +39,15 @@
   .searchRow input[type=search] { min-height: 42px; border-radius: 21px; padding: 0 16px; }
   .searchRow button { min-height: 42px; }
   .searchRow .modeSwitch button { width: 40px; padding: 0; font-size: 0; }
-  .searchRow .modeSwitch button::before { font-size: 17px; content: '▦'; }
+  .searchRow .modeSwitch button::before { font-size: calc(17px * var(--fs, 1)); content: '▦'; }
   .searchRow .modeSwitch button[data-mode=list]::before { content: '☰'; }
   .grid { gap: 10px; }
   .card { border-radius: 12px; }
   .card .body { padding: 8px 10px 10px; }
-  .card .name { font-size: 13px; }
-  .card .price { font-size: 16px; }
-  .card .add { width: 36px; height: 36px; font-size: 20px; top: 6px; right: 6px; }
-  .card .slAddBtn { width: 36px; height: 36px; font-size: 13px; top: 48px; right: 6px; }
+  .card .name { font-size: calc(13px * var(--fs, 1)); }
+  .card .price { font-size: calc(16px * var(--fs, 1)); }
+  .card .add { width: 36px; height: 36px; font-size: calc(20px * var(--fs, 1)); top: 6px; right: 6px; }
+  .card .slAddBtn { width: 36px; height: 36px; font-size: calc(13px * var(--fs, 1)); top: 48px; right: 6px; }
   .more { width: 100%; min-height: 44px; border-radius: 22px; }
   .boxStrip { margin: 0 -12px; padding: 2px 12px 10px; scrollbar-width: none; }
   .boxStrip::-webkit-scrollbar { display: none; }
@@ -56,8 +56,8 @@
 
   /* 篩選：由底部彈出 */
   .filters.open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; margin: 0; padding: 14px 16px calc(18px + var(--safeB)); gap: 12px; align-items: center; background: var(--panel); border-radius: 18px 18px 0 0; box-shadow: 0 0 0 100vmax #000a; animation: sheetUp .2s ease-out; }
-  .filters .sheetHead { flex: 1 1 100%; display: flex; justify-content: space-between; align-items: center; font-size: 17px; }
-  .filters .chk { flex: 1 1 45%; min-height: 32px; font-size: 14px; }
+  .filters .sheetHead { flex: 1 1 100%; display: flex; justify-content: space-between; align-items: center; font-size: calc(17px * var(--fs, 1)); }
+  .filters .chk { flex: 1 1 45%; min-height: 32px; font-size: calc(14px * var(--fs, 1)); }
   .filters .chk input { width: 20px; height: 20px; }
   .filters select { min-height: 42px; min-width: 0; }
 
@@ -70,8 +70,8 @@
 
   /* ---------- 卡牌詳情：全屏 ---------- */
   #cardDlg[open] { height: 100dvh; max-height: none; margin: 0; border-radius: 0; background: var(--bg); animation: none; }
-  #cardDlg .appBar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; height: calc(50px + var(--safeT)); padding: var(--safeT) 6px 0; background: var(--bar); border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 700; }
-  .appBar button { width: 44px; height: 44px; padding: 0; background: none; border: 0; font-size: 30px; line-height: 1; }
+  #cardDlg .appBar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; height: calc(50px + var(--safeT)); padding: var(--safeT) 6px 0; background: var(--bar); border-bottom: 1px solid var(--line); font-size: calc(16px * var(--fs, 1)); font-weight: 700; }
+  .appBar button { width: 44px; height: 44px; padding: 0; background: none; border: 0; font-size: calc(30px * var(--fs, 1)); line-height: 1; }
   #dlgClose { display: none; }
   /* 細卡圖喺左，卡名、價錢喺右；其餘全寬 */
   .dlgBody { display: grid; grid-template-columns: 124px minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; gap: 0 14px; padding: 14px 14px calc(84px + var(--safeB)); }
@@ -79,20 +79,20 @@
   .dlgInfo > * { grid-column: 1 / -1; min-width: 0; }
   .dlgBody > img { float: none; width: 124px; margin: 0 0 14px; grid-column: 1; grid-row: 1 / 6; }
   #dlgTitle, #dlgMeta, #dlgBest, .dlgInfo > .hint:has(#dlgPage) { grid-column: 2; }
-  #dlgTitle { grid-row: 1; margin: 2px 0 6px; font-size: 19px; line-height: 1.3; }
-  #dlgMeta { grid-row: 2; font-size: 12px; }
+  #dlgTitle { grid-row: 1; margin: 2px 0 6px; font-size: calc(19px * var(--fs, 1)); line-height: 1.3; }
+  #dlgMeta { grid-row: 2; font-size: calc(12px * var(--fs, 1)); }
   #dlgBest { grid-row: 3; margin: 0; }
-  #dlgBest b { display: block; font-size: 30px; line-height: 1.2; }
+  #dlgBest b { display: block; font-size: calc(30px * var(--fs, 1)); line-height: 1.2; }
   .dlgInfo > .hint:has(#dlgPage) { grid-row: 4; margin: 6px 0 0; }
   .dlgInfo > .ownLine { grid-column: 2; grid-row: 5; align-self: start; margin: 8px 0 0; }
   .ownLine button { min-height: 40px; }
-  .effect { font-size: 13px; }
+  .effect { font-size: calc(13px * var(--fs, 1)); }
   .pmHead .dlgBtns { width: 100%; }
   .pmHead .dlgBtns button { flex: 1; min-height: 40px; }
   /* 固定喺底嘅操作列：加入牌組、關注 */
   .qtyRow { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; margin: 0; padding: 10px 14px calc(10px + var(--safeB)); background: #12151d; border-top: 1px solid var(--line); }
   .qtyRow button { min-width: 44px; min-height: 44px; border-radius: 12px; }
-  .qtyRow #dlgPlus { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 18px; }
+  .qtyRow #dlgPlus { background: var(--accent); border-color: var(--accent); color: #fff; font-size: calc(18px * var(--fs, 1)); }
   .qtyRow .hint { white-space: nowrap; }
   .qtyRow .watchBtn { margin-left: auto; }
   .qtyRow #dlgWatchInfo { display: none; }
@@ -108,49 +108,49 @@
   .deckTable tbody td { padding: 0; border: 0; }
   .deckTable tbody td:nth-child(1) { grid-row: 1 / 4; }
   .deckTable tbody td:nth-child(1) img { width: 50px; }
-  .deckTable tbody td:nth-child(2) { grid-area: 1 / 2 / 2 / 4; color: var(--muted); font-size: 12px; }
-  .deckTable tbody td:nth-child(3) { grid-area: 2 / 2 / 3 / 4; font-size: 14px; }
+  .deckTable tbody td:nth-child(2) { grid-area: 1 / 2 / 2 / 4; color: var(--muted); font-size: calc(12px * var(--fs, 1)); }
+  .deckTable tbody td:nth-child(3) { grid-area: 2 / 2 / 3 / 4; font-size: calc(14px * var(--fs, 1)); }
   .deckTable tbody td:nth-child(4) { grid-area: 3 / 2; }
   .deckTable tbody td:nth-child(6) { grid-area: 3 / 3 / 4 / 5; justify-self: end; }
-  .deckTable tbody td:nth-child(7) { grid-area: 1 / 4 / 3 / 5; color: var(--price); font-size: 16px; font-weight: 700; }
+  .deckTable tbody td:nth-child(7) { grid-area: 1 / 4 / 3 / 5; color: var(--price); font-size: calc(16px * var(--fs, 1)); font-weight: 700; }
   .deckTable .qty button { min-width: 36px; min-height: 36px; }
   .deckTable .myPrice { min-height: 36px; }
   .deckTable tfoot tr { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .deckTable tfoot td { border: 0; padding: 10px 0; }
-  #deckTotal { color: var(--price); font-size: 18px; white-space: nowrap; }
+  #deckTotal { color: var(--price); font-size: calc(18px * var(--fs, 1)); white-space: nowrap; }
   /* 放帖：浮動掣 */
   .mkNew { position: fixed; right: 14px; bottom: calc(var(--navH) + var(--safeB) + 14px); z-index: 20; min-height: 48px; padding: 0 18px; border-radius: 24px; box-shadow: 0 6px 18px #000a; }
 
   /* ---------- 我的 ---------- */
   .meCard { color: #fff; display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; margin-bottom: 18px; border-radius: 14px; background: linear-gradient(100deg, #7d0d10, #b31217 60%, #d12a2a); border: 0; text-align: left; color: #fff; }
-  .meCard .av { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: #0004; font-size: 22px; font-weight: 800; }
-  .meCard b { display: block; font-size: 17px; }
-  .meCard small { opacity: .85; font-size: 12px; }
+  .meCard .av { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: #0004; font-size: calc(22px * var(--fs, 1)); font-weight: 800; }
+  .meCard b { display: block; font-size: calc(17px * var(--fs, 1)); }
+  .meCard small { opacity: .85; font-size: calc(12px * var(--fs, 1)); }
   .meList { margin: 0 0 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
-  .meList > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 50px; padding: 0 16px; background: none; border: 0; border-radius: 0; font-size: 15px; text-align: left; }
+  .meList > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 50px; padding: 0 16px; background: none; border: 0; border-radius: 0; font-size: calc(15px * var(--fs, 1)); text-align: left; }
   .meList > button + button { border-top: 1px solid var(--line); }
-  .meList > button::after { content: '›'; color: var(--muted); font-size: 20px; }
-  .meOwn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; margin: 0 0 14px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); font-size: 16px; font-weight: 700; text-align: left; }
+  .meList > button::after { content: '›'; color: var(--muted); font-size: calc(20px * var(--fs, 1)); }
+  .meOwn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; margin: 0 0 14px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); font-size: calc(16px * var(--fs, 1)); font-weight: 700; text-align: left; }
   .meOwn span { flex: 1; }
-  .meOwn i { color: var(--muted); font-style: normal; font-size: 13px; font-weight: 400; }
-  .meOwn::after { content: '›'; color: var(--muted); font-size: 20px; }
+  .meOwn i { color: var(--muted); font-style: normal; font-size: calc(13px * var(--fs, 1)); font-weight: 400; }
+  .meOwn::after { content: '›'; color: var(--muted); font-size: calc(20px * var(--fs, 1)); }
   .meQuad, .mePanel { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
   .meQuad { display: grid; grid-template-columns: 1fr 1fr; padding: 0 12px; }
-  .meQuad button { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 58px; padding: 0 4px; background: none; border: 0; border-radius: 0; font-size: 15px; text-align: left; }
+  .meQuad button { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 58px; padding: 0 4px; background: none; border: 0; border-radius: 0; font-size: calc(15px * var(--fs, 1)); text-align: left; }
   .meQuad button:nth-child(odd) { padding-right: 12px; }
   .meQuad button:nth-child(even) { padding-left: 14px; }
   .meQuad button:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .meQuad button:nth-child(even)::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--line); }
-  .meQuad button::after { content: '›'; color: var(--muted); font-size: 20px; }
+  .meQuad button::after { content: '›'; color: var(--muted); font-size: calc(20px * var(--fs, 1)); }
   .meQuad span:not(.badge) { flex: 1; }
-  .meQuad i { color: var(--muted); font-style: normal; font-size: 13px; }
+  .meQuad i { color: var(--muted); font-style: normal; font-size: calc(13px * var(--fs, 1)); }
   .meOwn svg, .meQuad svg, .meGrid svg { flex: none; width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   .mePanel { padding: 14px 8px 10px; }
-  .mePanel h2 { margin: 0 8px 8px; font-size: 15px; }
+  .mePanel h2 { margin: 0 8px 8px; font-size: calc(15px * var(--fs, 1)); }
   .meGrid { display: grid; grid-template-columns: repeat(4, 1fr); }
-  .meGrid button { display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 68px; padding: 8px 2px; background: none; border: 0; font-size: 12px; text-align: center; }
+  .meGrid button { display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 68px; padding: 8px 2px; background: none; border: 0; font-size: calc(12px * var(--fs, 1)); text-align: center; }
   .meGrid button span { color: var(--muted); }
-  .meH { margin: 0 4px 8px; color: var(--muted); font-size: 13px; font-weight: 400; }
+  .meH { margin: 0 4px 8px; color: var(--muted); font-size: calc(13px * var(--fs, 1)); font-weight: 400; }
   #meGames { padding: 6px; }
 
   .toast { bottom: calc(var(--navH) + var(--safeB) + 14px); max-width: 90vw; }
@@ -158,16 +158,16 @@
   /* ---------- 主頁 ---------- */
   .home header { padding: calc(14px + var(--safeT)) 16px 12px; border-bottom-width: 2px; }
   .home .acts { display: none; }
-  .home h1 { font-size: 20px; }
-  .home .sub { font-size: 12px; }
+  .home h1 { font-size: calc(20px * var(--fs, 1)); }
+  .home .sub { font-size: calc(12px * var(--fs, 1)); }
   .home main { padding: 4px 12px 8px; }
   .home h2 { margin: 16px 0 10px; }
   .home .games { display: grid; grid-auto-flow: column; grid-template: repeat(2, auto) / none; grid-auto-columns: 158px; gap: 10px; margin: 0 -12px; padding: 0 12px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 12px; scrollbar-width: none; }
   .home .games::-webkit-scrollbar { display: none; }
   .home .game { align-items: flex-start; gap: 6px; min-height: 0; padding: 8px; scroll-snap-align: start; }
   .home .game p { display: none; }
-  .home .game b { font-size: 14px; }
-  .home .game .stats { margin-top: 2px; font-size: 11px; color: var(--muted); }
+  .home .game b { font-size: calc(14px * var(--fs, 1)); }
+  .home .game .stats { margin-top: 2px; font-size: calc(11px * var(--fs, 1)); color: var(--muted); }
   .home .seg { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .home .seg button { min-height: 36px; white-space: nowrap; }
 }

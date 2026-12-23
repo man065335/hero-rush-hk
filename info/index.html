@@ -12,24 +12,24 @@
 <link rel="stylesheet" href="/css/style.css">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-size:16px;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5}
+body{margin:0;font-size:calc(16px * var(--fs, 1));background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5}
 a{color:inherit}
 [hidden]{display:none!important}
 button{font:inherit;cursor:pointer}
 header{color:#fff;background:linear-gradient(100deg,#7d0d10,#b31217 40%,#e23636);border-bottom:4px solid var(--accent2);padding:16px}
 .wrap{max-width:900px;margin:0 auto}
 .hd{display:flex;align-items:center;max-width:868px}
-h1{margin:0;font-size:22px;display:flex;align-items:center;gap:10px}
+h1{margin:0;font-size:calc(22px * var(--fs, 1));display:flex;align-items:center;gap:10px}
 main{padding:14px 16px 8px}
-h2{font-size:17px;margin:22px 0 8px}
-.hint{color:var(--muted);font-size:13px;margin:8px 0}
+h2{font-size:calc(17px * var(--fs, 1));margin:22px 0 8px}
+.hint{color:var(--muted);font-size:calc(13px * var(--fs, 1));margin:8px 0}
 .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}
-.seg button{flex:1 0 auto;min-height:38px;background:none;border:0;color:var(--muted);padding:4px 9px;border-radius:7px;white-space:nowrap;font-size:14px}
+.seg button{flex:1 0 auto;min-height:38px;background:none;border:0;color:var(--muted);padding:4px 9px;border-radius:7px;white-space:nowrap;font-size:calc(14px * var(--fs, 1))}
 .seg button.on{background:var(--accent);color:#fff;font-weight:700}
-.btn{flex:none;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);text-decoration:none;font-size:14px;font-weight:700}
+.btn{flex:none;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);text-decoration:none;font-size:calc(14px * var(--fs, 1));font-weight:700}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .empty{color:var(--muted);padding:26px 0;text-align:center}
-.tag{display:inline-block;color:inherit;font-size:11px;padding:0 6px;border-radius:4px;background:var(--panel2);border:1px solid var(--line)}
+.tag{display:inline-block;color:inherit;font-size:calc(11px * var(--fs, 1));padding:0 6px;border-radius:4px;background:var(--panel2);border:1px solid var(--line)}
 ul{list-style:none;margin:0;padding:0}
 /* 升跌榜 */
 .mvHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -38,28 +38,28 @@ ul{list-style:none;margin:0;padding:0}
 .mv .k{flex:none;width:22px;color:var(--muted);font-weight:700;text-align:right}
 .mv img{flex:none;width:44px;aspect-ratio:5/7;border-radius:4px;object-fit:cover;background:var(--panel2)}
 .mv .n{flex:1;min-width:0;display:flex;flex-direction:column}
-.mv .n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
-.mv small{color:var(--muted);font-size:12px}
-.mv .r{flex:none;text-align:right;display:flex;flex-direction:column;font-size:13px}
+.mv .n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(14px * var(--fs, 1))}
+.mv small{color:var(--muted);font-size:calc(12px * var(--fs, 1))}
+.mv .r{flex:none;text-align:right;display:flex;flex-direction:column;font-size:calc(13px * var(--fs, 1))}
 .up{color:var(--ok);font-weight:800}.down{color:var(--bad);font-weight:800}
 /* 發售日曆 */
 .cal li>*{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none}
 .cal .d{flex:none;width:52px;text-align:center;line-height:1.2}
-.cal .d b{display:block;font-size:22px;color:var(--price)}
-.cal .d small,.cal .n small{color:var(--muted);font-size:12px}
+.cal .d b{display:block;font-size:calc(22px * var(--fs, 1));color:var(--price)}
+.cal .d small,.cal .n small{color:var(--muted);font-size:calc(12px * var(--fs, 1))}
 .cal .im{flex:none;width:58px;height:58px;border-radius:6px;background:#fff;object-fit:contain}
-.cal .ph{display:grid;place-items:center;background:var(--panel2);color:var(--muted);font-size:11px}
+.cal .ph{display:grid;place-items:center;background:var(--panel2);color:var(--muted);font-size:calc(11px * var(--fs, 1))}
 .cal .n{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.cal .left{flex:none;color:var(--price);font-weight:700;font-size:13px}
+.cal .left{flex:none;color:var(--price);font-weight:700;font-size:calc(13px * var(--fs, 1))}
 /* 卡舖 */
 .shop{margin:0 0 12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .shop h2{margin:0 0 6px}
 .shop .pl{padding:8px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between}
-.shop .pl p{margin:0;font-size:14px}
+.shop .pl p{margin:0;font-size:calc(14px * var(--fs, 1))}
 .shop .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .shop .tag{margin:0 4px 6px 0}
-footer{color:var(--muted);font-size:12px;text-align:center;padding:24px 16px}
-@media (max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}h1{font-size:19px}}
+footer{color:var(--muted);font-size:calc(12px * var(--fs, 1));text-align:center;padding:24px 16px}
+@media (max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}h1{font-size:calc(19px * var(--fs, 1))}}
 </style>
 <link rel="stylesheet" href="/css/theme.css">
 <link rel="stylesheet" href="/css/app.css">

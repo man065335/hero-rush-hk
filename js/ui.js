@@ -1,5 +1,5 @@
 'use strict';
-// 主頁同遊戲頁共用：轉走 HTML 特別字、底部提示（toast）、出錯視窗（oops）。視窗嘅 HTML 喺 app.html。
+// 主頁、行情頁同遊戲頁共用：顯示貨幣、轉走 HTML 特別字、底部提示（toast）、出錯視窗（oops）。視窗嘅 HTML 喺 app.html。
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 let toastT;
 function toast(msg) {
@@ -18,5 +18,25 @@ function oops(title, err) {
   $('#msgText').textContent = net ? T('連唔到網絡，請檢查網絡之後再試。') : old ? T('登入已經過期，請重新登入再試。') : known ? T(raw) : T('系統暫時出咗問題，請過一陣再試。如果仲係唔得，請影低呢個畫面俾我哋跟進。');
   code.hidden = known || net || old; code.textContent = code.hidden ? '' : T('錯誤資料：') + raw.slice(0, 160);
   $('#msgOk').onclick = () => $('#msgDlg').close();
+  $('#msgReport').onclick = () => { $('#msgDlg').close(); Settings.report(`${title}：${raw.slice(0, 200)}\n`); };
   if (!$('#msgDlg').open) $('#msgDlg').showModal();
 }
+// 顯示貨幣（跟部機記住）。存低嘅價錢全部係港幣；fx[貨幣] = 1 單位值幾多港幣，未有匯率就照顯示港幣
+const CURRENCIES = { HKD: 'HK$', SGD: 'S$', MYR: 'RM', TWD: 'NT$', PHP: '₱', USD: 'US$', CNY: '¥' };
+const Cur = (() => {
+  // 第一次嚟：瀏覽器語言有香港／澳門就用港幣，否則按時區估貨幣
+  const guess = () => {
+    if ((navigator.languages || [navigator.language]).some((l) => /-(HK|MO)\b/i.test(l))) return 'HKD';
+    const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+    return { 'Asia/Singapore': 'SGD', 'Asia/Kuala_Lumpur': 'MYR', 'Asia/Kuching': 'MYR', 'Asia/Taipei': 'TWD', 'Asia/Manila': 'PHP', 'Asia/Shanghai': 'CNY' }[tz]
+      || (/^America\//.test(tz) ? 'USD' : 'HKD');
+  };
+  return {
+    get: () => { const c = localStorage.getItem('hr_cur'); return CURRENCIES[c] ? c : guess(); },
+    set: (c) => { localStorage.setItem('hr_cur', c); dispatchEvent(new Event('hr-cur')); },
+    fmt: (n, cur, fx) => {
+      const c = fx?.[cur] ? cur : 'HKD', v = c === 'HKD' ? n : n / fx[c], r = Math.round(v * 10) / 10;
+      return CURRENCIES[c] + (c === 'TWD' || c === 'PHP' || v >= 1000 ? Math.round(v).toLocaleString('en-US') : Number.isInteger(r) ? r : r.toFixed(1));
+    },
+  };
+})();

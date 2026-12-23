@@ -83,5 +83,8 @@ const GAMES = {
     trade: true, sorted: true, shards: true, copyright: 'バードスタジオ／集英社・東映アニメーション / BANDAI',
   },
 };
+// 「設定 → 我玩開嘅遊戲」（跟部機；冇揀 = 空）。GAME_LIST：揀咗嘅排最前，選單同分頁都用呢個次序
+const MY_GAMES = (() => { try { return JSON.parse(localStorage.getItem('hr_games')).filter((g) => Object.hasOwn(GAMES, g)); } catch { return []; } })();
+const GAME_LIST = Object.entries(GAMES).sort(([a], [b]) => MY_GAMES.includes(b) - MY_GAMES.includes(a));
 const GAME_ID = Object.hasOwn(GAMES, location.pathname.split('/')[1]) ? location.pathname.split('/')[1] : 'hero-rush';
 const GAME = GAMES[GAME_ID];
