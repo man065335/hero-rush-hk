@@ -1,0 +1,142 @@
+'use strict';
+// 影相認卡嘅計法。整索引（scripts/build-scan.mjs）同認相（js/scan-worker.js）用同一份，改咗要重新整索引。
+// 每張卡變成 752 個「比旁邊光定暗、偏紅定偏綠」嘅答案（96 byte）；張相喺唔同位置、大細、角度都計一次，搵答案最夾嗰張卡。
+const ScanCore = (() => {
+  const GW = 20, GH = 28, AW = 8, AH = 12, NL = GW * GH, NA = AW * AH, DIM = NL + 2 * NA, WORDS = 24, RATIO = 63 / 88;
+  const LIN = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  const CB = Float32Array.from({ length: 1025 }, (_, i) => { const t = i / 1024; return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; });
+
+  // RGBA → 光暗同顏色三層，再輕輕磨平（每格只抽 9 點，唔磨平會有雜點）
+  function toLab(d, w, h, step = 4) {
+    const n = w * h, L = new Float32Array(n), A = new Float32Array(n), B = new Float32Array(n);
+    for (let i = 0, j = 0; i < n; i++, j += step) {
+      const r = LIN[d[j]], g = LIN[d[j + 1]], b = LIN[d[j + 2]];
+      const x = CB[Math.min(1024, ((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047) * 1024) | 0], y = CB[Math.min(1024, (0.2126 * r + 0.7152 * g + 0.0722 * b) * 1024) | 0], z = CB[Math.min(1024, ((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883) * 1024) | 0];
+      L[i] = (116 * y - 16) * 2.55; A[i] = 500 * (x - y); B[i] = 200 * (y - z);
+    }
+    return { w, h, L: box(L, w, h), A: box(A, w, h), B: box(B, w, h) };
+  }
+  function box(s, w, h) {
+    const t = new Float32Array(w * h), o = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0, r = y * w; x < w; x++) t[r + x] = (s[r + (x ? x - 1 : 0)] + s[r + x] + s[r + (x < w - 1 ? x + 1 : x)]) / 3;
+    for (let y = 0; y < h; y++) for (let x = 0, r = y * w, u = (y ? y - 1 : 0) * w, v = (y < h - 1 ? y + 1 : y) * w; x < w; x++) o[r + x] = (t[u + x] + t[r + x] + t[v + x]) / 3;
+    return o;
+  }
+
+  // 一格抽 3×3 點；位置用「卡入面嘅比例」表示
+  const grid = (gw, gh) => { const u = new Float32Array(gw * 3), v = new Float32Array(gh * 3); for (let i = 0; i < gw * 3; i++) u[i] = (i + 0.5) / (gw * 3) - 0.5; for (let i = 0; i < gh * 3; i++) v[i] = (i + 0.5) / (gh * 3) - 0.5; return { gw, gh, u, v }; };
+  const GL = grid(GW, GH), GA = grid(AW, AH);
+  // pose = { x, y: 卡中心, h: 卡高（像素）, a: 角度（弧度）}
+  function sample(src, img, p, g, out, off) {
+    const { w, h } = img, ch = p.h, cw = p.h * RATIO, c = Math.cos(p.a), s = Math.sin(p.a);
+    for (let gy = 0, k = off; gy < g.gh; gy++) for (let gx = 0; gx < g.gw; gx++, k++) {
+      let t = 0;
+      for (let j = gy * 3; j < gy * 3 + 3; j++) for (let i = gx * 3; i < gx * 3 + 3; i++) {
+        const X = g.u[i] * cw, Y = g.v[j] * ch;
+        let ix = (p.x + X * c - Y * s) | 0, iy = (p.y + X * s + Y * c) | 0;
+        ix = ix < 0 ? 0 : ix >= w ? w - 1 : ix; iy = iy < 0 ? 0 : iy >= h ? h - 1 : iy;
+        t += src[iy * w + ix];
+      }
+      out[k] = t / 9;
+    }
+  }
+  // 減走附近平均光暗（抗反光、光線唔平均）
+  const R = 6, KER = Float32Array.from({ length: 2 * R + 1 }, (_, i) => Math.exp(-((i - R) ** 2) / 18));
+  const SX = norm1(GW), SY = norm1(GH), T1 = new Float32Array(NL), T2 = new Float32Array(NL), T3 = new Float32Array(NL);
+  function norm1(n) { const o = []; for (let i = 0; i < n; i++) { let s = 0; for (let k = -R; k <= R; k++) if (i + k >= 0 && i + k < n) s += KER[k + R]; o.push(1 / s); } return o; }
+  function blur(s, o) {
+    for (let y = 0; y < GH; y++) for (let x = 0, r = y * GW; x < GW; x++) { let t = 0; for (let k = Math.max(-R, -x), e = Math.min(R, GW - 1 - x); k <= e; k++) t += s[r + x + k] * KER[k + R]; T1[r + x] = t * SX[x]; }
+    for (let y = 0; y < GH; y++) { const a = Math.max(-R, -y), e = Math.min(R, GH - 1 - y); for (let x = 0; x < GW; x++) { let t = 0; for (let k = a; k <= e; k++) t += T1[(y + k) * GW + x] * KER[k + R]; o[y * GW + x] = t * SY[y]; } }
+  }
+  const V = new Float32Array(DIM);
+  // 計一個位置：V = 數值，bits = 正負。quick = 粗搵用，唔計光暗起伏，快一倍
+  function describe(img, p, bits, quick) {
+    sample(img.L, img, p, GL, V, 0); sample(img.A, img, p, GA, V, NL); sample(img.B, img, p, GA, V, NL + NA);
+    blur(V, T2);
+    for (let i = 0; i < NL; i++) { V[i] -= T2[i]; T3[i] = V[i] * V[i]; }
+    if (!quick) { blur(T3, T2); for (let i = 0; i < NL; i++) V[i] /= Math.sqrt(T2[i]) + 4; }
+    part(0, NL, 1); part(NL, NA, 0.6); part(NL + NA, NA, 0.6);
+    bits.fill(0);
+    for (let i = 0; i < DIM; i++) if (V[i] > 0) bits[i >> 5] |= 1 << (i & 31);
+    return bits;
+  }
+  function part(o, n, k) { let m = 0, q = 0; for (let i = o; i < o + n; i++) m += V[i]; m /= n; for (let i = o; i < o + n; i++) { V[i] -= m; q += V[i] * V[i]; } q = k / (Math.sqrt(q * n) + 1e-6); for (let i = o; i < o + n; i++) V[i] *= q; }
+  const pop = (v) => { v -= (v >>> 1) & 0x55555555; v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return Math.imul((v + (v >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24; };
+  const dist = (b, codes, i) => { let d = 0; for (let k = 0, o = i * WORDS; k < WORDS; k++) d += pop(b[k] ^ codes[o + k]); return d; };
+  const agree = (d) => 1 - (2 * d) / DIM; // 1 = 全中，0 = 亂估
+  // 用數值再計一次（分得開同一個編號嘅唔同版本）
+  const fine = (codes, i) => { let s = 0; for (let k = 0, o = i * WORDS; k < DIM; k++) s += (codes[o + (k >> 5)] >>> (k & 31)) & 1 ? V[k] : -V[k]; return s; };
+
+  // 喺一堆位置搵最夾嘅卡；每個位置記住最夾嗰張。隔行用一半答案快速篩，唔會影響最後結果（之後會用全部答案微調）
+  function scan(img, poses, codes, n) {
+    const b = new Int32Array(WORDS), out = [];
+    for (const p of poses) {
+      describe(img, p, b, true);
+      let best = 1e9, at = -1;
+      for (let i = 0, o = 0; i < n; i++, o += WORDS) { let d = 0; for (let k = 0; k < WORDS; k += 2) d += pop(b[k] ^ codes[o + k]); if (d < best) { best = d; at = i; } }
+      out.push({ p, i: at, d: best });
+    }
+    return out;
+  }
+  // 由一個大概位置開始，逐步移啱佢
+  function refine(img, p, i, codes, end = 0.2, max = 4) {
+    const b = new Int32Array(WORDS); let cur = p, d = dist(describe(img, p, b), codes, i);
+    for (let st = 1; st > end; st *= 0.55) for (let go = true, k = 0; go && k < max; k++) {
+      go = false;
+      for (const [x, y, h, a] of [[1, 0, 0, 0], [-1, 0, 0, 0], [0, 1, 0, 0], [0, -1, 0, 0], [0, 0, 1, 0], [0, 0, -1, 0], [0, 0, 0, 1], [0, 0, 0, -1]]) {
+        const q = { x: cur.x + x * st * cur.h * 0.02, y: cur.y + y * st * cur.h * 0.02, h: cur.h * (1 + h * st * 0.03), a: cur.a + a * st * 0.03 }, e = dist(describe(img, q, b), codes, i);
+        if (e < d) { d = e; cur = q; go = true; }
+      }
+    }
+    return { p: cur, i, d };
+  }
+  // 微調最似嗰幾張，排名次。nums[i] = 卡編號（同編號 = 同一張卡嘅唔同版本）
+  function rank(img, hits, codes, n, nums, keep = 8) {
+    const seen = new Map();
+    for (const h of hits.sort((a, b) => a.d - b.d)) { if (!seen.has(nums[h.i])) seen.set(nums[h.i], h); if (seen.size === keep) break; }
+    const r = [...seen.values()].map((h) => refine(img, h.p, h.i, codes)).sort((a, b) => a.d - b.d), top = r[0];
+    if (!top) return null;
+    const b = new Int32Array(WORDS); describe(img, top.p, b);
+    const same = []; for (let i = 0; i < n; i++) if (nums[i] === nums[top.i]) same.push([i, fine(codes, i)]);
+    same.sort((x, y) => y[1] - x[1]);
+    return { pose: top.p, score: agree(top.d), gap: r[1] ? agree(top.d) - agree(r[1].d) : 1, best: same.map((x) => x[0]), others: r.slice(1, 6).map((x) => x.i) };
+  }
+
+  // 對準框影：只搵框附近。frame = { x, y, h }
+  function near(img, f, codes, n, nums) {
+    const ps = [];
+    for (const s of [0.9, 0.95, 1, 1.05, 1.1]) for (const a of [-0.1, -0.05, 0, 0.05, 0.1]) for (const dx of [-0.05, 0, 0.05]) for (const dy of [-0.04, 0, 0.04]) ps.push({ x: f.x + dx * f.h * RATIO, y: f.y + dy * f.h, h: f.h * s, a });
+    return rank(img, scan(img, ps, codes, n), codes, n, nums);
+  }
+  // 揀舊相：成張相搵，可以有幾張卡
+  function all(img, codes, n, nums, tick) {
+    const { w, h } = img, max = Math.min(h * 1.02, (w * 1.02) / RATIO), hits = [];
+    const sizes = []; for (let s = max; s > Math.max(h, w) * 0.27; s /= 1.13) sizes.push(s);
+    sizes.forEach((s, k) => {
+      const ps = [], cw = s * RATIO, sx = cw * 0.11, sy = s * 0.08;
+      const nx = Math.max(0, Math.ceil((w - cw) / sx)), ny = Math.max(0, Math.ceil((h - s) / sy));
+      for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) for (const a of [-0.2, -0.1, 0, 0.1, 0.2]) ps.push({ x: nx ? cw / 2 + ((w - cw) * i) / nx : w / 2, y: ny ? s / 2 + ((h - s) * j) / ny : h / 2, h: s, a });
+      hits.push(...scan(img, ps, codes, n));
+      tick?.((k + 1) / sizes.length);
+    });
+    // 粗搵嘅位置未夠準，啱嗰張可能排得好後：頭 240 個先快速移一移，再排過
+    hits.sort((a, b) => a.d - b.d);
+    const near2 = (p, q, k) => Math.hypot(p.x - q.x, p.y - q.y) < k * p.h, cand = [];
+    for (const t of hits) { if (cand.length === 240) break; if (!cand.some((u) => u.i === t.i && near2(t.p, u.p, 0.1))) cand.push(t); }
+    const fast = cand.map((t) => refine(img, t.p, t.i, codes, 0.9, 2)).sort((a, b) => a.d - b.d);
+    // 由最夾開始逐個位置睇；同已經認到嗰張重疊就跳過
+    const found = [], tried = [];
+    const over = (p, q) => Math.hypot(p.x - q.x, p.y - q.y) < 0.36 * Math.max(p.h, q.h);
+    for (const t of fast) {
+      if (tried.length === 14 || found.length === 9) break;
+      if (tried.some((q) => over(t.p, q))) continue;
+      const r = rank(img, fast.filter((u) => near2(t.p, u.p, 0.15)), codes, n, nums, 6);
+      tried.push(r.pose);
+      if (sure(r)) found.push(r);
+    }
+    return found;
+  }
+  const sure = (r) => !!r && r.score > 0.45 && r.score + r.gap > 0.7; // 門檻由模擬測試定（亂認嘅相加最高 0.62，認啱嘅多數 0.95 以上）
+  return { WORDS, RATIO, toLab, describe, near, all, sure };
+})();
+if (typeof globalThis !== 'undefined') globalThis.ScanCore = ScanCore;

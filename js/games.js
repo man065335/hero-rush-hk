@@ -12,7 +12,7 @@ const GAMES = {
   },
   'one-piece': {
     title: 'One Piece Card Game', short: 'One Piece', zh: '航海王卡牌遊戲', logo: 'ONE PIECE CARD GAME',
-    data: '/data/one-piece/', store: 'op_', pngKey: 'onepiece-deck', yuyu: 'opc',
+    data: '/data/one-piece/', store: 'op_', pngKey: 'onepiece-deck', yuyu: 'opc', scan: true,
     langs: { ja: '日文版' },
     setOrder: ['OP', 'ST', 'EB', 'PRB', 'FAMILY', 'P', 'LTD'],
     rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SEC', 'SP卡', 'TR', 'P'],
@@ -21,7 +21,7 @@ const GAMES = {
   },
   gundam: {
     title: 'GUNDAM CARD GAME', short: 'Gundam', zh: '高達卡牌遊戲', logo: 'GUNDAM CARD GAME',
-    data: '/data/gundam/', store: 'gd_', pngKey: 'gundam-deck', yuyu: 'gcg',
+    data: '/data/gundam/', store: 'gd_', pngKey: 'gundam-deck', yuyu: 'gcg', scan: true,
     langs: { ja: '日文版', en: '英文版' },
     setOrder: ['GD', 'ST', 'EB', 'SC', 'LTD', 'BETA', 'BASIC', 'P'],
     rarOrder: ['C', 'U', 'R', 'LR', 'P'],

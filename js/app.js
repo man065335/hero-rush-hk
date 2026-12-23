@@ -900,6 +900,7 @@ function bind() {
   Mine.init();
   Own.init();
   Sets.init();
+  Scan.init();
   readShareLink();
   fillFilters();
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === S.mode));
