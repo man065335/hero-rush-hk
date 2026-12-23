@@ -97,6 +97,7 @@
 })();
 // 右上角「☰」選單：撳一項 = 撳電腦版嗰個掣。撳外面 = 撳中個掣嘅透明底層（css/app.css），所以會收起
 (() => {
+  if (typeof $ === 'undefined') return; // 私隱頁冇選單
   const btn = $('#menuBtn'), box = document.createElement('div');
   box.id = 'topMenu'; box.className = 'topMenu'; box.hidden = true;
   btn.after(box);
