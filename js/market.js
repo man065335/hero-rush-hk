@@ -200,9 +200,9 @@ const Market = !GAME.trade ? undefined : (() => {
 
   // ---------- helpers ----------
   // 落咗架：刪走自己上載嘅相（逐張分開放帖嗰陣幾個帖會共用同一批相，仲有其他帖用緊就留低）
-  async function dropPhotos(l, force = false) {
-    if (!CLOUD || !l?.mine || !l.photos?.length || (!force && all.some((x) => x.id !== l.id && x.photos?.some((p) => l.photos.includes(p))))) return;
-    await fetch(`${cfg.supabaseUrl}/storage/v1/object/listing-photos`, { method: 'DELETE', headers: { ...(await authHeaders()), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: l.photos }) }).catch(() => {});
+  async function dropPhotos(l) {
+    if (!CLOUD || !l?.mine || !l.photos?.length || all.some((x) => x.id !== l.id && x.photos?.some((p) => l.photos.includes(p)))) return;
+    await Auth.deletePhotos(l.photos);
   }
   // 電話、社交帳號唔會公開：登入之後逐個攞（資料庫：supabase/privacy.sql）
   async function reveal(id) {

@@ -60,7 +60,7 @@ const Settings = (() => {
       try {
         const photos = ((await Chat.rpc('my_export')).listings || []).flatMap((l) => l.photos || []);
         if (!(await Chat.rpc('delete_my_account', { p_password: $('#delPw').value }))) return toast(T('密碼唔啱'));
-        for (let i = 0; i < photos.length; i += 100) await Market.dropPhotos({ id: '', mine: true, photos: photos.slice(i, i + 100) }, true); // 一定要核對咗密碼先刪
+        for (let i = 0; i < photos.length; i += 100) await Auth.deletePhotos(photos.slice(i, i + 100)); // 一定要核對咗密碼先刪
         ['hr_session', 'hr_cart', 'hr_cart_base', 'hr_owned', 'hr_owned_base', 'hr_contact', 'hr_mykeys'].forEach((k) => localStorage.removeItem(k));
         alert(T('帳戶已經刪除。')); location.reload();
       } catch (err) { oops(T('操作唔成功'), err); } finally { b.disabled = false; $('#delPw').value = ''; }

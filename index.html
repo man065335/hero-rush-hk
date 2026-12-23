@@ -9,13 +9,19 @@
 <meta name="theme-color" content="#b31217">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="stylesheet" href="/css/style.css">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5}
+body{margin:0;font-size:16px;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5}
 a{color:inherit}
 header{color:#fff;background:linear-gradient(100deg,#7d0d10,#b31217 40%,#e23636);border-bottom:4px solid var(--accent2);padding:22px 16px 20px}
 .wrap{max-width:1080px;margin:0 auto}
-.hd{display:flex;align-items:center;gap:12px}
+.hd{display:flex;align-items:center;gap:12px;max-width:1048px}
+.acts{display:flex;gap:8px;margin-left:auto;font-size:14px}
+.acts button{margin:0;color:#fff;background:#0004;border-color:#fff7}
+.acts button:hover{border-color:#fff}
+.acts .authBtn{color:#a30f14;background:#fff;border-color:#fff;font-weight:700}
+.acts .badge{margin-left:4px}.acts .badge:empty{display:none}
 h1{margin:0;font-size:26px;letter-spacing:.5px}
 .sub{margin:4px 0 0;opacity:.9;font-size:14px}
 main{padding:18px 16px 8px}
@@ -66,6 +72,12 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
     <a class="homeLogo" href="/" title="返主頁" aria-label="返主頁"><img src="/img/icon-192.png" width="40" height="40" alt=""></a>
     <div><h1>卡牌單卡格價網</h1>
     <p class="sub">香港卡舖單卡價一次睇晒 · 價格走勢 · 玩家交易區 · 每日更新</p></div>
+    <div class="acts">
+      <button id="msgBtn" class="uiLang" type="button">信箱<span class="badge" id="msgN" data-noi18n></span></button>
+      <button id="setBtn" class="uiLang" type="button">設定</button>
+      <button id="uiLang" class="uiLang" type="button">EN</button>
+      <button id="authBtn" class="authBtn" type="button">登入</button>
+    </div>
   </div>
 </header>
 <main class="wrap">
@@ -106,9 +118,16 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:28px 16px}
 </main>
 <footer><a href="/privacy/">私隱政策</a> · <a href="/privacy/#sources">資料來源</a> · 價格為香港卡舖有貨最低價，只供參考；本網站與任何卡店無關。卡圖及卡名版權屬各遊戲版權持有人。</footer>
 <script src="/js/games.js"></script>
+<script src="/js/i18n.js"></script>
+<script src="/js/ui.js"></script>
 <script src="/js/config.js"></script>
-<script src="/js/mobile.js"></script>
+<script src="/js/auth.js"></script>
 <script src="/js/pack.js"></script>
 <script src="/js/home.js"></script>
+<script src="/js/cart.js"></script>
+<script src="/js/chat.js"></script>
+<script src="/js/deals.js"></script>
+<script src="/js/settings.js"></script>
+<script src="/js/mobile.js"></script>
 </body>
 </html>

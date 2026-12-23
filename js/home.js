@@ -1,6 +1,5 @@
 'use strict';
 const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => 'HK$' + (Math.round(n * 10) / 10).toLocaleString('en-HK');
 let home = null, kind = 'top', game = '', market = null;
 // 排名喺各自遊戲入面計
@@ -8,10 +7,10 @@ const rank = (x) => home.games[x.game][kind].findIndex((y) => y.id === x.id && y
 
 function tile(x, i) {
   const g = GAMES[x.game];
-  const name = x.nameZh || x.nameEn;
+  const name = UI === 'en' ? x.nameEn || x.nameZh : x.nameZh || x.nameEn;
   return `<a class="hc" href="/${x.game}/#card=${encodeURIComponent(x.id)}">
-    <div class="im"><img loading="lazy" src="${esc(HR_IMG(x.img))}" alt="${esc(name)}">${kind === 'mk' ? '' : `<span class="rank">#${rank(x)}</span>`}<span class="gm">${esc(g.short)}</span></div>
-    <div class="bd"><span class="num">${esc(x.number)}<span class="tag">${esc(x.rarity)}</span><span class="tag">${esc(g.langs[x.lang] || x.lang)}</span></span>
+    <div class="im"><img loading="lazy" src="${esc(HR_IMG(x.img))}" alt="${esc(name)}">${kind === 'mk' ? '' : `<span class="rank">#${rank(x)}</span>`}<span class="gm">${esc(T(g.short))}</span></div>
+    <div class="bd"><span class="num">${esc(x.number)}<span class="tag">${esc(x.rarity)}</span><span class="tag">${esc(T(g.langs[x.lang] || x.lang))}</span></span>
       <span class="nm">${esc(name)}</span>
       ${x.prev ? `<span class="up">▲ ${Math.round((x.price - x.prev) / x.prev * 100)}%（${money(x.prev)} → ${money(x.price)}）</span>` : ''}
       <span class="pr">${money(x.price)}${x.qty > 1 ? ` <small>×${x.qty}</small>` : ''}</span></div></a>`;
@@ -40,7 +39,7 @@ async function render() {
   const el = $('#hot');
   let list = [];
   if (kind === 'mk') {
-    if (!market) { el.innerHTML = '<p class="empty">載入緊…</p>'; try { market = await loadMarket(); } catch { market = []; } }
+    if (!market) { el.innerHTML = '<p class="empty">' + T('載入緊…') + '</p>'; try { market = await loadMarket(); } catch { market = []; } }
     list = market.filter((x) => !game || x.game === game).slice(0, 24);
   } else if (home) {
     const pct = (x) => (x.price - x.prev) / x.prev;
@@ -50,9 +49,9 @@ async function render() {
     list = [];
     for (let i = 0; list.length < 12 && per.some((p) => p[i]); i++) per.forEach((p) => p[i] && list.push(p[i]));
   }
-  el.innerHTML = list.map(tile).join('') || `<p class="empty">${kind === 'up' ? '價格記錄未夠日子，過幾日就會見到升幅最大嘅卡。' : kind === 'mk' ? '暫時未有玩家放售。' : '暫時未有資料。'}</p>`;
+  el.innerHTML = list.map(tile).join('') || `<p class="empty">${T(kind === 'up' ? '價格記錄未夠日子，過幾日就會見到升幅最大嘅卡。' : kind === 'mk' ? '暫時未有玩家放售。' : '暫時未有資料。')}</p>`;
 }
-$('#game').innerHTML = '<button data-g="" class="on">全部</button>' + Object.entries(GAMES).map(([k, g]) => `<button data-g="${k}">${esc(g.short)}</button>`).join('');
+$('#game').innerHTML = '<button data-g="" class="on">' + T('全部') + '</button>' + Object.entries(GAMES).map(([k, g]) => `<button data-g="${k}">${esc(T(g.short))}</button>`).join('');
 for (const [sel, set] of [['#kind', (b) => { kind = b.dataset.k; }], ['#game', (b) => { game = b.dataset.g; }]]) {
   $(sel).addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -66,9 +65,20 @@ for (const [sel, set] of [['#kind', (b) => { kind = b.dataset.k; }], ['#game', (
   if (home) {
     for (const [g, d] of Object.entries(home.games)) {
       const s = document.querySelector(`[data-stats="${g}"]`);
-      if (s) s.textContent = `${d.cards.toLocaleString()} 張卡 · ${d.priced ? d.priced.toLocaleString() + ' 張有香港價' : d.note}`;
+      if (s) s.textContent = T('{n} 張卡', { n: d.cards.toLocaleString() }) + ' · ' + (d.priced ? T('{n} 張有現貨', { n: d.priced.toLocaleString() }) : T(d.note));
     }
-    $('#upd').textContent = '更新於 ' + new Date(home.updatedAt).toLocaleString('zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    $('#upd').textContent = T('更新於 {t}', { t: new Date(home.updatedAt).toLocaleString(UI === 'en' ? 'en-GB' : 'zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) });
   }
   render();
 })();
+// 右上角：登入、信箱、設定。視窗用返遊戲頁（app.html）嗰份，唔使寫多次
+addEventListener('DOMContentLoaded', async () => {
+  try {
+    const res = await fetch('/hero-rush/');
+    if (!res.ok) throw new Error(res.status);
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    for (const id of ['authDlg', 'setDlg', 'chatDlg', 'dealDlg', 'repDlg', 'msgDlg', 'toast']) document.body.append(document.importNode(doc.getElementById(id), true));
+  } catch { for (const s of ['#authBtn', '#msgBtn', '#setBtn']) $(s).hidden = true; return; } // 載入唔到就唔好擺啲撳咗冇反應嘅掣
+  await Auth.init();
+  Settings.init(); Chat.init(); Deals.init();
+});

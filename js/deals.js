@@ -77,7 +77,7 @@ const Deals = (() => {
   }
 
   // ---------- 私訊入面：確認同互評 ----------
-  const lineOf = (d) => d.items.map((i) => { const c = d.game === GAME_ID && S.byId.get(i.c); return `${i.q}× ${c ? `${c.number} ${name(c)}` : i.c} HK$${i.p}`; }).join('、');
+  const lineOf = (d) => d.items.map((i) => { const c = typeof S !== 'undefined' && d.game === GAME_ID && S.byId.get(i.c); return `${i.q}× ${c ? `${c.number} ${name(c)}` : i.c} HK$${i.p}`; }).join('、');
   async function panel(chat) {
     const el = $('#chatDeals');
     if (!chat) { el.innerHTML = ''; return; }
