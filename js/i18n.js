@@ -645,6 +645,41 @@ const EN = {
   '全部填建議價': 'Fill in suggested prices',
   '已填 {n} 款建議價，記得睇一次先放帖': 'Filled {n} suggested price(s). Check them before posting',
   '冇卡需要填：已經有價，或者暫時冇參考價': 'Nothing to fill: prices are already set, or there is no reference price yet',
+  // ---- 主頁 ----
+  '卡牌單卡格價網': 'TCG Card Prices Hong Kong',
+  '卡牌單卡格價網 & 組牌工具 · TCG Card Prices Hong Kong': 'TCG Card Prices Hong Kong · Price Checker & Deck Builder',
+  '香港卡舖單卡價一次睇晒 · 價格走勢 · 玩家交易區 · 每日更新': 'Single-card prices from Hong Kong shops · Price history · Player trades · Updated daily',
+  '揀卡牌遊戲': 'Choose a card game',
+  '寶可夢集換式卡牌': 'Pokémon TCG',
+  '遊戲王 OCG': 'Yu-Gi-Oh! OCG',
+  '黑白雙翼 WS': 'Weiß Schwarz',
+  '數碼暴龍卡牌遊戲': 'Digimon Card Game',
+  '龍珠超 Fusion World': 'Dragon Ball Fusion World',
+  '符文戰場': 'Riftbound',
+  '迪士尼 Lorcana': 'Disney Lorcana',
+  '勝利女神：妮姬': 'NIKKE Nivel Arena',
+  '超人 Ultraman 卡牌遊戲': 'Ultraman Card Game',
+  '英文／簡中版': 'English / Simplified Chinese',
+  '日文／英文版': 'Japanese / English',
+  '升跌榜': 'Price movers',
+  '發售日曆': 'Release calendar',
+  '香港卡舖': 'Hong Kong shops',
+  '行情': 'Market info',
+  '熱門單卡': 'Popular singles',
+  '最高價': 'Highest price',
+  '升幅最大': 'Biggest rise',
+  '玩家最新放售': 'Latest player listings',
+  '更新於 {t}': 'Updated {t}',
+  '{n} 張卡': '{n} cards',
+  '{n} 張有現貨': '{n} in stock',
+  '海外參考價': 'Overseas reference prices',
+  '原盒價': 'Box prices',
+  'WS 黑白雙翼': 'Weiß Schwarz',
+  '遊戲王': 'Yu-Gi-Oh!',
+  '暫時未有資料。': 'No data yet.',
+  '暫時未有玩家放售。': 'No player listings yet.',
+  '價格記錄未夠日子，過幾日就會見到升幅最大嘅卡。': 'Not enough price history yet. Check back in a few days.',
+  '· 價格為香港卡舖有貨最低價，只供參考；本網站與任何卡店無關。卡圖及卡名版權屬各遊戲版權持有人。': '· Prices are the lowest in-stock price at Hong Kong shops, for reference only. This site is not affiliated with any shop. Card images and names belong to their respective owners.',
 };
 
 function T(s, vars) {
@@ -676,7 +711,7 @@ document.documentElement.lang = UI === 'en' ? 'en' : 'zh-HK';
 if (UI === 'en') {
   document.title = T(document.title);
   const md = document.querySelector('meta[name="description"]');
-  if (md) md.content = 'Marvel Hero Rush TCG card price checker: compare single-card prices from Hong Kong and overseas shops (Singapore, Malaysia, Taiwan, Philippines), updated daily, with price history, a deck builder, deck image export and a free trade board.';
+  if (md && location.pathname !== '/') md.content = 'Marvel Hero Rush TCG card price checker: compare single-card prices from Hong Kong and overseas shops (Singapore, Malaysia, Taiwan, Philippines), updated daily, with price history, a deck builder, deck image export and a free trade board.';
   const start = () => {
     i18nNode(document.body);
     new MutationObserver((ms) => {

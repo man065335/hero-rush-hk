@@ -157,6 +157,7 @@
 
   /* ---------- 主頁 ---------- */
   .home header { padding: calc(14px + var(--safeT)) 16px 12px; border-bottom-width: 2px; }
+  .home .acts { display: none; }
   .home h1 { font-size: 20px; }
   .home .sub { font-size: 12px; }
   .home main { padding: 4px 12px 8px; }

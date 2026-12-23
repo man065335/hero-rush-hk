@@ -93,6 +93,10 @@ const Auth = (() => {
   async function setPassword(pw) {
     await call('/user', { method: 'PUT', token: await token(), body: JSON.stringify({ password: pw }) });
   }
+  // 刪走自己上載嘅相（落架、刪除帳戶）
+  async function deletePhotos(paths) {
+    await fetch(`${cfg.supabaseUrl}/storage/v1/object/listing-photos`, { method: 'DELETE', headers: headers(await token()), body: JSON.stringify({ prefixes: paths }) }).catch(() => {});
+  }
   async function signOut() {
     if (typeof Cart !== 'undefined') await Promise.all([Cart.leave(), Owned.leave()]);
     const tok = session?.access_token;
@@ -192,5 +196,5 @@ const Auth = (() => {
     call('/settings').then((s) => { google = !!s?.external?.google; }).catch(() => {});
   }
 
-  return { init, token, user, open, onChange: (f) => listeners.push(f), get on() { return ON; } };
+  return { init, token, user, open, deletePhotos, onChange: (f) => listeners.push(f), get on() { return ON; } };
 })();
