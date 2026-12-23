@@ -18,7 +18,7 @@
 | 來源 | 方式 |
 |---|---|
 | 卡表、卡圖、英文／簡中卡名 | 官方卡牌資料庫 marvelherorush.com（`scripts/build-catalog.mjs`） |
-| ACard TCG、BG TCG、Champion Hall TCG、Card Slash | 自動抓取網店（`scripts/shops.mjs`） |
+| ACard TCG、BG TCG、Champion Hall TCG、Card Slash、TOP3 Card Game | 自動抓取網店（`scripts/shops.mjs`） |
 | 海外：Kyo Cards（新加坡）、The Imaginarium（新加坡）、Spectre（馬來西亞）、SecretBase TCG（馬來西亞）、Hobby Collect（菲律賓）、露天拍賣（台灣） | 自動抓取（`scripts/overseas.mjs`），按 open.er-api.com 每日匯率換算港幣；預設唔計入最平價，剔「計埋海外報價」先計。SecretBase 要逐頁抓，只喺每朝 07:00 更新。露天只收有註明英文版／簡中嘅帖 |
 
 其他遊戲嘅卡表來源、授權同鳴謝（Yugipedia CC BY-SA、PokéAPI BSD、TCGdex、TCGCSV、Lorcast、Cardmarket）寫喺網站「私隱政策 → 資料來源同版權」（[privacy/index.html](privacy/index.html)）。遊戲王卡表（`data/yugioh/`）整理自 Yugipedia，以 CC BY-SA 提供。

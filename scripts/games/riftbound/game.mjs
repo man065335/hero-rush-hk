@@ -30,6 +30,7 @@ export default {
   shops: [
     hk('hktcg', 'riftbound-en-all', 'en'),
     hk('bg', 'single-card-riftbound-league-of-legends-fu-wen-zhan-chang', 'en'),
+    hk('bravesoul', 'riftbound-single-eng', 'en'),
     tcgplayer([CAT]),
   ],
   match(r, X) {

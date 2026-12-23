@@ -17,6 +17,10 @@
     { "id": "playersclub", "name": "Players Club TCG", "url": "https://playersclubhk.com", "ig": "https://www.instagram.com/playersclub751",
       "places": [{ "area": "尖沙咀", "addr": "尖沙咀 i square 2樓210", "hours": "每日 13:00–21:00" }] },
     { "id": "hktcg", "name": "HKTCG", "url": "https://www.hktcg.com", "buy": "https://www.hktcg.com/pages/buylist/catalog",
-      "places": [{ "area": "尖沙咀", "addr": "尖沙咀彌敦道63號 iSQUARE 國際廣場二樓", "hours": "每日 11:30–23:30" }] }
+      "places": [{ "area": "尖沙咀", "addr": "尖沙咀彌敦道63號 iSQUARE 國際廣場二樓", "hours": "每日 11:30–23:30" }] },
+    {"id": "bravesoul", "name": "闘卡魂 Brave Soul", "url": "https://www.bravesoulcard.com", "ig": "https://www.instagram.com/bravesoul_tcg", "phone": "6986 3966", "places": [{"area": "新蒲崗", "addr": "新蒲崗大有街1號勤達中心12樓1室", "mtr": "鑽石山站 A2 出口行約 3 分鐘", "hours": "每日 13:00–23:00"}]},
+    {"id": "logicdream", "name": "Logic Dream", "url": "https://www.logicdreamhk.com", "ig": "https://www.instagram.com/logic_dream_tcg", "phone": "6769 5787", "places": [{"area": "荔枝角", "addr": "荔枝角香港工業中心B座4樓01A室", "hours": "星期二、五 14:00–23:00；星期三、四 18:30–23:00；星期六日及假日 14:00–20:00；星期一休息"}]},
+    {"id": "mycard", "name": "MY咭", "url": "https://www.mycard113hk.com", "ig": "https://www.instagram.com/mycard113", "phone": "6121 7343", "places": [{"area": "長沙灣", "addr": "長沙灣天悅廣場1樓113及133號店", "hours": "每日 13:00–20:30"}]},
+    {"id": "topdraw", "name": "Topdraw", "url": "https://www.topdraw.hk", "ig": "https://www.instagram.com/topdrawhk", "phone": "6572 3153", "places": [{"area": "觀塘", "addr": "觀塘開源道72號溢財中心地下A2舖", "mtr": "觀塘站 B1 出口", "hours": "每日 13:00–00:00"}]}
   ]
 }

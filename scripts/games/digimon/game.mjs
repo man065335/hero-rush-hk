@@ -30,8 +30,13 @@ export default {
     hk('beehive', '數碼暴龍tcg單卡', 'ja'),
     hk('hktcg', 'digimon-all', 'ja'),
     hk('bg', 'single-card-digimon-shu-ma-bao-long', 'ja'),
+    hk('logicdream', 'digimon-card-game', 'ja'),
+    hk('top3', (n) => /^Digimon Card Game\(散卡Singles\)|^數碼暴龍 Digimon Card Game\(散卡/i.test(n), 'ja'),
+    hk('bravesoul', 'digimon-card-game-single-cards', 'ja'),
   ],
+  prepare(rows, X) { X.alt2 = new Set(rows.filter((r) => /-ALT\d/.test(r.title)).map((r) => r.title.match(FULL)?.[1])); },
   match(r, X, shop) {
+    if (/^(logicdream|top3|bravesoul)$/.test(shop)) return byVersion(r, X);
     if (/TOKEN|BCG Fest|記念|優勝|大会|參加|参加/i.test(r.title)) return null;
     const f = r.file.match(/^((?:BT|EX|ST|RB|LM|AD|P)\d*-\d{2,3})(_P\d+)?\.\w+$/i), n = r.title.match(NUM)?.[1];
     if (f && f[1] === n && shop !== 'beehive') return X.byId.has(f[1] + (f[2] || '').toUpperCase()) ? f[1] + (f[2] || '').toUpperCase() : null;
@@ -53,4 +58,21 @@ function byTitle(r, X, n) {
   if (re) { const c = l.filter((x) => x.set === `${re[1].toUpperCase()}-${re[2]}` && !!x.variant === true); return c.length === 1 ? c[0].id : null; }
   if (/\bSP\b/.test(r.title)) return null; // SP 版冇講係第幾款
   return l.find((c) => c.variant === stars)?.id || null;
+}
+// Logic Dream：異畫寫 *、「異圖」或者卡號後面加 P，喺其他彈再出就寫 (LM08)、LM版、(AD-01)。TOP3：(SR-ALT) = 異畫，有 ALT2 嘅卡分唔到邊款係邊款，唔收。Brave Soul：開頭有 [AD-01]
+const FULL = /\b((?:(?:BT|EX|ST|RB|AD)\d+|LM|P)-\d{2,3})(?!\d)/;
+function byVersion(r, X) {
+  const m = r.title.match(FULL), l = m && X.byNumber.get(m[1]);
+  if (!l || /TOKEN|傷|\bSP\b|-SP|記念|紀念|優勝|大会|參加|参加|參賽|推廣|Cup|-ALT\d/i.test(r.title) || (/-ALT\)/.test(r.title) && X.alt2?.has(m[1]))) return null;
+  const rest = r.title.slice(m.index + m[1].length), p = rest.match(/^\s*P(\d?)(?![A-Za-z])/), base = l.find((c) => !c.variant);
+  const stars = p ? Number(p[1] || 1) : (rest.match(/[*★]/g) || []).length || (/異(?:[圖画畫\s*)]|$)|-ALT\)/.test(rest) ? 1 : 0);
+  const rar = rest.match(/(?:[(\s]|[^\x00-\x7f])(C|U|R|SR|UR|SEC|P)(?:-ALT)?(?=\s*(?:[)*★異(（【]|$))/)?.[1];
+  if (!base || (rar ? rar !== base.rarity : !stars && !/^P-/.test(m[1]) && r.price > 10)) return null; // 冇寫稀有度又唔平嘅舊貨，多數係特別版
+  const from = r.title.replace(m[1], ' ').match(/(?<![A-Z0-9])(LM|AD|PB|BT|EX|ST|RB)-?(\d{1,2})(?!\d)/), lm = /LM版/.test(rest) && !from;
+  const set = from && `${from[1]}-${from[2].padStart(2, '0')}`;
+  if (lm || (set && set !== base.set)) {
+    const c = l.filter((x) => (lm ? /^LM/.test(x.set) : x.set === set)).sort((a, b) => a.variant - b.variant);
+    return (c.length === 1 ? c[0] : lm ? null : c[stars])?.id || null;
+  }
+  return l.find((c) => c.variant === stars && c.set === base.set)?.id || null;
 }
