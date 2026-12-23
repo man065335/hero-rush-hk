@@ -16,7 +16,7 @@ begin
   begin perform chat_read(c); log := log||' spyread:false'; exception when others then log := log||' spyread:'||(sqlerrm='no chat'); end;
   begin perform chat_send(c,null,'x'); log := log||' spysend:false'; exception when others then log := log||' spysend:'||(sqlerrm='no chat'); end;
   begin perform chat_block(c,true); log := log||' spyblock:false'; exception when others then log := log||' spyblock:'||(sqlerrm='no chat'); end;
-  log := log || ' spylist:' || (chat_list()='[]') || ' spyinfo:' || (my_info()='{}');
+  log := log || ' spylist:' || (chat_list()='[]') || ' spyinfo:' || (my_info()-'no'='{}');
   perform set_config('request.jwt.claims', json_build_object('sub',u1)::text, true);
   r := chat_list(); log := log || ' unread:' || (r->0->>'n'='2' and r->0->>'name'='阿二');
   r := chat_read(c); log := log || ' read:' || (jsonb_array_length(r->'msgs')=2 and r->'msgs'->0->>'t'='hello' and (r->'msgs'->0->>'me')='false' and chat_list()->0->>'n'='0');

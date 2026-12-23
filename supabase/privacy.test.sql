@@ -3,7 +3,7 @@ do $$
 declare u uuid[]; l1 uuid; l2 uuid; lx uuid; c uuid; d uuid; r jsonb; n int; log text := '';
 begin
   select array_agg(user_id order by login_id) into u from profiles where login_id in ('test1','test2','test3','test4','test5');
-  insert into listings (type, card_id, lang, price, qty, contact_type, contact, nickname, note, key_hash, user_id, game) values ('sell','TST-001','ja',100,3,'whatsapp','91234567','阿一','備註','x',u[1],'one-piece') returning id into l1;
+  insert into listings (condition, type, card_id, lang, price, qty, contact_type, contact, nickname, note, key_hash, user_id, game) values ('binder','sell','TST-001','ja',100,3,'whatsapp','91234567','阿一','備註','x',u[1],'one-piece') returning id into l1;
   perform set_config('request.jwt.claims','{}',true);
   log := log || ' hidden:' || (select contact is null and contact_type='whatsapp' from public_listings where id=l1);
   begin perform listing_contact(l1); log := log||' anon:false'; exception when others then log := log||' anon:'||(sqlerrm='login required'); end;
@@ -14,10 +14,10 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub',u[2])::text, true);
   log := log || ' reveal:' || (listing_contact(l1)='91234567' and (select contact is null from public_listings where id=l1));
   for i in 1..29 loop
-    insert into listings (type, card_id, lang, price, contact_type, contact, key_hash, user_id, game) values ('sell','TST-001','ja',1,'ig','abc'||i,'x',u[1],'one-piece') returning id into lx; perform listing_contact(lx);
+    insert into listings (condition, type, card_id, lang, price, contact_type, contact, key_hash, user_id, game) values ('binder','sell','TST-001','ja',1,'ig','abc'||i,'x',u[1],'one-piece') returning id into lx; perform listing_contact(lx);
   end loop;
   log := log || ' again:' || (listing_contact(l1)='91234567');
-  insert into listings (type, card_id, lang, price, contact_type, contact, key_hash, user_id, game) values ('sell','TST-001','ja',1,'ig','abcz','x',u[1],'one-piece') returning id into lx;
+  insert into listings (condition, type, card_id, lang, price, contact_type, contact, key_hash, user_id, game) values ('binder','sell','TST-001','ja',1,'ig','abcz','x',u[1],'one-piece') returning id into lx;
   begin perform listing_contact(lx); log := log||' limit:false'; exception when others then log := log||' limit:'||(sqlerrm='too many contacts'); end;
   perform report_listing(l1,null,'fake'); perform report_listing(l1,null,'spam'); perform report_listing(l1);
   log := log || ' once:' || (select reports=1 from listings where id=l1);
@@ -26,7 +26,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub',u[4])::text, true); perform report_listing(l1,null,'zzz');
   log := log || ' three:' || not exists (select 1 from public_listings where id=l1);
   update listings set status='done', updated_at=now()-interval '31 days', photos=null where id=l1;
-  insert into listings (type, card_id, lang, price, contact_type, contact, key_hash, user_id, game) values ('sell','TST-001','ja',1,'ig','keepme','x',u[1],'one-piece') returning id into l2;
+  insert into listings (condition, type, card_id, lang, price, contact_type, contact, key_hash, user_id, game) values ('binder','sell','TST-001','ja',1,'ig','keepme','x',u[1],'one-piece') returning id into l2;
   log := log || ' purge:' || (select contact='dm' and nickname is null and note is null from listings where id=l1) || ' keep:' || (select contact='keepme' from listings where id=l2);
   -- 刪除帳戶
   update auth.users set encrypted_password = crypt('right-pass-1', gen_salt('bf',4)) where id=u[1];

@@ -5,7 +5,7 @@ const Deals = (() => {
   const cfg = window.HR_CONFIG || {};
   const ERR = { 'no reply yet': '你哋仲未喺私訊傾過（要雙方都傳過訊息），所以記唔到成交', 'already pending': '呢個帖已經有一單等緊對方確認', 'bad items': '請檢查張數同成交價（張數唔可以多過帖入面寫嘅）', 'too many deals': '今日記得太多，請聽日再試', 'no deal': '呢單成交已經處理咗', blocked: '呢個對話已經封鎖', 'not your listing': '搵唔到呢個帖，請重新整理' };
   const say = (e) => oops(T('操作唔成功'), T(ERR[e.message] || e.message));
-  const COND = { new: '全新', near: '近全新', played: '有使用痕跡' };
+  const COND = { mint: '美品', offcenter: '有大細邊', binder: '入簿品', new: '全新', near: '近全新', played: '有使用痕跡' };
   // 唔使登入都睇到嘅資料
   async function pub(fn, body = {}) {
     const res = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: cfg.supabaseAnonKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

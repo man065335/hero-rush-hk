@@ -139,7 +139,7 @@
     <div class="mkBar mkMore">
       <select id="mkSort" aria-label="排序"><option value="new">最新放帖</option><option value="low">價錢低至高</option><option value="high">價錢高至低</option><option value="deal">最抵：平過卡舖最多</option></select>
       <select id="mkArea" aria-label="地區"></select>
-      <select id="mkCond" aria-label="卡況"><option value="">全部卡況</option><option value="new">全新</option><option value="near">近全新</option><option value="played">有使用痕跡</option></select>
+      <select id="mkCond" aria-label="卡況"><option value="">全部卡況</option><option value="mint">美品</option><option value="offcenter">有大細邊</option><option value="binder">入簿品</option></select>
     </div>
     <div class="mkMatch" id="mkMatch"></div>
     <p class="hint" id="mkCount"></p>
@@ -515,8 +515,8 @@
     </div>
     <div class="row2">
       <label id="pfPriceLabel">售價 HK$<input id="pfPrice" type="number" min="1" max="100000" step="0.5"></label>
-      <label>卡況
-        <select id="pfCond"><option value="">不註明</option><option value="new">全新</option><option value="near">近全新</option><option value="played">有使用痕跡</option></select>
+      <label id="pfCondWrap">卡況
+        <select id="pfCond"><option value="">請揀卡況</option><option value="mint">美品（要放相）</option><option value="offcenter">有大細邊（要放相）</option><option value="binder">入簿品（相片隨意）</option></select>
       </label>
     </div>
     <p class="suggest" id="pfSuggest" hidden></p>
@@ -530,7 +530,7 @@
     <label>暱稱（可留空） <input id="pfNick" maxlength="30"></label>
     <label>備註（可留空） <textarea id="pfNote" maxlength="200" rows="2" placeholder="例如 可換卡、多買有優惠"></textarea></label>
     <div class="photoField" data-photo="pf">
-      <label>卡牌相片（可留空，最多 4 張）<input id="pfPhotoIn" type="file" accept="image/*" multiple></label>
+      <label><span id="pfPhotoLabel">卡牌相片（可留空，最多 4 張）</span><input id="pfPhotoIn" type="file" accept="image/*" multiple></label>
       <div class="photoPrev" id="pfPhotoPrev"></div>
       <p class="hint">會自動縮細、清走位置資料，並且印上你嘅會員編號做水印，防止俾人偷相。請只影卡牌，唔好影到人樣、地址等私人資料。</p>
     </div>
@@ -574,7 +574,7 @@
         <select id="bfLang"><option value="en">英文版</option><option value="zh">簡中版</option></select>
       </label>
       <label id="bfCondWrap">卡況
-        <select id="bfCond"><option value="">不註明</option><option value="new">全新</option><option value="near">近全新</option><option value="played">有使用痕跡</option></select>
+        <select id="bfCond"><option value="">請揀卡況</option><option value="mint">美品（要放相）</option><option value="offcenter">有大細邊（要放相）</option><option value="binder">入簿品（相片隨意）</option></select>
       </label>
     </div>
     <label>交收地區（可留空） <input id="bfArea" maxlength="30" placeholder="例如 旺角／觀塘／可郵寄"></label>
@@ -587,7 +587,7 @@
     <label>暱稱（可留空） <input id="bfNick" maxlength="30"></label>
     <label>備註（可留空） <textarea id="bfNote" maxlength="200" rows="2" placeholder="例如 齊卡優先、可散買"></textarea></label>
     <div class="photoField" data-photo="bf">
-      <label>卡牌相片（可留空，最多 4 張）<input id="bfPhotoIn" type="file" accept="image/*" multiple></label>
+      <label><span id="bfPhotoLabel">卡牌相片（可留空，最多 4 張）</span><input id="bfPhotoIn" type="file" accept="image/*" multiple></label>
       <div class="photoPrev" id="bfPhotoPrev"></div>
       <p class="hint">會自動縮細、清走位置資料，並且印上你嘅會員編號做水印，防止俾人偷相。請只影卡牌，唔好影到人樣、地址等私人資料。</p>
     </div>
