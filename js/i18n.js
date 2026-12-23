@@ -680,6 +680,39 @@ const EN = {
   '暫時未有玩家放售。': 'No player listings yet.',
   '價格記錄未夠日子，過幾日就會見到升幅最大嘅卡。': 'Not enough price history yet. Check back in a few days.',
   '· 價格為香港卡舖有貨最低價，只供參考；本網站與任何卡店無關。卡圖及卡名版權屬各遊戲版權持有人。': '· Prices are the lowest in-stock price at Hong Kong shops, for reference only. This site is not affiliated with any shop. Card images and names belong to their respective owners.',
+  // ---- 行情頁 ----
+  '升跌榜、發售日曆、卡舖地圖 · 卡牌單卡格價網': 'Price Movers, Release Calendar & Shop Map · TCG Card Prices Hong Kong',
+  '卡舖': 'Shops',
+  '出圖分享': 'Share as image',
+  '出緊圖…': 'Making image…',
+  '出唔到圖，請再試': 'Could not make the image. Please try again',
+  '只計 HK$20 或以上、兩日都有貨嘅卡，而且只用同一間香港卡舖前後嘅價錢比較。撳卡睇走勢同各舖報價。': 'Only cards at HK$20 or above that were in stock on both days, comparing prices from the same Hong Kong shop. Tap a card for its price history and shop prices.',
+  '日期同定價係官方公布嘅當地發售日；香港卡舖到貨日可能有早有遲。寶可夢、Riftbound、Lorcana 英文版日期來自 TCGplayer。': 'Dates and prices are the official local release details; Hong Kong shops may get stock earlier or later. Dates for English Pokémon, Riftbound and Lorcana come from TCGplayer.',
+  '· 價格只供參考；本網站與任何卡店無關。卡圖及卡名版權屬各遊戲版權持有人。': '· Prices are for reference only. This site is not affiliated with any shop. Card images and names belong to their respective owners.',
+  '載入唔到資料，請再試': 'Could not load the data. Please try again',
+  '呢隻遊戲暫時未有升跌紀錄。': 'No price movements recorded for this game yet.',
+  '{a} 至 {b}（{n} 日）': '{a} to {b} ({n} days)',
+  '，記錄夠 7 日就會變成每週榜': '. Becomes a weekly list after 7 days of records',
+  '啱啱開始記錄，聽日就有得比較。': 'Recording has just started. Check back tomorrow.',
+  '升得最多': 'Biggest rises',
+  '跌得最多': 'Biggest drops',
+  '暫時未有': 'None yet',
+  '{g} 升跌榜': '{g} price movers',
+  '{a} 至 {b} · 香港卡舖有貨最低價': '{a} to {b} · Lowest in-stock price in Hong Kong',
+  '卡包': 'Booster',
+  '預組': 'Deck',
+  '未定': 'TBC',
+  '未有圖': 'No image',
+  '官方定價 {p}': 'Official price {p}',
+  '仲有 {n} 日': '{n} days left',
+  '今日': 'Today',
+  '暫時未查到下一彈嘅發售日：': 'Next release date not found yet: ',
+  '最近 60 日出咗': 'Released in the last 60 days',
+  '致電 {p}': 'Call {p}',
+  '地圖': 'Map',
+  '網店': 'Online shop',
+  '收卡表': 'Buy list',
+  '地址同營業時間由卡舖自己嘅網站同 Instagram 抄低，核對日期 {d}，去之前最好再問清楚。「款」係本站見到嗰間舖有報價嘅單卡款數。': 'Addresses and opening hours are taken from each shop\'s own website and Instagram, checked on {d}. Please confirm before you go. Card counts show how many different singles this site has prices for at that shop.',
 };
 
 function T(s, vars) {
@@ -711,7 +744,7 @@ document.documentElement.lang = UI === 'en' ? 'en' : 'zh-HK';
 if (UI === 'en') {
   document.title = T(document.title);
   const md = document.querySelector('meta[name="description"]');
-  if (md && location.pathname !== '/') md.content = 'Marvel Hero Rush TCG card price checker: compare single-card prices from Hong Kong and overseas shops (Singapore, Malaysia, Taiwan, Philippines), updated daily, with price history, a deck builder, deck image export and a free trade board.';
+  if (md && !/^\/(info\/)?$/.test(location.pathname)) md.content = 'Marvel Hero Rush TCG card price checker: compare single-card prices from Hong Kong and overseas shops (Singapore, Malaysia, Taiwan, Philippines), updated daily, with price history, a deck builder, deck image export and a free trade board.';
   const start = () => {
     i18nNode(document.body);
     new MutationObserver((ms) => {
