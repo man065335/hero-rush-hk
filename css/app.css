@@ -220,13 +220,13 @@
 
 /* ---------- 電腦版導航：手機底部嗰五個掣直列喺右邊 ---------- */
 @media (min-width: 861px) {
-  :root { --rail: calc(clamp(100px, 7vw, 138px) * var(--fs, 1)); }
-  .appNav { position: fixed; right: 8px; top: calc(56px + 60px * var(--fs, 1)); bottom: 8px; z-index: 30; display: flex; flex-direction: column; gap: 5px; width: var(--rail); padding: 7px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 26px #0007; }
-  .appNav a { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 13px; color: var(--muted); text-decoration: none; font-size: calc(16px * var(--fs, 1)); }
+  :root { --rail: calc(100px * var(--fs, 1)); }
+  .appNav { position: fixed; right: 14px; top: calc(52px + 60px * var(--fs, 1)); bottom: 8px; margin: auto 0; z-index: 30; display: flex; flex-direction: column; gap: 5px; width: var(--rail); height: fit-content; max-height: calc(100vh - 60px - 60px * var(--fs, 1)); padding: 7px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 26px #0007; }
+  .appNav a { position: relative; flex: 0 1 calc(88px * var(--fs, 1)); min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 13px; color: var(--muted); text-decoration: none; font-size: calc(16px * var(--fs, 1)); }
   .appNav a:hover { background: var(--panel2); color: var(--text); }
   .appNav a.active { background: var(--panel2); color: var(--price); font-weight: 700; }
   .appNav svg { width: 33px; height: 33px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .appNav .n { position: absolute; top: calc(50% - 38px); left: calc(50% + 9px); min-width: 21px; padding: 0 5px; border-radius: 11px; background: var(--accent); color: #fff; font-size: calc(12px * var(--fs, 1)); line-height: 21px; text-align: center; font-weight: 700; }
+  .appNav .n { position: absolute; top: 8px; left: calc(50% + 9px); min-width: 21px; padding: 0 5px; border-radius: 11px; background: var(--accent); color: #fff; font-size: calc(12px * var(--fs, 1)); line-height: 21px; text-align: center; font-weight: 700; }
   .appNav .n:empty { display: none; }
   .topbar .tabs { display: none; }
   .topbar { padding-bottom: 10px; }
