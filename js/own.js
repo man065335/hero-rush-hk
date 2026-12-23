@@ -115,6 +115,17 @@ const Own = (() => {
     Owned.save(l);
     return true;
   }
+  // 影相加卡（js/scan.js）：一次過加，已經有嗰款就加張數
+  function add(cards) {
+    const l = Owned.load(), at = new Map(l.map((r) => [Owned.key(r), r]));
+    for (const r of cards) {
+      const had = at.get(Owned.key(r));
+      if (had) had.q = Math.min(999, had.q + r.q); else { const x = { ...r, p: null, t: Date.now() }; l.push(x); at.set(Owned.key(x), x); }
+    }
+    if (l.length > MAX) { toast(T('卡冊最多 2,000 款卡')); return false; }
+    Owned.save(l);
+    return true;
+  }
   // 卡牌詳情入面個掣
   function button(id) {
     const r = find(GAME_ID, id, S.lang), b = $('#dlgOwn');
@@ -152,5 +163,5 @@ const Own = (() => {
     });
     render();
   }
-  return { init, render, button, value, quote, buys };
+  return { init, render, button, value, quote, buys, add };
 })();

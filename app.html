@@ -234,6 +234,7 @@
 
   <!-- ========== 我的卡冊 ========== -->
   <section id="view-own" class="view">
+    <button type="button" class="primary scanOpen" id="scanOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16"/><rect x="8.500" y="7" width="7" height="10" rx="1"/></svg><span>影相加卡</span><small>試用</small></button>
     <p class="empty" id="ownEmpty">卡冊未有卡。打開任何一張卡，撳「＋ 我有呢張」，就會計到成副身家值幾多。</p>
     <div id="ownBody" hidden>
       <div class="ownHead">
@@ -328,6 +329,28 @@
       </table>
       <p class="yuyu" id="dlgYuyu"></p>
       <p class="hint">價格只供參考，交易前請向賣家確認。海外價以當日匯率換算港幣，未計運費及關稅。</p>
+    </div>
+  </div>
+</dialog>
+
+<!-- ========== 影相加卡（js/scan.js） ========== -->
+<dialog id="scanDlg">
+  <div class="reportForm">
+    <button class="close" id="scanClose" type="button" aria-label="關閉">×</button>
+    <h3>影相加卡</h3>
+    <div class="scanCols">
+      <div>
+        <div id="scanStage"><video id="scanVideo" playsinline muted></video><canvas id="scanPic"></canvas><i></i></div>
+        <p id="scanMsg" role="status" data-noi18n></p>
+        <div class="scanBtns"><button type="button" id="scanCam">開鏡頭</button><label class="btnLike">揀相<input type="file" id="scanFile" accept="image/*" multiple></label></div>
+        <p class="hint">相只會喺你部機度認，唔會上傳。一張相可以有幾張卡，每張卡要影到成張、唔好太細。</p>
+      </div>
+      <div>
+        <select id="scanLang" aria-label="語言版本" hidden></select>
+        <p class="hint" id="scanVer" hidden>同一張卡有幾個版本，撳圖揀返啱嗰個。</p>
+        <ul id="scanList"></ul>
+        <button type="button" class="primary" id="scanAdd" disabled>加入卡冊</button>
+      </div>
     </div>
   </div>
 </dialog>
@@ -695,6 +718,7 @@
 <script src="/js/mine.js"></script>
 <script src="/js/own.js"></script>
 <script src="/js/sets.js"></script>
+<script src="/js/scan.js"></script>
 <script src="/js/mobile.js"></script>
 </body>
 </html>
