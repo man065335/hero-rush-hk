@@ -77,7 +77,7 @@ const isWatched = (id) => !!S.watch[wKey(id)];
 function toggleWatch(id) {
   const k = wKey(id);
   if (S.watch[k]) delete S.watch[k];
-  else S.watch[k] = { p: best(id)?.price ?? null, t: Date.now() };
+  else S.watch[k] = { p: best(id)?.price ?? null, t: Date.now(), a: null };
   saveWatch(); Mine.count();
   toast(S.watch[k] ? T('已收藏：{c}。減價會提你', { c: name(S.byId.get(id)) }) : T('已取消收藏'));
 }
