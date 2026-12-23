@@ -497,7 +497,9 @@ appId: hk.cardprice.native.test
 - waitForAnimationToEnd:
     timeout: 4000
 - scrollUntilVisible:
-    element: "GODZILLA CARD GAME"
+    element:
+      text: "GODZILLA CARD GAME"
+    direction: DOWN
     timeout: 20000
 - tapOn:
     text: "GODZILLA CARD GAME"
