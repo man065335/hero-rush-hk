@@ -3,7 +3,7 @@
 const GAMES = {
   'hero-rush': {
     title: 'Marvel Hero Rush', short: 'Hero Rush', zh: '漫威超英擊戰', logo: 'MARVEL HERO RUSH',
-    data: '/data/', store: 'hr_', pngKey: 'herorush-deck', scan: true,
+    data: '/data/', store: 'hr_', pngKey: 'herorush-deck', scan: true, battle: true, // battle：牌組頁有「同電腦打」，拎走呢個字就即刻收起
     langs: { en: '英文版', zh: '簡中版' },
     setOrder: ['BP', 'SP', 'LP', 'SD', 'CB', 'EB', 'TB', 'PB'],
     rarOrder: ['C', 'R', 'SR', 'UR', 'GR', 'ER', 'CR', 'PR', 'TR', 'MR', 'SEC', 'HR'],
