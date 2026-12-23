@@ -1,11 +1,11 @@
 /* 背景色：js/theme.js 喺 <html> 加 data-theme。每款都要文字清楚（一般字對比最少 4.5）。App 用同一套（mobile/src/config.js）。
    accent2 = 金色底／框；price = 價錢同重點字；onOk = 綠色底上面嘅字。[data-theme] 亦用喺設定頁嘅色板 */
-:root, [data-theme] { --bg: #0f1117; --panel: #181b24; --panel2: #20242f; --line: #2c3140; --text: #e8eaf0; --muted: #8b93a7; --accent: #de3131; --accent2: #f5c518; --ok: #3ccf7a; --bar: #0b0d12ee; --price: #f5c518; --info: #8fc1ff; --bad: #ff6b6b; --onOk: #000; --glow: #3a0d10; --top: linear-gradient(90deg, #1a0709ee, #0b0d12ee 60%); --hover: #ffffff08; color-scheme: dark; }
-[data-theme=black] { --bg: #000000; --panel: #101114; --panel2: #1b1d22; --line: #2c2f38; --muted: #9299ab; --bar: #000000f2; --glow: transparent; --top: #000000f2; }
-[data-theme=navy] { --bg: #0b1730; --panel: #13223f; --panel2: #1b2d50; --line: #2f4570; --text: #e8eefb; --muted: #9db0d3; --bar: #091327f2; --glow: #16305f; --top: #091327f2; }
-[data-theme=green] { --bg: #0d1f18; --panel: #142b22; --panel2: #1c382d; --line: #2f5444; --text: #e6f2ec; --muted: #9abbab; --bar: #0a1913f2; --glow: #17402f; --top: #0a1913f2; }
-[data-theme=light] { --bg: #f3f4f8; --panel: #ffffff; --panel2: #e9ebf1; --line: #cfd4e0; --text: #171a22; --muted: #555d70; --accent: #d42b2b; --ok: #14703a; --bar: #fffffff2; --price: #8a4d00; --info: #1a5fb4; --bad: #c02626; --onOk: #fff; --glow: transparent; --top: #fffffff2; --hover: #00000008; color-scheme: light; }
-[data-theme=cream] { --bg: #f5eddd; --panel: #fffaf0; --panel2: #eee4d0; --line: #d8cab0; --text: #2a2318; --muted: #655943; --accent: #c92a2a; --ok: #17663a; --bar: #fffaf0f2; --price: #7d4400; --info: #1a589f; --bad: #b32323; --onOk: #fff; --glow: transparent; --top: #fffaf0f2; --hover: #00000008; color-scheme: light; }
+:root, [data-theme] { --bg: #0f1117; --panel: #181b24; --panel2: #20242f; --line: #2c3140; --text: #e8eaf0; --muted: #8b93a7; --accent: #de3131; --accent2: #f5c518; --ok: #3ccf7a; --bar: #0b0d12; --price: #f5c518; --info: #8fc1ff; --bad: #ff6b6b; --onOk: #000; --glow: #3a0d10; --top: linear-gradient(90deg, #1a0709ee, #0b0d12ee 60%); --hover: #ffffff08; color-scheme: dark; }
+[data-theme=black] { --bg: #000000; --panel: #101114; --panel2: #1b1d22; --line: #2c2f38; --muted: #9299ab; --bar: #000000; --glow: transparent; --top: #000000f2; }
+[data-theme=navy] { --bg: #0b1730; --panel: #13223f; --panel2: #1b2d50; --line: #2f4570; --text: #e8eefb; --muted: #9db0d3; --bar: #091327; --glow: #16305f; --top: #091327f2; }
+[data-theme=green] { --bg: #0d1f18; --panel: #142b22; --panel2: #1c382d; --line: #2f5444; --text: #e6f2ec; --muted: #9abbab; --bar: #0a1913; --glow: #17402f; --top: #0a1913f2; }
+[data-theme=light] { --bg: #f3f4f8; --panel: #ffffff; --panel2: #e9ebf1; --line: #cfd4e0; --text: #171a22; --muted: #555d70; --accent: #d42b2b; --ok: #14703a; --bar: #ffffff; --price: #8a4d00; --info: #1a5fb4; --bad: #c02626; --onOk: #fff; --glow: transparent; --top: #fffffff2; --hover: #00000008; color-scheme: light; }
+[data-theme=cream] { --bg: #f5eddd; --panel: #fffaf0; --panel2: #eee4d0; --line: #d8cab0; --text: #2a2318; --muted: #655943; --accent: #c92a2a; --ok: #17663a; --bar: #fffaf0; --price: #7d4400; --info: #1a589f; --bad: #b32323; --onOk: #fff; --glow: transparent; --top: #fffaf0f2; --hover: #00000008; color-scheme: light; }
 
 /* 設定頁揀色 */
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }

@@ -1,10 +1,16 @@
 'use strict';
-// 瀏覽紀錄同收藏：三隻遊戲一齊顯示。只存喺本機瀏覽器（收藏沿用每隻遊戲自己嘅 watch 記錄）
+// 瀏覽紀錄同收藏：全部遊戲一齊顯示。瀏覽紀錄只存喺本機瀏覽器；收藏登入咗就跟帳號（cart.js 嘅 Watched）
 const Mine = (() => {
   const KEY = 'hr_seen', MAX = 100;
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   const watchOf = (g) => (g === GAME_ID ? S.watch : read(GAMES[g].store + 'watch', {}));
-  const favs = () => Object.keys(GAMES).flatMap((g) => Object.entries(watchOf(g)).map(([k, w]) => { const [c, l] = k.split('|'); return { g, c, l, t: w.t || 0 }; })).sort((a, b) => b.t - a.t);
+  const favs = () => Watched.load().filter((r) => GAMES[r.g]).sort((a, b) => b.t - a.t);
+  // 而家幾錢：同收藏嗰陣一樣用最平價；未揀嗰個語言，或者淨係得海外參考價，就用卡冊嘅估值。平過卡舖一半嘅玩家帖當佢亂開價
+  const nowOf = (r) => {
+    const x = Market.gameInfo(r.g); if (!x) return null;
+    const p = x.lang === r.l && x.best(r.c)?.price, shop = Own.value(r.g, r.c, r.l);
+    return p && !(shop && p < shop / 2) ? p : shop;
+  };
   let kind = 'seen';
 
   function seen(c) {
@@ -18,19 +24,21 @@ const Mine = (() => {
   };
 
   function render() {
-    const fav = kind === 'fav', rows = fav ? favs() : read(KEY, []).filter((r) => GAMES[r.g]);
+    const fav = kind === 'fav', rows = (fav ? favs() : read(KEY, []).filter((r) => GAMES[r.g])).map((r) => { const now = nowOf(r); return { ...r, now, off: fav && r.p && now && now < r.p ? 1 - now / r.p : 0 }; });
+    if (fav) rows.sort((a, b) => b.off - a.off); // 平得最多嘅排先，其餘照收藏先後
     $('#mineTitle').textContent = T(fav ? '收藏' : '瀏覽紀錄');
     $('#mineClear').hidden = fav || !rows.length;
     for (const g of new Set(rows.map((r) => r.g))) if (!Market.gameInfo(g)) Market.needGame(g).then((ok) => { if (ok && $('#mineDlg').open) render(); });
-    $('#mineList').innerHTML = rows.map((r) => {
+    const cut = rows.filter((r) => r.off).length;
+    $('#mineList').innerHTML = (cut ? `<li class="note">${T('有 {n} 張收藏之後平咗，排咗喺最頂', { n: cut })}</li>` : '') + rows.map((r) => {
       const x = Market.gameInfo(r.g), c = x?.byId.get(r.c);
       if (x && !c) return '';
-      const zh = r.l === 'zh' && c?.imageUrlZh, b = c && x.lang === r.l ? x.best(r.c) : null;
+      const zh = r.l === 'zh' && c?.imageUrlZh;
       return `<li><button type="button" data-mine="${esc(`${r.g}|${r.c}|${r.l}`)}">
         ${c ? `<img loading="lazy" src="${esc(HR_IMG(zh || c.imageUrl))}" alt="">` : '<span class="noImg"></span>'}
         <span class="n" data-noi18n><small>${esc(c?.number || r.c)} ${c ? rarTag(c.rarity) : ''} <span class="tag">${esc(T(GAMES[r.g].langs[r.l] || r.l))}</span></small>
           <b>${esc(c ? (r.l === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || r.c : T('載入緊…'))}</b><small>${esc(GAMES[r.g].title)}</small></span>
-        <span class="r">${b ? `<b>${money(b.price)}</b>` : ''}<small>${day(r.t)}</small></span></button>
+        <span class="r">${r.now ? `<b>${money(r.now)}</b>` : ''}${r.off ? `<span class="watchTag drop">${T('平咗 {p}（{n}%）', { p: money(r.p - r.now), n: Math.min(99, Math.max(1, Math.round(r.off * 100))) })}</span>` : ''}<small>${fav && r.p && r.now && r.p !== r.now ? T('收藏時 {p}', { p: money(r.p) }) : day(r.t)}</small></span></button>
         ${fav ? `<button type="button" class="ghost" data-unfav="${esc(`${r.g}|${r.c}|${r.l}`)}" aria-label="${T('取消收藏')}">★</button>` : ''}</li>`;
     }).join('') || `<li class="empty">${T(fav ? '未有收藏。喺卡牌詳情撳「☆ 收藏此卡」，減價會提你。' : '未有紀錄。睇過嘅卡會喺呢度出現。')}</li>`;
   }
@@ -54,12 +62,12 @@ const Mine = (() => {
       const u = e.target.closest('[data-unfav]'), b = e.target.closest('[data-mine]');
       if (u) {
         const [g, c, l] = u.dataset.unfav.split('|'), w = watchOf(g);
-        delete w[`${c}|${l}`]; localStorage.setItem(GAMES[g].store + 'watch', JSON.stringify(w));
+        delete w[`${c}|${l}`]; localStorage.setItem(GAMES[g].store + 'watch', JSON.stringify(w)); Watched.touch();
         count(); render(); if (g === GAME_ID) renderGrid(false);
       } else if (b) {
         go(...b.dataset.mine.split('|'));
       }
     });
   }
-  return { init, seen, count, go };
+  return { init, seen, count, go, day };
 })();

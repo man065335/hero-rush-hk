@@ -109,7 +109,7 @@ const Auth = (() => {
     await fetch(`${cfg.supabaseUrl}/storage/v1/object/listing-photos`, { method: 'DELETE', headers: headers(await token()), body: JSON.stringify({ prefixes: paths }) }).catch(() => {});
   }
   async function signOut() {
-    if (typeof Cart !== 'undefined') await Promise.all([Cart.leave(), Owned.leave()]);
+    if (typeof Cart !== 'undefined') await Promise.all([Cart, Owned, Watched, Decks].map((x) => x.leave()));
     const tok = session?.access_token;
     save(null);
     if (tok) call('/logout?scope=local', { method: 'POST', token: tok }).catch(() => {}); // 唔寫 scope 會連其他裝置一齊登出

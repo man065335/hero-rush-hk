@@ -3,7 +3,7 @@
 const Chat = (() => {
   const cfg = window.HR_CONFIG || {};
   const ON = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
-  const ERR = { 'bad feedback': '請寫最少 5 個字，最多 1000 字', 'too many feedback': '今日回報得太多，請聽日再試', 'login required': '請先登入', 'no owner': '呢個帖已經落架，私訊唔到', 'own listing': '呢個係你自己嘅帖', 'too many messages': '傳得太密，請等一陣再試', blocked: '呢個對話已經封鎖，傳唔到訊息', 'bad message': '訊息要有內容，最多 1000 字', 'too many contacts': '今日睇得太多聯絡方法，請聽日再試，或者用站內私訊', 'too many reports': '今日檢舉得太多，請聽日再試' };
+  const ERR = { 'bad feedback': '請寫最少 5 個字，最多 1000 字', 'too many feedback': '今日回報得太多，請聽日再試', 'too many follows': '最多追蹤 200 個賣家', 'login required': '請先登入', 'no owner': '呢個帖已經落架，私訊唔到', 'own listing': '呢個係你自己嘅帖', 'too many messages': '傳得太密，請等一陣再試', blocked: '呢個對話已經封鎖，傳唔到訊息', 'bad message': '訊息要有內容，最多 1000 字', 'too many contacts': '今日睇得太多聯絡方法，請聽日再試，或者用站內私訊', 'too many reports': '今日檢舉得太多，請聽日再試' };
   let cur = null; // 開住嘅對話：{ id（未傳過就 null）, listing, name }
   let list = [], sig = '', timer = 0;
 
@@ -22,14 +22,16 @@ const Chat = (() => {
   };
 
   // ---------- 對話列表 ----------
+  const unread = () => list.reduce((a, c) => a + (c.blocked ? 0 : c.n), 0);
   function renderList() {
-    const n = list.reduce((a, c) => a + (c.blocked ? 0 : c.n), 0);
+    const me = typeof Me !== 'undefined' && Me, n = unread() + (me ? me.news() : 0); // 追蹤嘅賣家有新帖都計入信箱
     $('#msgN').textContent = n ? (n > 99 ? '99+' : n) : '';
     $('#chatList').innerHTML = list.map((c) => `<li><button type="button" data-chat="${esc(c.id)}" data-noi18n>
       <span class="av">${esc(c.name.slice(0, 1).toUpperCase())}</span>
       <span class="n"><b>${esc(c.name)}</b><small>${c.blocked ? T('已封鎖') : (c.mine ? T('你：') : '') + esc(c.last)}</small></span>
       <span class="r"><small>${when(c.at)}</small>${c.n && !c.blocked ? `<span class="badge">${c.n}</span>` : ''}</span></button></li>`).join('')
       || `<li class="empty">${T('未有訊息。喺交易帖撳「私訊賣家」就可以開始傾。')}</li>`;
+    if (me) me.draw();
   }
   async function loadList() {
     if (!ON || !Auth.user()) { list = []; renderList(); return; }
@@ -96,7 +98,7 @@ const Chat = (() => {
     if (!c || !body || $('#chatSend').disabled) return;
     $('#chatSend').disabled = true;
     try {
-      c.id = await rpc('chat_send', { p_chat: c.id, p_listing: c.id ? null : c.listing, p_body: body });
+      c.id = await rpc('chat_send', { p_chat: c.id, p_listing: c.listing || null, p_body: body });
       if (cur !== c) return;
       $('#chatText').value = ''; $('#chatMenu').hidden = false;
       await loadChat(); loadList().catch(() => {});
@@ -147,5 +149,5 @@ const Chat = (() => {
     loadList().catch(() => {});
     tick();
   }
-  return { init, start, rpc, refresh: () => loadList() };
+  return { init, start, openChat, rpc, unread, draw: renderList, refresh: () => loadList() };
 })();

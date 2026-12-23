@@ -68,11 +68,11 @@ function best(id) {
   return inStock[0] || offers(id, false)[0] || null;
 }
 
-// ---------- 收藏（只存喺本機瀏覽器）：記低收藏時嘅最平價，之後減價會提示 ----------
+// ---------- 收藏（登入咗跟帳號，見 cart.js 嘅 Watched）：記低收藏時嘅最平價，之後減價會提示 ----------
 const wKey = (id) => `${id}|${S.lang}`;
 const loadWatch = () => { try { return JSON.parse(localStorage.getItem(K('watch'))) || {}; } catch { return {}; } };
 S.watch = loadWatch();
-const saveWatch = () => localStorage.setItem(K('watch'), JSON.stringify(S.watch));
+const saveWatch = () => { localStorage.setItem(K('watch'), JSON.stringify(S.watch)); Watched.touch(); };
 const isWatched = (id) => !!S.watch[wKey(id)];
 function toggleWatch(id) {
   const k = wKey(id);
@@ -97,6 +97,7 @@ function watchTag(id) {
 function saveDecks() {
   localStorage.setItem(K('decks'), JSON.stringify(S.decks));
   localStorage.setItem(K('active'), S.activeId);
+  Decks.touch();
 }
 function newDeck(n = T('新牌組'), cards = {}) {
   const d = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: n, cards };
@@ -110,6 +111,19 @@ function initDecks() {
   S.activeId = localStorage.getItem(K('active'));
   if (!S.decks.length) newDeck(T('我的第一副牌'));
   if (!deck()) S.activeId = S.decks[0].id;
+}
+// 同步完（其他裝置改過，或者登入登出）：有變先重畫，免得打緊牌組名俾人打斷
+function followAccount() {
+  Decks.onChange(() => {
+    const was = JSON.stringify(S.decks); initDecks();
+    if (JSON.stringify(S.decks) === was) return;
+    // 新裝置自動開嘅吉牌組：帳號有牌組就唔要
+    const l = S.decks.filter((d) => !['我的第一副牌', 'My first deck'].includes(d.name) || Object.keys(d.cards).length);
+    if (l.length && l.length < S.decks.length) { S.decks = l; if (!deck()) S.activeId = l[0].id; saveDecks(); }
+    renderDeckAll(); renderGrid(false);
+  });
+  Watched.onChange(() => { const was = JSON.stringify(S.watch); S.watch = loadWatch(); Mine.count(); if (JSON.stringify(S.watch) !== was) { renderGrid(false); Market?.render(); } });
+  Decks.init(); Watched.init();
 }
 const deck = () => S.decks.find((d) => d.id === S.activeId);
 const qtyOf = (id) => deck().cards[id] || 0;
@@ -759,6 +773,7 @@ function switchView(v) {
   history.replaceState({ ...history.state, view: v }, ''); // 重新整理之後留喺呢頁（mobile.js 讀返）
   window.scrollTo(0, 0);
   if (v === 'own') Own.render();
+  if (v === 'me' || v === 'trade') Me.refresh();
 }
 function showUpdated() {
   $('#updated').textContent = S.updatedAt ? T('價格更新於 {t} · {n} 張卡', { t: fmtTime(S.updatedAt), n: S.cards.length }) : T('{n} 張卡 · 未有價格資料', { n: S.cards.length });
@@ -884,11 +899,13 @@ function bind() {
   initDecks();
   Mine.init();
   Own.init();
+  Sets.init();
   readShareLink();
   fillFilters();
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === S.mode));
   setLang(S.lang);
   if (typeof Market !== 'undefined') { await Market.init(); renderGrid(false); renderDeckAll(); }
+  followAccount();
   // 開網站時提示收藏咗嘅卡有冇減價
   const drops = S.cards.filter((c) => isWatched(c.id) && watchDrop(c.id));
   if (drops.length) setTimeout(() => toast(T('你收藏嘅卡有 {n} 張減咗價！喺「篩選」剔「只顯示收藏」睇', { n: drops.length })), 800);
