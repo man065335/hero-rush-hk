@@ -25,7 +25,7 @@ export async function saveInfo(v) {
   CH.info = { ...CH.info, ...v }; emit();
 }
 export const readChat = (id) => api('rpc/chat_read', { p_chat: id });
-export const sendChat = (id, listing, body) => api('rpc/chat_send', { p_chat: id, p_listing: id ? null : listing, p_body: body });
+export const sendChat = (id, listing, body) => api('rpc/chat_send', { p_chat: id || null, p_listing: listing || null, p_body: body }); // 有 id 都傳埋帖子編號：計入嗰個帖嘅查詢人數
 export const blockChat = (id, on, report) => api('rpc/chat_block', { p_chat: id, p_on: on, p_report: !!report });
 
 // 由交易帖開始：draft = 預先寫好嘅訊息（撳傳送先會傳）

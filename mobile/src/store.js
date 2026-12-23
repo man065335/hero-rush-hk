@@ -21,6 +21,8 @@ let mem = {};
 export const read = (k, d = null) => (k in mem ? mem[k] : d);
 export function save(k, v) { mem[k] = v; AsyncStorage.setItem(k, JSON.stringify(v)).catch(() => {}); }
 const K = (k) => `${S.gameId}:${k}`;
+const touched = {}; // 收藏、牌組改咗：叫 mine.js 傳上帳號
+export const onTouch = (name, f) => { touched[name] = f; };
 
 export const game = () => GAMES[S.gameId];
 export const langLabel = (l) => game().langs[l] || l;
@@ -90,7 +92,7 @@ export async function switchGame(id, fresh = false) {
   S.lang = GAMES[id].langs[read(K('lang'))] ? read(K('lang')) : Object.keys(GAMES[id].langs)[0];
   S.watch = read(K('watch'), {});
   S.decks = read(K('decks'), []); S.activeId = read(K('active'));
-  if (!S.decks.length) newDeck('我的第一副牌');
+  if (!S.decks.length) newDeck(BLANK);
   if (!S.decks.some((d) => d.id === S.activeId)) S.activeId = S.decks[0].id;
   if (fresh) delete cache[id];
   for (const k of Object.keys(cache)) if (k !== id && cache[k].cards.length > 15000) delete cache[k]; // 幾萬張卡嘅遊戲唔好一齊留喺記憶體，購物車要用會再載入
@@ -188,30 +190,30 @@ export function sealedSets() {
 export const setCode = (s) => s.replace(/~\d+$/, ''); // 遊戲王有同代號嘅系列，內部用 ~2 分開，唔使俾人見到
 export const setTitle = (id) => (S.g.sets.find(([s]) => s === id)?.[1] || '').replace(/^.*「(.+)」$/, '$1'); // 「拡張パック「…」」淨係要入面個名
 
-// ---------- 瀏覽紀錄同收藏（三隻遊戲一齊；只存喺手機）----------
+// ---------- 瀏覽紀錄（只存喺手機）同收藏（登入咗跟帳號，見 mine.js）：全部遊戲一齊 ----------
 export const seen = () => read('seen', []);
 export function markSeen(c) { save('seen', [{ g: S.gameId, c, l: S.lang, t: Date.now() }, ...seen().filter((r) => !(r.g === S.gameId && r.c === c && r.l === S.lang))].slice(0, 100)); emit(); }
 export function clearSeen() { save('seen', []); emit(); }
-const watchOf = (g) => (g === S.gameId ? S.watch : read(`${g}:watch`, {}));
-export const favs = () => Object.keys(GAMES).flatMap((g) => Object.entries(watchOf(g)).map(([k, w]) => { const [c, l] = k.split('|'); return { g, c, l, t: w.t || 0, a: w.a }; })).sort((a, b) => b.t - a.t);
+export const watchOf = (g) => read(`${g}:watch`, {});
+export function setWatch(g, w) { if (g === S.gameId) S.watch = w; save(`${g}:watch`, w); }
+export const favs = () => Object.keys(GAMES).flatMap((g) => Object.entries(watchOf(g)).map(([k, w]) => { const [c, l] = k.split('|'); return { g, c, l, t: w.t || 0, p: w.p, a: w.a }; })).sort((a, b) => b.t - a.t);
 export function unfav({ g, c, l }) {
   const w = { ...watchOf(g) };
   delete w[`${c}|${l}`];
-  if (g === S.gameId) S.watch = w;
-  save(`${g}:watch`, w); emit();
+  setWatch(g, w); emit(); touched.watch?.();
 }
 export const wKey = (id) => `${id}|${S.lang}`;
 export function toggleWatch(id) {
   const k = wKey(id), w = { ...S.watch };
   if (w[k]) delete w[k]; else w[k] = { p: best(id)?.price ?? null, t: Date.now() };
-  S.watch = w; save(K('watch'), w); emit();
+  setWatch(S.gameId, w); emit(); touched.watch?.();
   return !!w[k];
 }
 // 目標價（減價通知）：未收藏就順手收藏。a = null 取消。n = 通知上面顯示嘅卡名
 export function setWatchAlert(id, a) {
   const k = wKey(id), w = { ...S.watch }, c = card(id);
   w[k] = { ...(w[k] || { p: best(id)?.price ?? null, t: Date.now() }), a, n: `${c.number} ${nameOf(c)}` };
-  S.watch = w; save(K('watch'), w); emit();
+  setWatch(S.gameId, w); emit(); touched.watch?.();
 }
 export function watchDrop(id) {
   const w = S.watch[wKey(id)], now = best(id)?.price;
@@ -219,7 +221,18 @@ export function watchDrop(id) {
 }
 
 // ---------- 牌組 ----------
-const saveDecks = () => { save(K('decks'), S.decks); save(K('active'), S.activeId); emit(); };
+const BLANK = '我的第一副牌';
+const saveDecks = () => { save(K('decks'), S.decks); save(K('active'), S.activeId); emit(); touched.decks?.(); };
+export const decksOf = (g) => read(`${g}:decks`, []);
+// 同步完：自動開嘅吉牌組，有其他牌組就唔要
+export function setDecks(g, l) {
+  const use = l.filter((d) => d.name !== BLANK || Object.keys(d.cards).length), next = use.length ? use : l;
+  save(`${g}:decks`, next);
+  if (g !== S.gameId) return;
+  S.decks = next;
+  if (!next.length) newDeck(BLANK);
+  else if (!deck()) { S.activeId = next[0].id; save(K('active'), S.activeId); }
+}
 export const deck = () => S.decks.find((d) => d.id === S.activeId);
 export function newDeck(name = '新牌組', cards = {}, prices = {}) {
   const d = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, cards: { ...cards }, prices: { ...prices } };
@@ -230,7 +243,7 @@ export function pickDeck(id) { S.activeId = id; saveDecks(); }
 export function renameDeck(name) { deck().name = name; saveDecks(); }
 export function deleteDeck() {
   S.decks = S.decks.filter((d) => d.id !== S.activeId);
-  if (!S.decks.length) return newDeck('我的第一副牌');
+  if (!S.decks.length) return newDeck(BLANK);
   S.activeId = S.decks[0].id; saveDecks();
 }
 export const qtyOf = (id) => deck()?.cards[id] || 0;

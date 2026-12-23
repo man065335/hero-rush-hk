@@ -13,6 +13,8 @@ import { boot, deckRows, emit, S, setLang, switchGame, useS } from './src/store'
 import { onAlertTap } from './src/alerts';
 import { initAuth } from './src/auth';
 import { CH } from './src/chat';
+import { ME } from './src/me';
+import './src/mine';
 import { Toast } from './src/toast';
 import { StampHost } from './src/stamp';
 import { applyTheme } from './src/ui';
@@ -27,6 +29,8 @@ import Checkout from './src/screens/Checkout';
 import Chats, { Chat } from './src/screens/Chat';
 import Settings from './src/screens/Settings';
 import Own from './src/screens/Own';
+import Sets, { SetOne } from './src/screens/Sets';
+import { Deals, Follows } from './src/screens/Mine';
 import { Calendar, Movers, Shops } from './src/screens/Info';
 
 const Stack = createNativeStackNavigator();
@@ -40,7 +44,7 @@ function Tabs() {
   return (
     <Tab.Navigator screenOptions={{ headerShown: false, tabBarActiveTintColor: C.price, tabBarInactiveTintColor: C.muted, tabBarLabelStyle: { fontSize: 11, lineHeight: 15 }, tabBarStyle: { height: 58 + bottom, paddingTop: 3 }, tabBarHideOnKeyboard: true }}>
       {TABS.map(([name, title, icon, component]) => (
-        <Tab.Screen key={name} name={name} component={component} options={{ title, tabBarBadge: (name === 'Deck' ? n : name === 'Me' ? CH.n : 0) || undefined, tabBarBadgeStyle: { backgroundColor: C.accent, color: '#fff' }, tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? icon : `${icon}-outline`} size={22} color={color} /> }} />
+        <Tab.Screen key={name} name={name} component={component} options={{ title, tabBarBadge: (name === 'Deck' ? n : name === 'Me' ? CH.n + ME.todo.news : 0) || undefined, tabBarBadgeStyle: { backgroundColor: C.accent, color: '#fff' }, tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? icon : `${icon}-outline`} size={22} color={color} /> }} />
       ))}
     </Tab.Navigator>
   );
@@ -93,6 +97,10 @@ export default function App() {
           <Stack.Screen name="Calendar" component={Calendar} options={{ title: '發售日曆' }} />
           <Stack.Screen name="Shops" component={Shops} options={{ title: '香港卡舖' }} />
           <Stack.Screen name="Own" component={Own} options={{ title: '我的卡冊' }} />
+          <Stack.Screen name="Sets" component={Sets} options={{ title: '齊卡進度' }} />
+          <Stack.Screen name="SetOne" component={SetOne} options={{ title: '仲欠嘅卡' }} />
+          <Stack.Screen name="Deals" component={Deals} options={{ title: '成交紀錄' }} />
+          <Stack.Screen name="Follows" component={Follows} options={{ title: '追蹤賣家' }} />
           <Stack.Screen name="Watch" component={Watch} options={{ title: '收藏' }} />
           <Stack.Screen name="Seen" component={Seen} options={{ title: '瀏覽紀錄' }} />
         </Stack.Navigator>

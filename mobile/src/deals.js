@@ -1,11 +1,12 @@
-// 成交紀錄同評價：帖主「已成交」視窗、私訊入面嘅確認同互評、卡頁成交紀錄、賣家評價（規則同網站 js/deals.js 一致；資料庫：supabase/deals.sql）
+// 成交紀錄同評價：帖主「已成交」視窗、私訊同成交紀錄嘅確認同互評、卡頁成交紀錄、賣家評價（規則同網站 js/deals.js 一致；資料庫：supabase/deals.sql）
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { C } from './config';
-import { card, emit, langLabel, money, nameOf, onGameLoaded, S } from './store';
+import { card, emit, gameData, langLabel, money, nameOf, onGameLoaded, S } from './store';
 import { api, closeListing, COND, dropPhotos, itemsOf, refreshMarket } from './market';
 import { CH, loadChats } from './chat';
-import { Btn, Check, Field, Hint, Select, Sheet, st, T } from './ui';
+import { refreshMe } from './me';
+import { Btn, Check, confirm, Field, Hint, Select, Sheet, st, T } from './ui';
 import { oops, toast } from './toast';
 
 const ERR = { 'no reply yet': '你哋仲未喺私訊傾過（要雙方都傳過訊息），所以記唔到成交', 'already pending': '呢個帖已經有一單等緊對方確認', 'bad items': '請檢查張數同成交價（張數唔可以多過帖入面寫嘅）', 'too many deals': '今日記得太多，請聽日再試', 'no deal': '呢單成交已經處理咗', 'not your listing': '搵唔到呢個帖，請重新整理' };
@@ -80,24 +81,35 @@ export function DealSheet({ l, visible, onClose }) {
   );
 }
 
-// ---------- 私訊入面：確認同互評 ----------
-const lineOf = (d) => d.items.map((i) => { const c = d.game === S.gameId && card(i.c); return `${i.q}× ${c ? `${c.number} ${nameOf(c)}` : i.c} HK$${i.p}`; }).join('、');
-export function ChatDeals({ chat, tick }) { // tick：有新訊息就變，先再問一次
-  const [l, setL] = useState([]), [note, setNote] = useState(''), [busy, setBusy] = useState(false);
-  const load = () => (chat ? api('rpc/chat_deals', { p_chat: chat }).then((r) => setL(r.filter((d) => d.status !== 'no').slice(0, 2))).catch(() => {}) : null);
-  useEffect(() => { load(); }, [chat, tick]);
-  const act = async (fn, body, msg) => { setBusy(true); try { await api(`rpc/${fn}`, body); toast(msg); if (fn === 'deal_rate') { setNote(''); loadRep(); } } catch (e) { say(e); } finally { setBusy(false); load(); } };
-  return l.map((d) => (
-    <View key={d.id} style={{ margin: 10, marginBottom: 0, padding: 12, gap: 8, borderWidth: 1, borderColor: C.gold, borderRadius: 12, backgroundColor: C.panel }}>
+// ---------- 確認同互評（私訊同成交紀錄共用）----------
+const lineOf = (d) => d.items.map((i) => { const c = gameData(d.game)?.byId?.get(i.c); return `${i.q}× ${c ? `${c.number} ${(d.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || ''}` : i.c} HK$${i.p}`; }).join('、');
+export const sumOf = (d) => d.items.reduce((a, i) => a + i.p * i.q, 0);
+export const canRate = (d) => d.status === 'ok' && !d.mine && d.who !== null; // who = null：對方已經刪除帳戶
+export function DealBody({ d, done }) { // done：做完重新載入
+  const [note, setNote] = useState(''), [busy, setBusy] = useState(false);
+  const act = async (fn, body, msg) => { setBusy(true); try { await api(`rpc/${fn}`, body); toast(msg); if (fn === 'deal_rate') { setNote(''); loadRep(); } } catch (e) { say(e); } finally { setBusy(false); done(); refreshMe(true); } };
+  return (
+    <>
       <T s={14} b>{d.status === 'ok' ? '✓ 已成交' : d.ask ? '對方記低咗呢單成交，啱唔啱？' : '等緊對方確認成交'}</T><T s={13}>{lineOf(d)}</T>
-      {d.ask ? <View style={{ flexDirection: 'row', gap: 8 }}><Btn kind="primary" t="啱，確認成交" busy={busy} style={{ flex: 1.6 }} onPress={() => act('deal_answer', { p_deal: d.id, p_ok: true }, '已確認，可以評價對方')} /><Btn t="唔啱" disabled={busy} style={{ flex: 1 }} onPress={() => act('deal_answer', { p_deal: d.id, p_ok: false }, '已通知對方')} /></View> : null}
-      {d.status === 'ok' && !d.mine ? (
+      {d.ask ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Btn kind="primary" t="啱，確認成交" busy={busy} style={{ flex: 1.6 }} onPress={() => act('deal_answer', { p_deal: d.id, p_ok: true }, '已確認，可以評價對方')} />
+          <Btn t="唔啱" disabled={busy} style={{ flex: 1 }} onPress={() => confirm('話對方知呢單成交資料唔啱？', '唔啱', () => act('deal_answer', { p_deal: d.id, p_ok: false }, '已通知對方'))} />
+        </View>
+      ) : null}
+      {canRate(d) ? (
         <View style={{ gap: 8 }}>
           <Field value={note} onChangeText={setNote} maxLength={60} placeholder="一句評語（可留空，會公開）" accessibilityLabel="一句評語（可留空，會公開）" />
           <View style={{ flexDirection: 'row', gap: 8 }}>{[[true, '👍 好評'], [false, '👎 差評']].map(([good, t]) => <Btn key={t} t={t} disabled={busy} style={{ flex: 1 }} onPress={() => act('deal_rate', { p_deal: d.id, p_good: good, p_note: note }, '多謝評價')} />)}</View>
         </View>
       ) : null}
       {d.mine ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}><Hint>你俾咗</Hint><Mark good={d.mine.good} />{d.got ? <><Hint>· 對方俾你</Hint><Mark good={d.got.good} />{d.got.note ? <Hint>「{d.got.note}」</Hint> : null}</> : <Hint>· 對方未評價</Hint>}</View> : null}
-    </View>
-  ));
+    </>
+  );
+}
+export function ChatDeals({ chat, tick }) { // tick：有新訊息就變，先再問一次
+  const [l, setL] = useState([]);
+  const load = () => (chat ? api('rpc/chat_deals', { p_chat: chat }).then((r) => setL(r.filter((d) => d.status !== 'no').slice(0, 2))).catch(() => {}) : null);
+  useEffect(() => { load(); }, [chat, tick]);
+  return l.map((d) => <View key={d.id} style={{ margin: 10, marginBottom: 0, padding: 12, gap: 8, borderWidth: 1, borderColor: C.gold, borderRadius: 12, backgroundColor: C.panel }}><DealBody d={d} done={load} /></View>);
 }

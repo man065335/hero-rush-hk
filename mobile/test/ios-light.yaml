@@ -297,6 +297,34 @@ appId: hk.cardprice.native.test
 - tapOn:
     id: "BackButton"
 - tapOn:
+    text: "齊卡進度"
+- extendedWaitUntil:
+    visible: "BP01 .* / .*"
+    timeout: 30000
+- takeScreenshot: "16c-sets"
+- tapOn:
+    text: "BP01 .* / .*"
+- extendedWaitUntil:
+    visible: "一鍵徵求欠嘅卡"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "16d-set-missing"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "成交紀錄"
+- extendedWaitUntil:
+    visible: "登入之後先可以睇成交紀錄"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "16e-deals-logged-out"
+- tapOn:
+    id: "BackButton"
+- tapOn:
     text: "信箱.*"
 - extendedWaitUntil:
     visible: "登入之後先可以睇訊息"

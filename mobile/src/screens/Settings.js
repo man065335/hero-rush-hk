@@ -9,6 +9,7 @@ import { CH, loadInfo, saveInfo } from '../chat';
 import { Btn, Check, Field, Hint, open, Select, Sheet, st, T } from '../ui';
 import { deleteAccount } from '../market';
 import { stampPhoto } from '../stamp';
+import { forgetAll } from '../sync';
 import { dmNotify, setDmNotify } from '../alerts';
 import { oops, toast } from '../toast';
 import { confirm } from './Listing';
@@ -81,9 +82,9 @@ function DmNotify() {
 function DeleteAccount() {
   const [on, setOn] = useState(false), [pw, setPw] = useState(''), [busy, setBusy] = useState(false);
   if (!on) return <Btn icon="trash-outline" kind="ghost" t="刪除帳戶" onPress={() => setOn(true)} />;
-  const go = () => confirm('真係要刪除帳戶？帖子、私訊、購物車、卡冊同評價會即刻冇晒，救唔返。', '永久刪除', async () => {
+  const go = () => confirm('真係要刪除帳戶？帖子、私訊、購物車、卡冊、收藏、牌組同評價會即刻冇晒，救唔返。', '永久刪除', async () => {
     setBusy(true);
-    try { if (await deleteAccount(pw)) { await signOut(true); ['cart', 'cartBase', 'owned', 'ownedBase', 'contact', 'mykeys'].forEach((k) => save(k, k === 'cart' || k === 'owned' ? [] : null)); S.cart = []; S.owned = []; toast('帳戶已經刪除'); } else toast('密碼唔啱'); }
+    try { if (await deleteAccount(pw)) { await signOut(true); forgetAll(); ['contact', 'mykeys', 'alertsOf'].forEach((k) => save(k, null)); toast('帳戶已經刪除'); } else toast('密碼唔啱'); }
     catch (e) { oops('操作唔成功', e); } finally { setBusy(false); setPw(''); }
   });
   return (
@@ -105,6 +106,11 @@ export default function Settings({ navigation }) {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding" keyboardVerticalOffset={ins.top + 56}>
       <ScrollView contentContainerStyle={{ padding: 14, gap: 16, paddingBottom: ins.bottom + 24 }} keyboardShouldPersistTaps="handled">
         <View style={st.panel}>
+          <T s={16} b>會員</T>
+          {u ? <>{line('會員編號', CH.info.no ? `M${CH.info.no}` : '…')}{line('登入 ID', u.name)}{line('電郵', u.email)}<Info key={u.id + JSON.stringify(CH.info)} /><Password /><DmNotify /></>
+            : <><Hint style={{ lineHeight: 18 }}>登入之後可以放帖、私訊賣家，購物車、卡冊、收藏同牌組會跟住帳號。</Hint><Btn kind="primary" t="登入／註冊" onPress={() => navigation.navigate('Login')} /></>}
+        </View>
+        <View style={st.panel}>
           <T s={16} b>背景色</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {Object.entries(THEME_NAME).map(([k, t]) => {
@@ -119,11 +125,6 @@ export default function Settings({ navigation }) {
           </View>
         </View>
         <View style={st.panel}><Select label="顯示貨幣" value={S.cur} onChange={setCur} opts={Object.entries(CUR_NAME).map(([k, t]) => [k, `${t} ${CURRENCIES[k]}`])} /></View>
-        <View style={st.panel}>
-          <T s={16} b>會員</T>
-          {u ? <>{line('會員編號', CH.info.no ? `M${CH.info.no}` : '…')}{line('登入 ID', u.name)}{line('電郵', u.email)}<Info key={u.id + JSON.stringify(CH.info)} /><Password /><DmNotify /></>
-            : <><Hint style={{ lineHeight: 18 }}>登入之後可以放帖、私訊賣家，購物車會跟住帳號。</Hint><Btn kind="primary" t="登入／註冊" onPress={() => navigation.navigate('Login')} /></>}
-        </View>
         <StampDemo />
         {u ? <Btn icon="log-out-outline" t="登出" onPress={() => confirm('登出呢部手機？', '登出', () => signOut().then(() => toast('已登出')))} /> : null}
         <Btn kind="ghost" icon="shield-checkmark-outline" t="私隱政策" onPress={() => open(`${SITE}/privacy/`)} />

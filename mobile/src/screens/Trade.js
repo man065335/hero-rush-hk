@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { C, GAMES } from '../config';
 import { card, deckRows, langOf, money, qtyOf, S, switchGame, useS } from '../store';
@@ -6,6 +6,8 @@ import { addCart, cardOf, cartCount, cartRows, cartSum, delCart, key, marketOk, 
 import { isMine, itemsOf, refreshMarket } from '../market';
 import { Btn, CardImg, Check, Empty, Field, Hint, Qty, Seg, Select, st, T, Tag } from '../ui';
 import { dealOf, MATCH } from '../own';
+import { countViews, loadStats } from '../me';
+import { user } from '../auth';
 import { toast } from '../toast';
 import Header from './Header';
 import Listing, { confirm } from './Listing';
@@ -56,12 +58,15 @@ function Cart({ nav }) {
 }
 
 const low = (l) => Math.min(...itemsOf(l).map((it) => it.p || Infinity)), best = (l) => Math.max(0, ...itemsOf(l).map((it) => dealOf(l, it))), num = (v) => (v === Infinity ? -1 : v);
+const LOOK = { itemVisiblePercentThreshold: 30, minimumViewTime: 1000 }; // 停留 1 秒先算睇過
 const SORT = { new: ['最新放帖'], low: ['價錢低至高', (a, b) => low(a) - low(b)], high: ['價錢高至低', (a, b) => num(low(b)) - num(low(a))], deal: ['最抵：平過卡舖最多', (a, b) => best(b) - best(a)] };
 export default function Trade({ navigation, route }) {
   useS();
   const [tab, setTab] = useState('feed'), [type, setType] = useState(''), [q, setQ] = useState(''), [deckOnly, setDeckOnly] = useState(false), [busy, setBusy] = useState(false);
   const [sort, setSort] = useState('new'), [area, setArea] = useState(''), [match, setMatch] = useState('');
   useEffect(() => { if (route.params?.tab) setTab(route.params.tab); }, [route.params]);
+  useEffect(() => { if (tab === 'mine') loadStats(); }, [tab, S.g?.listings, user()?.id]);
+  const looked = useRef(({ viewableItems }) => { if (navigation.isFocused()) countViews(viewableItems.map((v) => v.item)); }).current;
   const all = (S.g?.listings || []).filter((l) => itemsOf(l).length), mine = all.filter(isMine), k = q.trim().toLowerCase();
   const areas = [...new Set(all.map((l) => l.area).filter(Boolean))].sort(), hits = Object.entries(MATCH).map(([m, [t, f]]) => [m, t, all.filter(f).length]).filter((x) => x[2]), on = hits.some((x) => x[0] === match) ? match : '';
   const list = tab === 'mine' ? mine : all.filter((l) => (!type || l.type === type) && (!area || l.area === area) && (!on || MATCH[on][1](l)) && (!deckOnly || itemsOf(l).some((it) => qtyOf(it.c)))
@@ -72,8 +77,8 @@ export default function Trade({ navigation, route }) {
       <Header />
       <Seg style={{ margin: 12, marginBottom: 0 }} value={tab} onChange={setTab} opts={[['feed', `最新帖子 ${all.length}`], ['mine', `我的帖子 ${mine.length}`], ['list', `購物車 ${cartRows().length}`]]} />
       {!S.g ? <Empty busy={S.loading} t={S.loading ? '載入緊…' : S.error} retry={S.error ? () => switchGame(S.gameId, true) : null} /> : tab === 'list' ? <Cart nav={navigation} /> : (
-        <FlatList data={list} keyExtractor={(l) => l.id} renderItem={({ item }) => <Listing l={item} nav={navigation} />} contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 90 }} keyboardShouldPersistTaps="handled"
-          refreshing={busy} onRefresh={async () => { setBusy(true); await refreshMarket(); setBusy(false); }}
+        <FlatList key={tab + S.gameId} data={list} keyExtractor={(l) => l.id} renderItem={({ item }) => <Listing l={item} nav={navigation} />} contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 90 }} keyboardShouldPersistTaps="handled"
+          refreshing={busy} onRefresh={async () => { setBusy(true); await refreshMarket(); setBusy(false); }} viewabilityConfig={LOOK} onViewableItemsChanged={looked}
           ListHeaderComponent={tab === 'feed' ? (
             <View style={{ gap: 8 }}>
               <Seg value={type} onChange={setType} opts={[['', '全部'], ['sell', '出售'], ['want', '徵求']]} />
@@ -81,7 +86,7 @@ export default function Trade({ navigation, route }) {
               <View style={{ flexDirection: 'row', gap: 8 }}><Select style={{ flex: 1.4 }} label="排序" value={sort} onChange={setSort} opts={Object.entries(SORT).map(([k2, [t]]) => [k2, t])} /><Select style={{ flex: 1 }} label="地區" value={areas.includes(area) ? area : ''} onChange={setArea} opts={[['', '全部地區'], ...areas.map((a) => [a, a])]} /></View>
               <Check t="只顯示我牌組入面嘅卡" value={deckOnly} onChange={setDeckOnly} />
               {hits.map(([m, t, n]) => <Btn key={m} icon={on === m ? 'checkmark' : 'sparkles-outline'} t={t.replace('#', n)} onPress={() => setMatch(on === m ? '' : m)} style={{ borderColor: C.ok }} />)}
-            </View>) : null}
+            </View>) : user() ? <Btn icon="receipt-outline" t="成交紀錄" onPress={() => navigation.navigate('Deals')} /> : null}
           ListEmptyComponent={S.g.marketError ? <Empty t={S.g.marketError} retry={() => refreshMarket()} /> : <Empty t={tab === 'mine' ? '你未有帖子。登入之後撳右下角「放帖」。' : k || type || deckOnly || area || on ? '搵唔到符合條件嘅帖子' : '暫時未有帖子。做第一個放帖嘅人啦！'} />}
           ListFooterComponent={<Hint style={{ lineHeight: 18, marginTop: 6 }}>本 App 只提供刊登及配對，交易由買賣雙方自行聯絡進行。建議面交或使用有保障的付款方式，小心騙徒。</Hint>} />
       )}

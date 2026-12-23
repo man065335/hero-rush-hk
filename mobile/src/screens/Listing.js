@@ -1,20 +1,19 @@
 import { useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { C } from '../config';
 import { card, langLabel, money, nameOf } from '../store';
 import { ago, closeListing, COND, CONTACT, contactLink, isMine, itemsOf, photoUrls, refreshMarket, reportListing, revealContact, updateListing } from '../market';
 import { picked, pickSeller } from '../cart';
 import { dmDraft, startChat } from '../chat';
-import { Btn, CardImg, Field, Hint, open, Rar, Sheet, st, T, Tag } from '../ui';
+import { Btn, CardImg, confirm, Field, Hint, open, Rar, Sheet, st, T, Tag } from '../ui';
 import { oops, toast } from '../toast';
 import { DealSheet, Rep } from '../deals';
 import { dealOf } from '../own';
 import { user } from '../auth';
+import { follows, ME, toggleFollow } from '../me';
 
-export const confirm = (msg, yes, onYes, onNo) => (Platform.OS === 'web' ? (window.confirm(msg) ? onYes() : onNo?.())
-  : Alert.alert('', msg, [{ text: '取消', style: 'cancel', onPress: onNo }, { text: yes, style: 'destructive', onPress: onYes }], { cancelable: false }));
-
+export { confirm };
 const REASONS = [['fake', '假帖或者騙案'], ['price', '價錢明顯唔真實'], ['spam', '洗版、重複放帖'], ['bad', '內容或者相片不當'], ['other', '其他']];
 export const needUser = (msg, nav, go) => { if (user()) return go(); toast(msg); nav.navigate('Login'); return null; };
 
@@ -38,6 +37,8 @@ export default function Listing({ l, focus, nav }) {
     act(() => updateListing(l, { p_note: edit.n.trim() || null, ...(multi ? {} : { p_price: p, p_qty: q }) }), '已更新，有效期重新計 30 日');
   };
   const left = own && l.expiresAt ? Math.max(0, Math.ceil((new Date(l.expiresAt) - Date.now()) / 864e5)) : null; // 仲有幾多日過期
+  const stat = l.mine && ME.stats[l.id];
+  const follow = async () => { setBusy(true); try { await toggleFollow(l.seller, l.id); } finally { setBusy(false); } };
   const offer = () => {
     const p = Number(bid);
     if (!(p >= 1 && p <= 100000)) return toast('請填 1 至 100000');
@@ -77,6 +78,7 @@ export default function Listing({ l, focus, nav }) {
           <Rep l={l} />
           {l.note ? <T s={13}>{l.note}</T> : null}
           {left != null ? <Hint>仲有 {left} 日過期</Hint> : null}
+          {stat ? <Hint>{stat[0]} 次瀏覽 · {stat[1]} 個人查詢</Hint> : null}
         </View>
       </View>
       {multi && !focus ? <View>{(all ? its : its.slice(0, 3)).map(line)}{its.length > 3 ? <Btn kind="ghost" t={all ? '收起' : `睇晒 ${its.length} 款`} onPress={() => setAll(!all)} /> : null}</View> : null}
@@ -94,7 +96,10 @@ export default function Listing({ l, focus, nav }) {
         {own ? <Btn t="修改" onPress={() => setEdit({ p: l.price == null ? '' : String(l.price), q: String(l.qty), n: l.note || '' })} /> : null}
         {left != null && left <= 7 ? <Btn t="續期 30 日" busy={busy} onPress={() => act(() => updateListing(l), '已更新，有效期重新計 30 日')} /> : null}
         {own ? <Btn t="已成交／落架" busy={busy} onPress={() => (user() && l.mine ? setDeal(true) : confirm('確定將呢個帖標為已成交／落架？', '落架', () => act(() => closeListing(l), '已落架')))} />
-          : <Btn kind="ghost" t="檢舉" busy={busy} onPress={() => needUser('檢舉要先登入', nav, () => setWhy(true))} />}
+          : <>
+            {sell && l.seller ? <Btn kind="ghost" t={follows(l.seller) ? '✓ 追蹤緊' : '＋ 追蹤賣家'} disabled={busy} onPress={() => needUser('追蹤賣家要先登入', nav, follow)} /> : null}
+            <Btn kind="ghost" t="檢舉" busy={busy} onPress={() => needUser('檢舉要先登入', nav, () => setWhy(true))} />
+          </>}
       </View>
       <Sheet visible={why} onClose={() => setWhy(false)} title="檢舉呢個帖">
         <Hint style={{ lineHeight: 18 }}>揀返原因。有 3 個唔同嘅會員檢舉，個帖就會自動隱藏。</Hint>

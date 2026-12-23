@@ -88,7 +88,7 @@ export const GAMES = {
   },
   ultraman: {
     title: 'ULTRAMAN CARD GAME', logo: 'ULTRAMAN CARD GAME', short: 'Ultraman', zh: '超人 Ultraman 卡牌遊戲', color: '#d8272c', data: '/data/ultraman/',
-    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, noShops: true, rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'RRRR', 'SP', 'SSSP', 'UR', 'AP', 'ExP'], effectsFile: false,
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'RRRR', 'SP', 'SSSP', 'UR', 'AP', 'ExP'], effectsFile: false,
     copyright: '円谷プロ',
   },
   nikke: {

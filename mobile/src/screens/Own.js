@@ -85,6 +85,7 @@ export default function Own({ navigation }) {
         {games.length > 1 ? <Select style={{ flex: 1 }} label="遊戲" value={was} onChange={setPick} opts={[['', '全部遊戲'], ...games.map((g) => [g, GAMES[g].short])]} /> : null}
         <Select style={{ flex: 1 }} label="排序" value={sort} onChange={setSort} opts={SORT} />
       </View>
+      <Btn icon="checkbox-outline" t="齊卡進度" onPress={() => navigation.navigate('Sets')} />
     </View>
   );
   return (

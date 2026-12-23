@@ -1,24 +1,35 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, GAMES, SITE } from '../config';
-import { bestIn, clearSeen, ensureGame, favs, game, gameData, langOf, money, S, seen, setLang, switchGame, unfav, useS } from '../store';
+import { clearSeen, favs, game, gameData, money, S, seen, switchGame, unfav, useS } from '../store';
 import { signIn, signUp, user } from '../auth';
 import { cartRows } from '../cart';
 import { ownRows } from '../own';
 import { CH } from '../chat';
 import { isMine, itemsOf } from '../market';
-import { Btn, CardImg, Empty, Field, Hint, Icon, open, Rar, Seg, st, T } from '../ui';
+import { nowOf } from '../mine';
+import { ME, refreshMe } from '../me';
+import { Btn, Empty, Field, Hint, Icon, open, Seg, st, T } from '../ui';
 import { toast } from '../toast';
 import { GameSheet } from './Header';
 import { confirm } from './Listing';
+import { CardRow, day, useGames } from './Mine';
 
 export default function Me({ navigation }) {
   useS();
   const ins = useSafeAreaInsets();
   const [games, setGames] = useState(false);
   const u = user(), mine = (S.g?.listings || []).filter((l) => isMine(l) && itemsOf(l).length).length;
-  const go = (...a) => () => navigation.navigate(...a);
+  const go = (...a) => () => navigation.navigate(...a), todo = u ? ME.todo : { good: 0, bad: 0, ask: 0, rate: 0, soon: {}, news: 0 }, no = CH.info.no;
+  useFocusEffect(useCallback(() => { refreshMe(); }, []));
+  // 等你處理嘅嘢：[數目, 字, 撳落去]，冇就唔顯示
+  const chips = !u ? [] : [
+    [todo.ask, `${todo.ask} 單成交等你確認`, go('Deals')], [todo.rate, `${todo.rate} 單成交未評價`, go('Deals')], [CH.n, `${CH.n} 個未讀訊息`, go('Chats')],
+    ...Object.entries(todo.soon).filter(([g]) => GAMES[g]).map(([g, n]) => [n, `${GAMES[g].short}：${n} 個帖 7 日內過期`, () => { if (g !== S.gameId) switchGame(g); navigation.navigate('Trade', { tab: 'mine' }); }]),
+    [todo.news, `追蹤嘅賣家有 ${todo.news} 個新帖`, go('Follows')],
+  ].filter(([n]) => n);
   // 上面四格：圖示＋名＋數目
   const quad = (icon, t, n, onPress, red) => (
     <Pressable key={t} onPress={onPress} accessibilityRole="button" accessibilityLabel={n ? `${t} ${n}` : t} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 58, paddingHorizontal: 12 }}>
@@ -46,16 +57,20 @@ export default function Me({ navigation }) {
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 14, paddingTop: ins.top + 14, gap: 14 }}>
       <Pressable onPress={go(u ? 'Settings' : 'Login')} accessibilityRole="button" style={{ backgroundColor: '#b31217', borderRadius: 16, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#0004', alignItems: 'center', justifyContent: 'center' }}>{u ? <T s={22} b c="#fff">{u.name[0].toUpperCase()}</T> : <Icon n="person" s={26} c="#fff" />}</View>
-        <View style={{ flex: 1 }}><T s={18} b c="#fff" numberOfLines={1}>{u ? u.name : '登入／註冊'}</T><T s={13} c="#ffdcdc">{u ? '會員資料、更改密碼、登出' : '登入之後先可以放帖同私訊'}</T></View>
+        <View style={{ flex: 1 }}><T s={18} b c="#fff" numberOfLines={1}>{u ? u.name : '登入／註冊'}</T><T s={13} c="#ffdcdc">{!u ? '登入之後先可以放帖同私訊' : no ? [`會員編號 M${no}`, todo.good ? `👍 ${todo.good}` : '未有評價', todo.bad && `👎 ${todo.bad}`].filter(Boolean).join(' · ') : '會員資料、更改密碼、登出'}</T></View>
         <Icon n="chevron-forward" c="#fff" />
       </Pressable>
+      {chips.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {chips.map(([, t, onPress]) => <Pressable key={t} onPress={onPress} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center', borderRadius: 20, borderWidth: 1, borderColor: C.gold, backgroundColor: C.panel, paddingHorizontal: 14 }}><T s={13} b>{t} ›</T></Pressable>)}
+        </View>) : null}
       <View style={[st.panel, { padding: 0, gap: 0 }]}><View style={{ flexDirection: 'row' }}>{quad('book-outline', '我的卡冊', ownRows().length, go('Own'))}</View></View>
       <View style={[st.panel, { padding: 0, gap: 0 }]}>
         <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: C.line }}>{quad('time-outline', '瀏覽紀錄', 0, go('Seen'))}{V}{quad('albums-outline', '我的牌組', 0, go('Deck'))}</View>
-        <View style={{ flexDirection: 'row' }}>{quad('star-outline', '收藏', favs().length, go('Watch'))}{V}{quad('mail-outline', '信箱', CH.n, go('Chats'), true)}</View>
+        <View style={{ flexDirection: 'row' }}>{quad('star-outline', '收藏', favs().length, go('Watch'))}{V}{quad('mail-outline', '信箱', CH.n + todo.news, go('Chats'), true)}</View>
       </View>
-      {panel('收卡', [['cart-outline', '購物車', cartRows().length, go('Trade', { tab: 'list' })], ['search-outline', '搵卡買', 0, go('Trade', { tab: 'feed' })], ['heart-outline', '徵求卡', 0, go('Post', { type: 'want' })]])}
-      {panel('放卡', [['pricetag-outline', '放售', 0, go('Post', { type: 'sell' })], ['reader-outline', '我的帖子', mine, go('Trade', { tab: 'mine' })]])}
+      {panel('收卡', [['cart-outline', '購物車', cartRows().length, go('Trade', { tab: 'list' })], ['search-outline', '搵卡買', 0, go('Trade', { tab: 'feed' })], ['heart-outline', '徵求卡', 0, go('Post', { type: 'want' })], ['checkbox-outline', '齊卡進度', 0, go('Sets')]])}
+      {panel('放卡', [['pricetag-outline', '放售', 0, go('Post', { type: 'sell' })], ['reader-outline', '我的帖子', mine, go('Trade', { tab: 'mine' })], ['receipt-outline', '成交紀錄', todo.ask + todo.rate, go('Deals')]])}
       {panel('', [['swap-horizontal', '轉遊戲', 0, () => setGames(true)], ['settings-outline', '設定', 0, go('Settings')], ['globe-outline', '開網站版', 0, () => open(SITE)]])}
       <Hint style={{ lineHeight: 19 }}>測試版，連去測試場資料庫。{'\n'}價格只供參考，海外價以每日匯率換算，未計運費。{'\n'}卡圖及卡名版權屬 {game().copyright}。本 App 與任何卡店或遊戲公司無關。</Hint>
       <GameSheet visible={games} onClose={() => setGames(false)} />
@@ -63,38 +78,35 @@ export default function Me({ navigation }) {
   );
 }
 
-// 瀏覽紀錄／收藏：三隻遊戲一齊顯示
-const day = (t) => { const d = new Date(t), two = (n) => String(n).padStart(2, '0'); return d.toDateString() === new Date().toDateString() ? `${two(d.getHours())}:${two(d.getMinutes())}` : `${d.getDate()}/${d.getMonth() + 1}`; };
+// 瀏覽紀錄／收藏：全部遊戲一齊顯示
 function CardList({ navigation, rows, empty, fav }) {
-  const need = [...new Set(rows.map((r) => r.g))].filter((g) => !gameData(g)).join();
-  useEffect(() => { if (need) need.split(',').forEach((g) => ensureGame(g).catch(() => {})); }, [need]);
+  useGames(rows.map((r) => r.g));
+  const cut = rows.filter((r) => r.off).length;
   return (
-    <FlatList style={{ backgroundColor: C.bg }} data={rows} extraData={S.g} keyExtractor={(r) => `${r.g}|${r.c}|${r.l}`} contentContainerStyle={{ padding: 12 }} ListEmptyComponent={<Empty t={empty} />}
-      renderItem={({ item: r }) => {
-        const d = gameData(r.g), c = d?.byId?.get(r.c);
-        if (!c) return d?.byId ? null : <View style={{ height: 92, justifyContent: 'center' }}><Hint>{r.c} · 載入緊…</Hint></View>;
-        const b = langOf(r.g) === r.l ? bestIn(r.g, r.c) : null;
-        return (
-          <Pressable onPress={() => { if (r.g !== S.gameId) switchGame(r.g); if (r.l !== S.lang) setLang(r.l); navigation.navigate('Card', { id: r.c }); }} accessibilityRole="button" style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line }}>
-            <CardImg c={c} lang={r.l} style={{ width: 54 }} />
-            <View style={{ flex: 1, gap: 3 }}>
-              <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} /><Hint>{GAMES[r.g].langs[r.l]}</Hint></View>
-              <T b s={13} numberOfLines={1}>{(r.l === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || r.c}</T><Hint>{GAMES[r.g].short}{fav && r.a ? ` · 跌到 HK$${r.a} 通知` : ''}</Hint>
-            </View>
-            <View style={{ alignItems: 'flex-end', gap: 3 }}>{b ? <T b c={C.price}>{money(b.price)}</T> : null}<Hint>{day(r.t)}</Hint></View>
-            {fav ? <Pressable onPress={() => unfav(r)} accessibilityRole="button" accessibilityLabel={`取消收藏 ${c.number}`} hitSlop={6} style={{ padding: 8 }}><Icon n="star" c={C.price} /></Pressable> : null}
-          </Pressable>
-        );
-      }} />
+    <FlatList style={{ backgroundColor: C.bg }} data={rows.filter((r) => !gameData(r.g) || gameData(r.g).byId.has(r.c))} extraData={S.g} keyExtractor={(r) => `${r.g}|${r.c}|${r.l}`} contentContainerStyle={{ padding: 12 }} ListEmptyComponent={<Empty t={empty} />}
+      ListHeaderComponent={cut ? <T s={13} b c={C.ok} style={{ paddingBottom: 6 }}>有 {cut} 張收藏之後平咗，排咗喺最頂</T> : null}
+      renderItem={({ item: r }) => (
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line }}>
+          <CardRow nav={navigation} g={r.g} id={r.c} l={r.l} tag={<Hint>{GAMES[r.g].langs[r.l]}</Hint>} sub={`${GAMES[r.g].short}${fav && r.a ? ` · 跌到 HK$${r.a} 通知` : ''}`}
+            right={<>
+              {r.now ? <T b c={C.price}>{money(r.now)}</T> : null}
+              {r.off ? <T s={12} b c={C.ok}>平咗 {money(r.p - r.now)}（{Math.min(99, Math.max(1, Math.round(r.off * 100)))}%）</T> : null}
+              <Hint>{fav && r.p && r.now && r.p !== r.now ? `收藏時 ${money(r.p)}` : day(r.t)}</Hint>
+            </>} />
+          {fav ? <Pressable onPress={() => unfav(r)} accessibilityRole="button" accessibilityLabel={`取消收藏 ${gameData(r.g)?.byId.get(r.c)?.number || r.c}`} hitSlop={6} style={{ padding: 8 }}><Icon n="star" c={C.price} /></Pressable> : null}
+        </View>
+      )} />
   );
 }
 export function Watch({ navigation }) {
   useS();
-  return <CardList navigation={navigation} rows={favs()} fav empty="未有收藏。喺卡牌詳情撳「收藏」，減價會標示俾你睇。" />;
+  // 平得最多嘅排先，其餘照收藏先後
+  const rows = favs().map((r) => { const now = nowOf(r); return { ...r, now, off: r.p && now && now < r.p ? 1 - now / r.p : 0 }; }).sort((a, b) => b.off - a.off);
+  return <CardList navigation={navigation} rows={rows} fav empty="未有收藏。喺卡牌詳情撳「收藏」，減價會標示俾你睇。" />;
 }
 export function Seen({ navigation }) {
   useS();
-  const rows = seen();
+  const rows = seen().filter((r) => GAMES[r.g]).map((r) => ({ ...r, now: nowOf(r) }));
   useLayoutEffect(() => { navigation.setOptions({ headerRight: rows.length ? () => <Btn kind="ghost" t="清除" onPress={() => confirm('清除全部瀏覽紀錄？', '清除', clearSeen)} /> : undefined }); }, [!!rows.length, navigation]);
   return <CardList navigation={navigation} rows={rows} empty="未有紀錄。睇過嘅卡會喺呢度出現。" />;
 }
