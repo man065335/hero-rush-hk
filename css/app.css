@@ -158,12 +158,25 @@
   /* ---------- 主頁 ---------- */
   .home header { padding: calc(14px + var(--safeT)) 16px 12px; border-bottom-width: 2px; }
   .home .acts { display: none; }
+  .home .hd { position: relative; }
+  .menuBtn { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -8px -4px auto; padding: 0; color: #fff; background: #0003; border: 1px solid #fff5; border-radius: 10px; }
+  .menuBtn[aria-expanded=true] { background: #0007; }
+  .menuBtn[aria-expanded=true]::before { content: ''; position: fixed; inset: 0; z-index: 39; }
+  .menuBtn svg, .topMenu svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .hd:has(#msgN:not(:empty)) .menuBtn::after { content: ''; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent2); }
+  .topMenu:not([hidden]) { display: block; position: absolute; z-index: 40; top: calc(100% + 8px); right: -8px; min-width: 210px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 160px); overflow-y: auto; padding: 6px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px #000a; }
+  .topMenu button, .topMenu a { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; margin: 0; padding: 0 12px; color: var(--text); background: none; border: 0; border-radius: 9px; font: inherit; font-size: calc(15px * var(--fs, 1)); text-align: left; text-decoration: none; }
+  .topMenu button:active, .topMenu a:active, .topMenu :focus-visible { background: var(--panel2); }
+  .topMenu svg { width: 21px; height: 21px; stroke: var(--price); stroke-width: 1.8; }
+  .topMenu .badge { margin-left: auto; }
+  .topMenu hr { margin: 6px 4px; border: 0; border-top: 1px solid var(--line); }
   .home h1 { font-size: calc(20px * var(--fs, 1)); }
-  .home .sub { font-size: calc(12px * var(--fs, 1)); }
+  .home .sub { font-size: calc(11px * var(--fs, 1)); text-wrap: balance; }
   .home main { padding: 4px 12px 8px; }
   .home h2 { margin: 16px 0 10px; }
   .home .games { display: grid; grid-auto-flow: column; grid-template: repeat(2, auto) / none; grid-auto-columns: 158px; gap: 10px; margin: 0 -12px; padding: 0 12px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 12px; scrollbar-width: none; }
   .home .games::-webkit-scrollbar { display: none; }
+  .home .games.few { grid-auto-flow: row; grid-template: none / repeat(2, 1fr); }
   .home .game { align-items: flex-start; gap: 6px; min-height: 0; padding: 8px; scroll-snap-align: start; }
   .home .game p { display: none; }
   .home .game b { font-size: calc(14px * var(--fs, 1)); }
