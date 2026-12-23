@@ -756,7 +756,7 @@ const EN = {
   '未有評價': 'No ratings yet', '追蹤緊 {n} 個賣家': 'Following {n} sellers', '{n} 個新帖': '{n} new',
   '追蹤賣家要先登入。': 'Log in to follow sellers.', '新': 'New', '共 {k} 款': '{k} cards',
   '{n} 個放售帖': '{n} for sale', '取消追蹤': 'Unfollow', '未有追蹤賣家。喺放售帖撳「＋ 追蹤賣家」，佢放新帖就會喺信箱提你。': 'You are not following anyone. Tap "+ Follow seller" on a sale post and new posts will show in your inbox.',
-  '{v} 次瀏覽 · {n} 個人查詢': '{v} views · {n} enquiries', '有 {n} 張收藏之後平咗，排咗喺最頂': '{n} dropped in price since you saved them (shown first)', '平咗 {p}（{n}%）': 'Down {p} ({n}%)',
+  '{v} 次瀏覽 · {n} 個人查詢': '{v} views · {n} enquiries', '有 {n} 張收藏之後平咗，排咗喺最頂': '{n} dropped in price since you saved them (shown first)', '平咗 {p}（{n}%）': 'Down {p} ({n}%)', '跌到 HK${p} 通知': 'Alert at HK${p}',
   '✓ 齊晒': '✓ Complete', '仲欠 {n} 款': '{n} missing', '補齊大約要 {p}': 'About {p} to complete',
   '（{n} 款未有價，冇計入）': ' ({n} without a price not included)', '一鍵徵求欠嘅卡': 'Post a want for missing cards', '恭喜，呢個系列齊晒！': 'Congratulations, this set is complete!',
   '一個帖最多 {n} 款卡，今次先放頭 {n} 款': 'A post holds up to {n} cards, so this one has the first {n}', '{n} 單成交等你確認': '{n} deals to confirm', '{n} 單成交未評價': '{n} deals to rate',

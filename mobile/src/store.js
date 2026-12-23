@@ -205,7 +205,7 @@ export function unfav({ g, c, l }) {
 export const wKey = (id) => `${id}|${S.lang}`;
 export function toggleWatch(id) {
   const k = wKey(id), w = { ...S.watch };
-  if (w[k]) delete w[k]; else w[k] = { p: best(id)?.price ?? null, t: Date.now() };
+  if (w[k]) delete w[k]; else w[k] = { p: best(id)?.price ?? null, t: Date.now(), a: null };
   setWatch(S.gameId, w); emit(); touched.watch?.();
   return !!w[k];
 }

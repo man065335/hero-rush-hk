@@ -15,11 +15,13 @@ create table if not exists watch_items (
   created_at timestamptz not null default now(),
   primary key (user_id, game, card_id, lang)
 );
+alter table watch_items add column if not exists alert numeric(10,1) check (alert is null or alert between 0.1 and 1000000); -- 減價通知嘅目標價（HK$），冇設定 = null
 alter table watch_items enable row level security;
 revoke all on watch_items from anon, authenticated;
 
--- 同 collection_sync 一樣嘅做法：[{"g":遊戲,"c":卡號,"l":語言,"p":收藏時價錢或 null,"t":收藏時間（毫秒）}]
--- p_merge：啱啱登入，合併呢部機嘅收藏；帳號已經有嗰張就跟帳號
+-- 同 collection_sync 一樣嘅做法：[{"g":遊戲,"c":卡號,"l":語言,"p":收藏時價錢或 null,"t":收藏時間（毫秒）,"a":目標價或 null}]
+-- 冇 "a" 呢個欄（舊版 App、舊版網頁）：目標價照舊，唔好整唔見
+-- p_merge：啱啱登入，合併呢部機嘅收藏；帳號已經有嗰張就跟帳號（帳號嗰張未有目標價，就用呢部機嗰個）
 create or replace function watch_sync(p_set jsonb default '[]', p_del jsonb default '[]', p_merge boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid();
@@ -30,16 +32,19 @@ begin
   end if;
   delete from watch_items w using jsonb_to_recordset(p_del) as d(g text, c text, l text)
    where w.user_id = uid and w.game = d.g and w.card_id = d.c and w.lang = d.l;
-  insert into watch_items as w (user_id, game, card_id, lang, price, created_at)
+  insert into watch_items as w (user_id, game, card_id, lang, price, created_at, alert)
   select distinct on (s.g, s.c, s.l) uid, s.g, s.c, s.l, case when s.p between 0 and 10000000 then s.p end,
-         case when s.t between 1500000000000 and extract(epoch from now()) * 1000 then to_timestamp(s.t / 1000) else now() end
-    from jsonb_to_recordset(p_set) as s(g text, c text, l text, p numeric, t numeric)
+         case when s.t between 1500000000000 and extract(epoch from now()) * 1000 then to_timestamp(s.t / 1000) else now() end,
+         case when e ? 'a' then case when s.a between 0.1 and 1000000 then s.a end
+              else (select o.alert from watch_items o where o.user_id = uid and o.game = s.g and o.card_id = s.c and o.lang = s.l) end
+    from jsonb_array_elements(p_set) as e, jsonb_to_record(e) as s(g text, c text, l text, p numeric, t numeric, a numeric)
    where s.g ~ '^[a-z0-9-]{2,20}$' and char_length(s.c) between 3 and 40 and s.l ~ '^[a-z]{2}$'
   on conflict (user_id, game, card_id, lang) do update
     set price = case when p_merge then w.price else excluded.price end,
-        created_at = case when p_merge then w.created_at else excluded.created_at end;
+        created_at = case when p_merge then w.created_at else excluded.created_at end,
+        alert = case when p_merge then coalesce(w.alert, excluded.alert) else excluded.alert end;
   if (select count(*) from watch_items where user_id = uid) > 2000 then raise exception 'watch full'; end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('g', game, 'c', card_id, 'l', lang, 'p', price, 't', floor(extract(epoch from created_at) * 1000)) order by created_at, game, card_id, lang)
+  return coalesce((select jsonb_agg(jsonb_build_object('g', game, 'c', card_id, 'l', lang, 'p', price, 't', floor(extract(epoch from created_at) * 1000), 'a', alert) order by created_at, game, card_id, lang)
                      from watch_items where user_id = uid), '[]');
 end $$;
 

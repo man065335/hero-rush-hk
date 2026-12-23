@@ -107,14 +107,15 @@ const perGame = (name, d) => ({
   read: (g) => { try { return JSON.parse(localStorage.getItem(GAMES[g].store + name)) || d(); } catch { return d(); } },
   put: (g, v) => { const k = GAMES[g].store + name, s = JSON.stringify(v); if (s !== (localStorage.getItem(k) ?? JSON.stringify(d()))) localStorage.setItem(k, s); },
 });
-// 收藏（資料庫：supabase/me.sql）：p = 收藏時嘅最平價，t = 收藏時間
+// 收藏（資料庫：supabase/me.sql）：p = 收藏時嘅最平價，t = 收藏時間，a = 減價通知目標價（喺 App 設定）
 const Watched = (() => {
   const st = perGame('watch', () => ({}));
   return SyncList({
     KEY: 'hr_watch', rpc: 'watch_sync', key: (r) => `${r.g}|${r.c}|${r.l}`, del: ({ g, c, l }) => ({ g, c, l }), full: ['watch full', T('收藏最多 2,000 張卡')],
+    same: (o, r) => (o.p ?? null) === (r.p ?? null) && (r.a === undefined || (o.a ?? null) === r.a), // 冇 a = 舊版存低嘅，唔知有冇目標價，唔好當係取消咗
     own: {
-      load: () => Object.keys(GAMES).flatMap((g) => Object.entries(st.read(g)).map(([k, w]) => { const [c, l] = k.split('|'); return { g, c, l, p: w.p ?? null, t: w.t || 0 }; })),
-      write: (l) => { for (const g of Object.keys(GAMES)) st.put(g, Object.fromEntries(l.filter((r) => r.g === g).map((r) => [`${r.c}|${r.l}`, { p: r.p ?? null, t: r.t }]))); },
+      load: () => Object.keys(GAMES).flatMap((g) => Object.entries(st.read(g)).map(([k, w]) => { const [c, l] = k.split('|'); return { g, c, l, p: w.p ?? null, t: w.t || 0, a: w.a }; })),
+      write: (l) => { for (const g of Object.keys(GAMES)) st.put(g, Object.fromEntries(l.filter((r) => r.g === g).map((r) => [`${r.c}|${r.l}`, { p: r.p ?? null, t: r.t, a: r.a ?? null }]))); },
     },
   });
 })();

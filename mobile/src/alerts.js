@@ -1,6 +1,6 @@
 // 減價通知同新私訊通知。收藏咗嘅卡可以加目標價。App 開住就即刻查；收埋咗就由手機安排喺背景查（一日幾次，時間由系統決定），
 // 到價就用手機本身嘅通知提示，唔經任何推送伺服器（所以唔使 Firebase 同 Apple 推送）。
-// 目標價存喺收藏記錄：`${遊戲}:watch`['卡|語言'].a；'alerted' = 上次通知時嘅價，冇再跌就唔會再煩
+// 目標價存喺收藏記錄（登入咗跟帳號，見 mine.js）：`${遊戲}:watch`['卡|語言'].a；'alerted' = 上次通知時嘅價，冇再跌就唔會再煩
 // 呢個檔由 index.js 載入：背景行嗰陣畫面唔會開，所以淨係可以直接讀手機儲存，唔可以靠 S
 import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -8,7 +8,9 @@ import * as Notifications from 'expo-notifications';
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import { C, GAMES } from './config';
-import { fetchJson } from './files';
+import { fetchJson, getJson } from './files';
+import { unpackCards } from './pack';
+import { toast } from './toast';
 import { api } from './market';
 import { initAuth, user } from './auth';
 import { onReady, setWatchAlert } from './store';
@@ -42,6 +44,10 @@ export async function setDmNotify(on) {
   start();
   return true;
 }
+// 由另一部機同步過嚟嘅目標價冇卡名：查返卡表
+async function titleOf(g, c, l) {
+  try { const x = unpackCards(await getJson(`${GAMES[g].data}cards.json`)).find((y) => y.id === c); return `${x.number} ${(l === 'en' ? x.nameEn || x.nameZh : x.nameZh || x.nameEn) || ''}`.trim(); } catch { return c; }
+}
 async function run() {
   const done = await get('alerted'), next = {};
   for (const g of Object.keys(GAMES)) {
@@ -54,7 +60,7 @@ async function run() {
       if (done[key] && price >= done[key]) { next[key] = done[key]; continue; }
       const [c, l] = k.split('|');
       await Notifications.scheduleNotificationAsync({
-        content: { title: `${w.n || c} 跌到 HK$${price}`, body: `你嘅目標價 HK$${w.a} · 最平：${shops[shop] || shop}`, data: { g, c, l } },
+        content: { title: `${w.n || (await titleOf(g, c, l))} 跌到 HK$${price}`, body: `你嘅目標價 HK$${w.a} · 最平：${shops[shop] || shop}`, data: { g, c, l } },
         trigger: Platform.OS === 'android' ? { channelId: CHANNEL } : null,
       });
       next[key] = price;
@@ -84,15 +90,21 @@ async function start() {
 onReady(start);
 AppState.addEventListener('change', (s) => { if (s === 'active') start(); });
 
+async function allow() {
+  if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync(CHANNEL, { name: '減價通知', importance: Notifications.AndroidImportance.HIGH, lightColor: C.gold });
+  return (await Notifications.requestPermissionsAsync()).granted;
+}
+// 目標價由另一部機同步過嚟（或者登出清走咗）：on = 有冇目標價
+export async function alertsChanged(on) {
+  if (WEB) return;
+  if (on && !(await allow().catch(() => true))) toast('你有減價通知，但手機未准呢個 App 發通知，可以喺手機設定開返');
+  start();
+}
 // 設定目標價（null = 取消）。回傳 false = 手機未准通知
 export async function setAlert(id, a) {
   setWatchAlert(id, a);
   if (WEB) return true;
-  let ok = true;
-  if (a) {
-    if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync(CHANNEL, { name: '減價通知', importance: Notifications.AndroidImportance.HIGH, lightColor: C.gold });
-    ok = (await Notifications.requestPermissionsAsync()).granted;
-  }
+  const ok = !a || (await allow());
   start();
   return ok;
 }

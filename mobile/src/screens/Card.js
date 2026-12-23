@@ -101,7 +101,7 @@ function AlertSheet({ id, visible, onClose }) {
         {cur ? <Btn t="取消通知" style={{ flex: 1 }} onPress={() => save(null)} /> : null}
         <Btn t="儲存" kind="primary" style={{ flex: 2 }} onPress={() => save(Math.round(Number(p) * 10) / 10)} />
       </View>
-      <Hint style={{ lineHeight: 18 }}>淨係計卡舖有貨價。App 收埋咗之後，手機一日會喺背景查幾次，唔係即時。iPhone 如果掃走咗 App，要再開返先會繼續查。</Hint>
+      <Hint style={{ lineHeight: 18 }}>淨係計卡舖有貨價。App 收埋咗之後，手機一日會喺背景查幾次，唔係即時。iPhone 如果掃走咗 App，要再開返先會繼續查。登入咗，目標價會跟住帳號；喺另一部手機改咗，呢部機要開一開 App 先會更新。</Hint>
     </Sheet>
   );
 }

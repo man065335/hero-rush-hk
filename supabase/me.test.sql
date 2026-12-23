@@ -17,6 +17,14 @@ begin
   log := log || ' watch:' || (jsonb_array_length(r)=2 and (r->0->>'p')::numeric=120.55 and (r->0->>'t')::numeric=1700000000000 and r->1->'p'='null');
   r := watch_sync('[{"g":"one-piece","c":"TST-001","l":"ja","p":80}]','[]',true); log := log || ' wmerge:' || ((r->0->>'p')::numeric=120.55);
   r := watch_sync('[{"g":"one-piece","c":"TST-001","l":"ja","p":80}]','[{"g":"yugioh","c":"TST-009","l":"ja"}]'); log := log || ' wset:' || (jsonb_array_length(r)=1 and (r->0->>'p')::numeric=80);
+  -- 目標價：設定、舊版冇傳就照留、取消、亂填當冇、登入合併
+  r := watch_sync('[{"g":"one-piece","c":"TST-001","l":"ja","p":80,"a":60.5}]'); log := log || ' aset:' || ((r->0->>'a')::numeric=60.5);
+  r := watch_sync('[{"g":"one-piece","c":"TST-001","l":"ja","p":75}]'); log := log || ' akeep:' || ((r->0->>'a')::numeric=60.5 and (r->0->>'p')::numeric=75);
+  r := watch_sync('[{"g":"one-piece","c":"TST-001","l":"ja","p":80,"a":10}]','[]',true); log := log || ' amerge:' || ((r->0->>'a')::numeric=60.5);
+  r := watch_sync('[{"g":"one-piece","c":"TST-001","l":"ja","p":80,"a":null}]'); log := log || ' aoff:' || (r->0->'a'='null');
+  r := watch_sync('[{"g":"one-piece","c":"TST-001","l":"ja","p":80,"a":10}]','[]',true); log := log || ' amove:' || ((r->0->>'a')::numeric=10);
+  r := watch_sync('[{"g":"one-piece","c":"TST-001","l":"ja","p":80,"a":-5}]'); log := log || ' abad:' || (r->0->'a'='null');
+  log := log || ' aexport:' || (my_export()->'favourites'->0 ? 'alert');
   begin perform watch_sync((select jsonb_agg(jsonb_build_object('g','one-piece','c','ZZZ-'||i,'l','ja')) from generate_series(1,2000) i)); log := log||' wfull:false'; exception when others then log := log||' wfull:'||(sqlerrm='watch full'); end;
   -- 牌組
   r := deck_sync('[{"g":"one-piece","i":"dabc1","n":"  紅魯夫  ","c":{"TST-001":4},"p":{"TST-001":12.5}},{"g":"digimon","i":"dabc2","n":"","c":{"TST-002":1}}]');
