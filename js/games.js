@@ -3,7 +3,7 @@
 const GAMES = {
   'hero-rush': {
     title: 'Marvel Hero Rush', short: 'Hero Rush', zh: '漫威超英擊戰', logo: 'MARVEL HERO RUSH',
-    data: '/data/', store: 'hr_', pngKey: 'herorush-deck',
+    data: '/data/', store: 'hr_', pngKey: 'herorush-deck', scan: true,
     langs: { en: '英文版', zh: '簡中版' },
     setOrder: ['BP', 'SP', 'LP', 'SD', 'CB', 'EB', 'TB', 'PB'],
     rarOrder: ['C', 'R', 'SR', 'UR', 'GR', 'ER', 'CR', 'PR', 'TR', 'MR', 'SEC', 'HR'],

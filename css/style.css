@@ -660,7 +660,7 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .scanCols .hint { margin: 0; }
 #scanLang { min-height: 40px; }
 #scanList { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 56vh; }
-#scanList li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+#scanList li { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 #scanList li > img { flex: none; width: 66px; aspect-ratio: 5 / 7; border-radius: 5px; object-fit: cover; background: var(--panel2); }
 #scanList .n { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 #scanList small { color: var(--muted); }
@@ -668,10 +668,11 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 #scanList .q button { width: 40px; min-height: 40px; padding: 0; font-size: calc(18px * var(--fs, 1)); }
 #scanList .q b { min-width: 1.4em; text-align: center; }
 #scanList select { align-self: flex-start; min-height: 36px; }
-.scanVers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.scanVers button { width: 48px; padding: 2px; border: 2px solid transparent; border-radius: 7px; background: none; }
+.scanVers { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.scanVers button { width: 60px; min-height: 0; padding: 2px; border: 2px solid transparent; border-radius: 7px; background: none; }
 .scanVers button.on { border-color: var(--price); }
 .scanVers img { display: block; width: 100%; aspect-ratio: 5 / 7; border-radius: 4px; object-fit: cover; }
+.scanVers small { display: block; padding-top: 2px; font-size: calc(11px * var(--fs, 1)); line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 #scanAdd { min-height: 48px; font-size: calc(16px * var(--fs, 1)); }
 @media (max-width: 860px) {
   .scanCols { grid-template-columns: minmax(0, 1fr); }

@@ -8,12 +8,13 @@ const Scan = (() => {
 
   const load = () => (ready ||= (async () => {
     const r = await fetch(`${GAME.data}scan.json`); if (!r.ok) throw new Error(r.status);
-    const d = await r.json(), b = Uint8Array.from(atob(d.b), (c) => c.charCodeAt(0));
+    const d = await r.json(), bin = (s) => s && Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer, at = new Map(d.ids.map((k, i) => [k, i]));
     ids = d.ids.map((k) => { const [id, l] = k.split('|'); return { id, l }; });
     worker = new Worker('/js/scan-worker.js');
     worker.onmessage = ({ data: m }) => { const j = jobs.get(m.id); if (!j) return; if (m.p) { tick?.(m.p); return; } jobs.delete(m.id); j.ok(m.found); };
     worker.onerror = (e) => { for (const j of jobs.values()) j.bad(e); jobs.clear(); };
-    worker.postMessage({ codes: b.buffer, nums: ids.map((x) => S.byId.get(x.id)?.number || x.id) }, [b.buffer]);
+    // pair = 同一張卡嘅另一個語言喺邊
+    worker.postMessage({ codes: bin(d.b), mask: bin(d.m), text: bin(d.t), pair: d.t && ids.map((x) => at.get(`${x.id}|${x.l === 'en' ? 'zh' : 'en'}`) ?? -1), nums: ids.map((x) => S.byId.get(x.id)?.number || x.id) });
   })().catch((e) => { ready = null; throw e; }));
   const ask = (cv, frame) => new Promise((ok, bad) => {
     const px = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data.buffer, id = ++seq;
@@ -44,7 +45,7 @@ const Scan = (() => {
   }
   const shot = Object.assign(document.createElement('canvas'), { width: W, height: H });
   async function loop() {
-    const v = $('#scanVideo'); let last = '', miss = 0;
+    const v = $('#scanVideo'); let last = null, miss = 0; // last = 上一張卡（連埋同圖嘅編號）
     try { await load(); } catch { stop(); say(T('載入唔到認卡資料，請再試')); return; }
     while (camOn) {
       if (v.videoWidth) {
@@ -53,10 +54,10 @@ const Scan = (() => {
         shot.getContext('2d', { willReadFrequently: true }).drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, W, H);
         let f = []; try { f = await ask(shot, { x: W / 2, y: H / 2, h: H * FRAME }); } catch { stop(); say(T('認卡出錯，請再試')); return; }
         if (!camOn) return;
-        const no = f[0] && S.byId.get(ids[f[0].best[0]].id)?.number;
+        const nos = f[0]?.best.map((i) => S.byId.get(ids[i].id)?.number), no = nos?.[0];
         $('#scanStage').classList.toggle('hit', !!no);
-        if (no) { miss = 0; if (no !== last) { last = no; add(f[0]); navigator.vibrate?.(40); } } // 同一張卡擺住唔郁只計一次
-        else if (++miss > 3 && last) { last = ''; say(T('將下一張卡放入框入面。')); }
+        if (no) { miss = 0; if (!last?.includes(no)) { add(f[0]); navigator.vibrate?.(40); } last = nos; } // 同一張卡擺住唔郁只計一次
+        else if (++miss > 3 && last) { last = null; say(T('將下一張卡放入框入面。')); }
       }
       await new Promise((r) => setTimeout(r, 120));
     }
@@ -93,7 +94,7 @@ const Scan = (() => {
     // 有第二個編號都好似（例如同一幅圖再版），一齊俾人揀
     const all = [...r.best, ...(r.gap < 0.12 ? r.others.slice(0, 3) : [])].map((i) => ids[i]).filter((x) => S.byId.has(x.id));
     if (!all.length) return false;
-    const { id, l } = all[0], c = S.byId.get(id), had = list.find((x) => S.byId.get(x.id).number === c.number && x.l === l);
+    const { id } = all[0], c = S.byId.get(id), l = all[0].l && (c.cardType === 'impact' ? S.lang : all[0].l), had = list.find((x) => x.ids.includes(id) && x.l === l); // 衝擊卡兩個語言一模一樣，跟用戶揀嘅語言
     if (had) had.q = Math.min(999, had.q + 1); else list.unshift({ id, ids: [...new Set(all.map((x) => x.id))], q: 1, l });
     say(T(had ? '再加一張：{c}' : '認到：{c}', { c: `${c.number} ${nm(c, l || lang({}))}` }));
     draw();
@@ -107,9 +108,9 @@ const Scan = (() => {
       const c = S.byId.get(x.id), l = lang(x), v = Own.value(GAME_ID, x.id, l);
       return `<li data-i="${i}"><img src="${pic(c, l)}" alt=""><div class="n"><small data-noi18n>${esc(c.number)} ${rarTag(c.rarity)}</small><b data-noi18n>${esc(nm(c, l))}</b>
         <small>${v ? money(v) : T('未有價')}</small>
-        ${x.l ? `<select data-l aria-label="${T('語言版本')}">${Object.entries(GAME.langs).map(([k, t]) => `<option value="${k}"${k === l ? ' selected' : ''}>${esc(T(t))}</option>`).join('')}</select>` : ''}
-        ${x.ids.length > 1 ? `<div class="scanVers" role="group" aria-label="${T('揀版本')}">${x.ids.map((k) => { const d = S.byId.get(k); return `<button type="button" data-v="${esc(k)}" class="${k === x.id ? 'on' : ''}" aria-pressed="${k === x.id}" title="${esc(`${d.number} ${d.rarity} ${nm(d, l)}`)}"><img loading="lazy" src="${pic(d, l)}" alt="${esc(`${d.number} ${d.rarity}`)}"></button>`; }).join('')}</div>` : ''}</div>
-        <div class="q"><button type="button" data-q="-1" aria-label="${T('減一張')}">−</button><b data-noi18n>${x.q}</b><button type="button" data-q="1" aria-label="${T('加一張')}">＋</button></div></li>`;
+        ${x.l ? `<select data-l aria-label="${T('語言版本')}">${Object.entries(GAME.langs).map(([k, t]) => `<option value="${k}"${k === l ? ' selected' : ''}>${esc(T(t))}</option>`).join('')}</select>` : ''}</div>
+        <div class="q"><button type="button" data-q="-1" aria-label="${T('減一張')}">−</button><b data-noi18n>${x.q}</b><button type="button" data-q="1" aria-label="${T('加一張')}">＋</button></div>
+        ${x.ids.length > 1 ? `<div class="scanVers" role="group" aria-label="${T('揀版本')}">${x.ids.map((k) => { const d = S.byId.get(k); return `<button type="button" data-v="${esc(k)}" class="${k === x.id ? 'on' : ''}" aria-pressed="${k === x.id}" aria-label="${esc(`${d.number} ${d.rarity} ${nm(d, l)}`)}"><img loading="lazy" src="${pic(d, l)}" alt=""><small data-noi18n>${esc(`${setCode(d.set)} ${d.rarity}`)}</small></button>`; }).join('')}</div>` : ''}</li>`;
     }).join('');
     const n = list.reduce((a, x) => a + x.q, 0);
     $('#scanAdd').disabled = !n; $('#scanAdd').textContent = n ? T('加入卡冊（{n} 張）', { n }) : T('加入卡冊');

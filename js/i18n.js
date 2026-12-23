@@ -773,7 +773,7 @@ const EN = {
   // ---- 影相加卡 ----
   '影相加卡': 'Scan cards', '試用': 'Beta', '開鏡頭': 'Open camera', '揀相': 'Choose photos', '語言版本': 'Language', '揀版本': 'Choose version',
   '相只會喺你部機度認，唔會上傳。一張相可以有幾張卡，每張卡要影到成張、唔好太細。': 'Photos are read on your device and never uploaded. One photo can hold several cards; show each card in full and not too small.',
-  '同一張卡有幾個版本，撳圖揀返啱嗰個。': 'Some cards have several versions. Tap the picture that matches.',
+  '有幾個版本，或者唔同系列用同一幅圖，撳圖揀返啱嗰個。': 'Some cards have several versions, or share the same art in different sets. Tap the right one.',
   '加入卡冊': 'Add to collection', '加入卡冊（{n} 張）': 'Add to collection ({n})', '已加入卡冊：{n} 張': 'Added {n} cards to your collection', '減一張': 'One fewer', '加一張': 'One more',
   '開緊鏡頭…': 'Opening camera…', '將卡放入框入面，會自動認。': 'Fit the card in the frame. It is recognised automatically.', '將下一張卡放入框入面。': 'Fit the next card in the frame.',
   '未有鏡頭權限。可以喺瀏覽器設定開返，或者直接揀相。': 'No camera permission. Turn it on in your browser settings, or choose photos.', '呢部機用唔到鏡頭，可以直接揀相。': 'No camera available here. Choose photos instead.',
