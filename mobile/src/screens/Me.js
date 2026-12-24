@@ -76,7 +76,7 @@ export default function Me({ navigation }) {
         <View style={{ flexDirection: 'row' }}>{quad('star-outline', '收藏', favs().length, go('Watch'))}{V}{quad('mail-outline', '信箱', CH.n + todo.news, go('Chats'), true)}</View>
       </View>
       {panel('收卡', [['cart-outline', '購物車', cartRows().length, go('Trade', { tab: 'list' })], ['search-outline', '搵卡買', 0, go('Trade', { tab: 'feed' })], ['heart-outline', '徵求卡', 0, go('Post', { type: 'want' })], ['checkbox-outline', '齊卡進度', 0, go('Sets')]])}
-      {panel('放卡', [['pricetag-outline', '放售', 0, go('Post', { type: 'sell' })], ['reader-outline', '我的帖子', mine, go('Trade', { tab: 'mine' })], ['receipt-outline', '成交紀錄', todo.ask + todo.rate, go('Deals')]])}
+      {panel('放卡', [['pricetag-outline', '放售', 0, go('Post', { type: 'sell' })], ['camera-outline', '影相放售', 0, go('Scan', { sell: true })], ['reader-outline', '我的帖子', mine, go('Trade', { tab: 'mine' })], ['receipt-outline', '成交紀錄', todo.ask + todo.rate, go('Deals')]])}
       {panel('', [['swap-horizontal', '切換遊戲', 0, () => setGames(true)], ['settings-outline', '設定', 0, go('Settings')], ['globe-outline', '開網站版', 0, () => open(SITE)]])}
       <Hint style={{ lineHeight: 19 }}>測試版，連去測試場資料庫。{'\n'}價格只供參考，海外價以每日匯率換算，未計運費。{'\n'}卡圖及卡名版權屬 {game().copyright}。本 App 與任何卡店或遊戲公司無關。</Hint>
       <GameSheet visible={games} onClose={() => setGames(false)} />

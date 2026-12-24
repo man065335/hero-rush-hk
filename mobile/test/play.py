@@ -1,6 +1,6 @@
 # 影相加卡、同電腦打（逐頁巡查喺 walk.py，兩份喺兩部模擬器同時行）
 from phone import *
-import struct, zlib
+import math, struct, zlib
 
 def ui():  # testID → (位置, 讀屏字, 撳唔撳得)
     sh('uiautomator dump /sdcard/ui.xml'); o = {}
@@ -41,11 +41,16 @@ def play(steps, acts=3):  # 照畫面撳：有得做就做，返返打完未
     return False
 def score(): return [d for t, d, b in nodes() if re.search(r'\d+ 張$', d)]
 
-def photo(b, out='card.png'):  # 由畫面剪一忽做「相」（唔使裝圖片套件），放入相簿
+def photo(b, out='card.png', turn=0.14):  # 由畫面剪一忽，打斜 8 度做「相」（唔使裝圖片套件），放入相簿
     raw = adb('exec-out', 'screencap'); w, h = struct.unpack('<II', raw[:8]); o = len(raw) - w * h * 4; x0, y0, x1, y1 = max(0, b[0]), max(0, b[1]), min(w, b[2]), min(h, b[3])
-    px = b''.join(b'\0' + raw[o + (y * w + x0) * 4:o + (y * w + x1) * 4] for y in range(y0, y1)); chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
-    open(out, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', x1 - x0, y1 - y0, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(px, 1)) + chunk(b'IEND', b''))
-    sh('mkdir -p /sdcard/Pictures'); adb('push', out, '/sdcard/Pictures/card.png'); print('photo', x1 - x0, y1 - y0, sh('content call --method scan_volume --uri content://media --arg external_primary').strip())
+    c, s, W, H = math.cos(turn), math.sin(turn), x1 - x0, y1 - y0; W2, H2 = int(W * c + H * s), int(W * s + H * c); px = bytearray()
+    for y in range(H2):
+        px += b'\0'
+        for x in range(W2):
+            dx, dy = x - W2 / 2, y - H2 / 2; u, v = int(dx * c + dy * s + W / 2), int(dy * c - dx * s + H / 2); i = o + ((y0 + v) * w + x0 + u) * 4; px += raw[i:i + 4] if 0 <= u < W and 0 <= v < H else b'\xb4\xa0\x8c\xff'
+    chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    open(out, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', W2, H2, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(bytes(px), 1)) + chunk(b'IEND', b''))
+    sh('mkdir -p /sdcard/Pictures'); adb('push', out, '/sdcard/Pictures/card.png'); print('photo', W2, H2, sh('content call --method scan_volume --uri content://media --arg external_primary').strip())
 def pick(name, want='^搵到 1 張卡'):
     tap('^揀相$', wait=5); shot('picker-' + name); tap('^(Photo|Screenshot|Image|Media)\\b.* (taken|on) ', wait=2); tap(r'^(Add|Done)\b', wait=0); t = time.time(); find(want, 120); print('SCAN', name, round(time.time() - t, 1), 's'); time.sleep(3); shot('scan-' + name); print('SCANNED BP01-001', bool(seen('BP01-001')))
 
@@ -70,7 +75,11 @@ def scan():  # 影低 App 自己嘅卡牌詳情當相，再由相簿揀返
         if seen('^揀相$'): break
         back()
     find('^揀相$', 10); time.sleep(8); shot('camera-back'); print('FAKE SCENE', 'false card' if seen('^搵到 ') else 'ok')
-    pick('found'); tap('^加入卡冊（', wait=1); shot('scan-added'); find('^總值'); find('BP01-001')
+    pick('found')
+    # 放售：價錢自動填、由原相剪返張卡出嚟（要轉正）；未登入都睇到，撳放帖先叫登入
+    tap('^放售（1 張）$', wait=3); find('^影相放售$'); find('^移除卡相 1$', 60); time.sleep(2); shot('sell-form'); print('SELL PRICE', [t for t, d, b in nodes() if t.startswith('建議 HK')])
+    tap('^放帖$', last=True); find('^登入 ID 或電郵$'); shot('sell-login'); back(); find('^移除卡相 1$'); back()
+    tap('^加入卡冊（', wait=1); shot('scan-added'); find('^總值'); find('BP01-001')
     # One Piece 索引最大（2.3 MB）：載入到、唔死機，亦唔可以將 Hero Rush 卡亂認
     tap('^影相加卡', wait=3); tap('^One Piece$'); pick('one-piece', '^喺張相搵唔到'); tap('^Hero Rush$'); back()
     # 冇網絡都認到（索引存咗喺手機）

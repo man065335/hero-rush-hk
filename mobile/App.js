@@ -90,7 +90,7 @@ export default function App() {
           <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
           <Stack.Screen name="Card" component={Card} options={{ title: '卡牌詳情' }} />
           <Stack.Screen name="Box" component={Box} options={{ title: '盒價' }} />
-          <Stack.Screen name="Post" component={Post} options={{ title: '放帖' }} />
+          <Stack.Screen name="Post" component={Post} options={({ route }) => ({ title: route.params?.from === 'scan' ? '影相放售' : '放帖' })} />
           <Stack.Screen name="Checkout" component={Checkout} options={({ route }) => ({ title: route.params?.mode === 'sell' ? '放售' : '結算' })} />
           <Stack.Screen name="Login" component={Login} options={{ title: '登入／註冊' }} />
           <Stack.Screen name="Chats" component={Chats} options={{ title: '信箱' }} />
@@ -102,7 +102,7 @@ export default function App() {
           <Stack.Screen name="Shops" component={Info} options={{ title: '香港卡舖' }} />
           <Stack.Screen name="Own" component={Own} options={{ title: '我的卡冊' }} />
           {/* 呢兩頁用到先載入，開 App 唔會慢咗 */}
-          <Stack.Screen name="Scan" getComponent={() => require('./src/screens/Scan').default} options={{ title: '影相加卡（試用）' }} />
+          <Stack.Screen name="Scan" getComponent={() => require('./src/screens/Scan').default} options={({ route }) => ({ title: route.params?.sell ? '影相放售（試用）' : '影相加卡（試用）' })} />
           <Stack.Screen name="Battle" getComponent={() => require('./src/screens/Battle').default} options={{ title: '同電腦打（試用）' }} />
           <Stack.Screen name="Sets" component={Sets} options={{ title: '齊卡進度' }} />
           <Stack.Screen name="SetOne" component={SetOne} options={{ title: '仲欠嘅卡' }} />

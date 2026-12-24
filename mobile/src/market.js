@@ -94,15 +94,16 @@ async function shrink(p, no) {
 }
 export async function uploadPhotos(photos, no) { // no = 會員編號
   if (!photos.length) return null;
-  const dir = hex(16), names = [];
-  for (const [i, p] of photos.entries()) {
-    const name = `${dir}/${i}.jpg`, uri = await shrink(p, no), url = `${SUPABASE_URL}/storage/v1/object/listing-photos/${name}`;
+  const names = [];
+  for (const p of photos) {
+    if (p.name) { names.push(p.name); continue; } // 傳咗嘅記低名：幾個帖共用，或者失敗再撳，都唔使傳多次
+    const name = `${hex(16)}/0.jpg`, uri = await shrink(p, no), url = `${SUPABASE_URL}/storage/v1/object/listing-photos/${name}`;
     const headers = { ...(await auth()), 'Content-Type': 'image/jpeg', 'x-upsert': 'false' };
     const res = Platform.OS === 'web'
       ? await fetch(url, { method: 'POST', headers, body: await (await fetch(uri)).blob() })
       : await new File(uri).upload(url, { httpMethod: 'POST', uploadType: UploadType.BINARY_CONTENT, headers });
     if (res.status >= 300) throw new Error('上載相片失敗，請再試');
-    names.push(name);
+    names.push((p.name = name));
   }
   return names;
 }
