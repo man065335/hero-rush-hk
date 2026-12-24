@@ -16,11 +16,11 @@ export function T({ s, c = C.text, b, style, ...p }) {
 export const Icon = ({ n, s = 20, c = C.text }) => <Ionicons name={n} size={s} color={c} />;
 export const Hint = (p) => <T s={12} c={C.muted} {...p} />;
 
-export function Btn({ t, icon, onPress, kind, busy, disabled, style, label }) {
+export function Btn({ t, icon, onPress, kind, busy, disabled, style, label, id }) {
   const bg = kind === 'primary' ? C.accent : kind === 'ghost' ? 'transparent' : C.panel2;
   const fg = kind === 'ghost' ? C.muted : kind === 'primary' ? '#fff' : C.text;
   return (
-    <Pressable onPress={onPress} disabled={busy || disabled} accessibilityRole="button" accessibilityLabel={label || t} android_ripple={{ color: '#80808044' }}
+    <Pressable testID={id} onPress={onPress} disabled={busy || disabled} accessibilityRole="button" accessibilityLabel={label || t} android_ripple={{ color: '#80808044' }}
       style={[st.btn, { backgroundColor: bg, borderColor: kind === 'primary' ? C.accent : kind === 'ghost' ? 'transparent' : C.line, opacity: disabled ? 0.45 : 1 }, style]}>
       {busy ? <ActivityIndicator color={fg} size="small" /> : icon ? <Icon n={icon} s={18} c={fg} /> : null}
       {t ? <T b c={fg} numberOfLines={1}>{t}</T> : null}

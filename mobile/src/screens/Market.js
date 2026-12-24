@@ -92,6 +92,7 @@ export default function Market({ navigation }) {
           <Icon n="search" s={17} c={C.muted} />
           <TextInput value={f.q} onChangeText={(q) => set({ q })} placeholder="搜尋卡名、編號或系列" placeholderTextColor={C.muted} accessibilityLabel="搜尋卡名、編號或系列" returnKeyType="search" autoCorrect={false} style={[{ flex: 1, color: C.text, fontSize: 15 * fs(), padding: 0, minWidth: 0 }, NO_OUTLINE]} />
           {f.q ? <Pressable onPress={() => set({ q: '' })} hitSlop={10} accessibilityRole="button" accessibilityLabel="清除搜尋"><Icon n="close-circle" s={18} c={C.muted} /></Pressable> : null}
+          {game().scan ? <Pressable onPress={() => navigation.navigate('Scan')} hitSlop={10} accessibilityRole="button" accessibilityLabel="影相加卡"><Icon n="camera-outline" s={23} /></Pressable> : null}
         </View>
         <Btn icon={rows ? 'grid' : 'list'} label={rows ? '格仔顯示' : '列表顯示'} onPress={() => setListMode(rows ? 'grid' : 'list')} />
         <Btn icon="options" label="篩選" t={on ? String(on) : ''} kind={on ? 'primary' : ''} onPress={() => { Keyboard.dismiss(); setSheet(true); }} />

@@ -17,7 +17,7 @@ import { dmNotify, setDmNotify } from '../alerts';
 import { oops, toast } from '../toast';
 import { confirm } from './Listing';
 
-const CUR_NAME = { HKD: '港幣', SGD: '新加坡元', MYR: '馬來西亞令吉', TWD: '新台幣', PHP: '菲律賓披索', USD: '美元', CNY: '人民幣' };
+const CUR_NAME = { HKD: '港幣', SGD: '新加坡元', MYR: '馬來西亞令吉', TWD: '新台幣', PHP: '菲律賓披索', USD: '美元', JPY: '日圓', CNY: '人民幣' };
 
 function Info() {
   const [v, setV] = useState({ nickname: '', phone: '', area: '', ...CH.info }), [busy, setBusy] = useState(false);

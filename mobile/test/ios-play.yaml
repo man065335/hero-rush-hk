@@ -1,0 +1,135 @@
+appId: hk.cardprice.native.test
+---
+# 影相加卡、同電腦打。上一步影低咗 App 自己嘅高達卡詳情頁，放咗入相簿
+- launchApp
+- extendedWaitUntil:
+    visible: "熱門單卡"
+    timeout: 60000
+- tapOn:
+    text: "我的, tab.*"
+- tapOn:
+    text: "影相加卡"
+- extendedWaitUntil:
+    visible: "揀相"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "31-scan"
+# 模擬器冇相機：唔可以死機，要有提示
+- tapOn: "影相"
+- tapOn:
+    text: "Allow|允許"
+    optional: true
+- takeScreenshot: "31b-no-camera"
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn: "揀相"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: "32-picker"
+- tapOn:
+    text: ".*(Screenshot|Photo|Image).*December.*"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: "32b-picked"
+- tapOn:
+    text: "Add|Done|加入"
+- extendedWaitUntil:
+    visible: "搵到 1 張卡.*"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "33-scan-found"
+- tapOn:
+    text: "加入卡冊（1 張）"
+- takeScreenshot: "34-scan-added"
+- extendedWaitUntil:
+    visible: "總值.*"
+    timeout: 30000
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: ".*轉遊戲.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: ".*Hero Rush.*"
+    index: 0
+- tapOn:
+    text: "牌組, tab.*"
+- tapOn:
+    text: "同電腦打.*"
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "35-battle-setup"
+- scrollUntilVisible:
+    element:
+      text: "開始對戰"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "開始對戰"
+- extendedWaitUntil:
+    visible:
+      id: "n0"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "36-battle-start"
+- tapOn:
+    id: "n0"
+# 電腦先攻嗰陣要等佢行完
+- repeat:
+    while:
+      notVisible: "你嘅行動階段.*"
+    times: 25
+    commands:
+      - tapOn:
+          text: "唔應對|唔使|確定.*|開始攻擊"
+          optional: true
+          waitToSettleTimeoutMs: 500
+- takeScreenshot: "37-battle-main"
+- tapOn:
+    text: ".* 撳得"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "a0"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "38-battle-sheet"
+- tapOn:
+    id: "a0"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "39-battle-acted"
+# 打多兩個回合：有位揀位，有得做就做，冇就去下一步
+- repeat:
+    times: 10
+    commands:
+      - runFlow:
+          when:
+            visible: ".* 揀呢度"
+          commands:
+            - tapOn:
+                text: ".* 揀呢度"
+                index: 0
+      - tapOn:
+          id: "n0"
+          optional: true
+          waitToSettleTimeoutMs: 800
+- takeScreenshot: "40-battle-later"
+# 離開再返嚟，要接得返
+- tapOn:
+    text: "返回"
+- tapOn:
+    text: "同電腦打.*"
+- extendedWaitUntil:
+    visible: "繼續上一局"
+    timeout: 30000
+- takeScreenshot: "41-battle-resume"
+- tapOn: "繼續上一局"
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "42-battle-resumed"

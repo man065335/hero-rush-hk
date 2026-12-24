@@ -19,6 +19,13 @@ export function saveOwn(r) {
   return true;
 }
 export const delOwn = (r) => set(S.owned.filter((x) => ownKey(x) !== ownKey(r)));
+// 一次過加幾張（影相認卡）：本身有嘅加張數，買入價唔郁。list = [{ g, c, l, q }]（同網站 js/own.js 嘅 add 一致）
+export function addOwn(list) {
+  const l = S.owned.map((r) => ({ ...r })), at = new Map(l.map((r) => [ownKey(r), r]));
+  for (const r of list) { const had = at.get(ownKey(r)); if (had) had.q = Math.min(999, had.q + r.q); else { const x = { ...r, p: null, t: Date.now() }; l.push(x); at.set(ownKey(x), x); } }
+  if (l.length > MAX) { toast('卡冊最多 2,000 款卡'); return false; }
+  set(l); return true;
+}
 
 // 估值：香港卡舖有貨最低價 → 全部冇貨就用標價 → 寶可夢冇香港價就用海外參考價（os）。唔計玩家放售價
 export function quote(g, id, lang) {

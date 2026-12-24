@@ -22,11 +22,14 @@ keep() { find ~/.maestro/tests -name '[0-9][0-9]*-*.png' -exec cp {} shots/ \; ;
 trap keep EXIT
 run() {
   # 雲端 Mac 有時慢到測試工具自己卡住：成個流程由頭重跑一次先當失敗，第一次停喺邊會印出嚟
-  walk "$1" || { xcrun simctl io "$DEV" screenshot "shots/first-try-$1.png" || true; { siri || [ "$1" = light ]; } && echo "FIRST TRY FAILED ($1), running the whole flow once more" && sleep 30 && walk "$1"; } || { xcrun simctl io "$DEV" screenshot shots/failed.png; maestro --device "$DEV" hierarchy > shots/hierarchy.json 2>/dev/null; python3 test/labels.py shots/hierarchy.json; crash; exit 1; }
+  walk "$1" || { xcrun simctl io "$DEV" screenshot "shots/first-try-$1.png" || true; { siri || [ "$1" != dark ]; } && echo "FIRST TRY FAILED ($1), running the whole flow once more" && sleep 30 && walk "$1"; } || { xcrun simctl io "$DEV" screenshot shots/failed.png; maestro --device "$DEV" hierarchy > shots/hierarchy.json 2>/dev/null; python3 test/labels.py shots/hierarchy.json; crash; exit 1; }
 }
 run light
 xcrun simctl ui "$DEV" appearance dark; sleep 2
 run dark
+# 影相加卡、同電腦打：影低而家開住嗰張卡嘅詳情頁，放入相簿，等陣揀返嚟認
+xcrun simctl io "$DEV" screenshot card.png; xcrun simctl addmedia "$DEV" card.png; sleep 3
+run play
 # 重開 6 次，每次都要仲開住
 for i in 1 2 3 4 5 6; do
   xcrun simctl terminate "$DEV" $ID || true

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, Share, View } from 'react-native';
 import { C } from '../config';
-import { deck, deckRows, deckText, deleteDeck, money, nameOf, newDeck, offers, pickDeck, renameDeck, S, setMyPrice, setQty, shopName, switchGame, useS } from '../store';
+import { deck, deckRows, deckText, deleteDeck, game, money, nameOf, newDeck, offers, pickDeck, renameDeck, S, setMyPrice, setQty, shopName, switchGame, useS } from '../store';
 import { deckMatches } from '../market';
 import { Btn, CardImg, Empty, Field, Hint, Qty, Rar, Select, Sheet, st, T } from '../ui';
 import { toast } from '../toast';
@@ -35,6 +35,7 @@ export default function Deck({ navigation }) {
               <Btn t="新增" style={{ flex: 1 }} onPress={() => newDeck()} /><Btn t="改名" style={{ flex: 1 }} onPress={() => setName(deck().name)} />
               <Btn t="複製" style={{ flex: 1 }} onPress={() => newDeck(deck().name + ' 副本', deck().cards, deck().prices)} /><Btn t="刪除" style={{ flex: 1 }} onPress={() => confirm(`刪除牌組「${deck().name}」？`, '刪除', deleteDeck)} />
             </View>
+            {game().battle ? <Btn kind="primary" icon="game-controller" t="同電腦打（試用）" onPress={() => navigation.navigate('Battle')} /> : null}
             <View style={[st.panel, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
               <View style={{ flexShrink: 1 }}><T b>共 {count} 張／{rows.length} 款</T>{missing ? <Hint>{missing} 款未有價錢</Hint> : null}</View><T s={22} b c={C.price}>{money(total)}</T>
             </View>

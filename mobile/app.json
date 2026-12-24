@@ -2,14 +2,14 @@
   "expo": {
     "name": "卡牌格價（測試）",
     "slug": "cardprice",
-    "version": "0.21.0",
+    "version": "0.22.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "hk.cardprice.native.test",
-      "buildNumber": "15",
+      "buildNumber": "16",
       "infoPlist": {
         "CFBundleDevelopmentRegion": "zh-Hant-HK",
         "CFBundleLocalizations": ["zh-Hant-HK"],
@@ -27,7 +27,7 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 19
+      "versionCode": 20
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -57,8 +57,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "用嚟揀卡牌相片放帖",
-          "cameraPermission": "用嚟影卡牌相片放帖",
+          "photosPermission": "用嚟揀卡牌相片放帖，同埋認相入面係咩卡",
+          "cameraPermission": "用嚟影卡牌相片放帖，同埋認係咩卡",
           "microphonePermission": false
         }
       ],
