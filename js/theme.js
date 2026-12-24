@@ -3,7 +3,7 @@
 const Theme = (() => {
   const LIST = [['auto', '跟裝置設定'], ['dark', '深灰'], ['black', '純黑'], ['navy', '深藍'], ['green', '深綠'], ['light', '明亮'], ['cream', '米色']];
   const mq = matchMedia('(prefers-color-scheme: light)');
-  const get = () => { const v = localStorage.getItem('hr_theme'); return LIST.some(([k]) => k === v) ? v : 'dark'; };
+  const get = () => { const v = localStorage.getItem('hr_theme'); return LIST.some(([k]) => k === v) ? v : 'auto'; }; // 未揀過就跟裝置，同 App 一樣
   const real = (v) => (v === 'auto' ? (mq.matches ? 'light' : 'dark') : v);
   // 字體大細：CSS 每個字級都乘咗 --fs（css/theme.css）
   const SIZES = [['', '標準'], ['lg', '大'], ['xl', '特大']];
