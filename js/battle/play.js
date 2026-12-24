@@ -99,7 +99,7 @@ function over(win, how) {
   const s = B.g.s; dlg(`<div class="btOver ${win ? 'lose' : 'win'}"><h2>${win ? T('電腦贏咗') : T('你贏咗！')}</h2><p>${esc(how)} · ${T('打咗 {n} 個回合', { n: s.n })}</p><p class="score"><b>${s.pl[0].rp}</b> : <b>${s.pl[1].rp}</b></p></div><div class="btBtns wide"><button type="button" class="primary" data-n>${T('再打一局')}</button><button type="button" data-l>${T('換牌組')}</button>${closeBtn('睇返枱面')}</div>`,
     (e) => { if (e.target.closest('[data-n]')) B.again(); if (e.target.closest('[data-l]')) { $('#dlg').close(); B.leave(); back(); } });
 }
-function back() { $('#table').hidden = $('#more').hidden = true; $('#setup').hidden = $('#uiLang').hidden = false; document.body.classList.remove('live'); $('#ttl').innerHTML = `${T('同電腦打 Hero Rush')} <span class="tag">${T('試用')}</span>`; setup(); }
+function back() { $('#table').hidden = $('#more').hidden = true; $('#setup').hidden = $('#uiLang').hidden = false; document.body.classList.remove('live'); $('#ttl').textContent = T('同電腦打（試用）'); setup(); }
 
 // ---------- 開始之前 ----------
 function setup() {

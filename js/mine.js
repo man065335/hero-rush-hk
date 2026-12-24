@@ -37,10 +37,10 @@ const Mine = (() => {
       return `<li><button type="button" data-mine="${esc(`${r.g}|${r.c}|${r.l}`)}">
         ${c ? `<img loading="lazy" src="${esc(HR_IMG(zh || c.imageUrl))}" alt="">` : '<span class="noImg"></span>'}
         <span class="n" data-noi18n><small>${esc(c?.number || r.c)} ${c ? rarTag(c.rarity) : ''} <span class="tag">${esc(T(GAMES[r.g].langs[r.l] || r.l))}</span></small>
-          <b>${esc(c ? (r.l === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || r.c : T('載入緊…'))}</b><small>${esc(GAMES[r.g].title)}${fav && r.a ? ` · ${T('跌到 HK${p} 通知', { p: r.a })}` : ''}</small></span>
+          <b>${esc(c ? (r.l === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || r.c : T('載入緊…'))}</b><small>${esc(T(GAMES[r.g].short))}${fav && r.a ? ` · ${T('跌到 HK${p} 通知', { p: r.a })}` : ''}</small></span>
         <span class="r">${r.now ? `<b>${money(r.now)}</b>` : ''}${r.off ? `<span class="watchTag drop">${T('平咗 {p}（{n}%）', { p: money(r.p - r.now), n: Math.min(99, Math.max(1, Math.round(r.off * 100))) })}</span>` : ''}<small>${fav && r.p && r.now && r.p !== r.now ? T('收藏時 {p}', { p: money(r.p) }) : day(r.t)}</small></span></button>
-        ${fav ? `<button type="button" class="ghost" data-unfav="${esc(`${r.g}|${r.c}|${r.l}`)}" aria-label="${T('取消收藏')}">★</button>` : ''}</li>`;
-    }).join('') || `<li class="empty">${T(fav ? '未有收藏。喺卡牌詳情撳「☆ 收藏此卡」，減價會提你。' : '未有紀錄。睇過嘅卡會喺呢度出現。')}</li>`;
+        ${fav ? `<button type="button" class="ghost" data-unfav="${esc(`${r.g}|${r.c}|${r.l}`)}" aria-label="${T('取消收藏')}">${ico('star')}</button>` : ''}</li>`;
+    }).join('') || `<li class="empty">${T(fav ? '未有收藏。喺卡牌詳情撳「收藏」，減價會標示俾你睇。' : '未有紀錄。睇過嘅卡會喺呢度出現。')}</li>`;
   }
   // 開卡牌詳情；其他遊戲嘅卡就轉過去
   function go(g, c, l) {

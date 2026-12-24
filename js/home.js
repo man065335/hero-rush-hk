@@ -10,9 +10,9 @@ function tile(x, i) {
   const name = UI === 'en' ? x.nameEn || x.nameZh : x.nameZh || x.nameEn;
   return `<a class="hc" href="/${x.game}/#card=${encodeURIComponent(x.id)}">
     <div class="im"><img loading="lazy" src="${esc(HR_IMG(x.img))}" alt="${esc(name)}">${kind === 'mk' ? '' : `<span class="rank">#${rank(x)}</span>`}<span class="gm">${esc(T(g.short))}</span></div>
-    <div class="bd"><span class="num">${esc(x.number)}<span class="tag">${esc(x.rarity)}</span><span class="tag">${esc(T(g.langs[x.lang] || x.lang))}</span></span>
+    <div class="bd"><span class="num">${esc(x.number)} <span class="rar r-${esc((x.rarity || 'x').replace(/[+★]+$/, ''))}">${esc(x.rarity)}</span> <span class="tag">${esc(T(g.langs[x.lang] || x.lang))}</span></span>
       <span class="nm">${esc(name)}</span>
-      ${x.prev ? `<span class="up">▲ ${Math.round((x.price - x.prev) / x.prev * 100)}%（${money(x.prev)} → ${money(x.price)}）</span>` : ''}
+      ${x.prev ? `<span class="up">▲ ${Math.round((x.price - x.prev) / x.prev * 100)}%（${T('之前 {p}', { p: money(x.prev) })}）</span>` : ''}
       <span class="pr">${money(x.price)}${x.qty > 1 ? ` <small>×${x.qty}</small>` : ''}</span></div></a>`;
 }
 async function loadMarket() {
@@ -77,9 +77,9 @@ addEventListener('hr-cur', render);
   if (home) {
     for (const [g, d] of Object.entries(home.games)) {
       const s = document.querySelector(`[data-stats="${g}"]`);
-      if (s) s.textContent = T('{n} 張卡', { n: d.cards.toLocaleString() }) + ' · ' + (d.priced ? T('{n} 張有現貨', { n: d.priced.toLocaleString() }) : T(d.note));
+      if (s) s.textContent = T('{n} 張', { n: d.cards.toLocaleString() }) + ' · ' + (d.priced ? T('{n} 張有現貨', { n: d.priced.toLocaleString() }) : T(d.note));
     }
-    $('#upd').textContent = T('更新於 {t}', { t: new Date(home.updatedAt).toLocaleString(UI === 'en' ? 'en-GB' : 'zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) });
+    $('#upd').textContent = T('更新於 {t}', { t: new Date(home.updatedAt).toLocaleString(UI === 'en' ? 'en-GB' : 'zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) });
   }
   render();
 })();

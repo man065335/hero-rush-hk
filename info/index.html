@@ -23,9 +23,7 @@ h1{margin:0;font-size:calc(22px * var(--fs, 1));display:flex;align-items:center;
 main{padding:14px 16px 8px}
 h2{font-size:calc(17px * var(--fs, 1));margin:22px 0 8px}
 .hint{color:var(--muted);font-size:calc(13px * var(--fs, 1));margin:8px 0}
-.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}
-.seg button{flex:1 0 auto;min-height:38px;background:none;border:0;color:var(--muted);padding:4px 9px;border-radius:7px;white-space:nowrap;font-size:calc(14px * var(--fs, 1))}
-.seg button.on{background:var(--accent);color:#fff;font-weight:700}
+.seg{margin-bottom:12px}
 .btn{flex:none;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);text-decoration:none;font-size:calc(14px * var(--fs, 1));font-weight:700}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .empty{color:var(--muted);padding:26px 0;text-align:center}
@@ -57,7 +55,7 @@ ul{list-style:none;margin:0;padding:0}
 .shop .pl{padding:8px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between}
 .shop .pl p{margin:0;font-size:calc(14px * var(--fs, 1))}
 .shop .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.shop .tag{margin:0 4px 6px 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 footer{color:var(--muted);font-size:calc(12px * var(--fs, 1));text-align:center;padding:24px 16px}
 /* 電腦版：同主頁一樣闊，日曆同卡舖排做幾欄 */
 @media (min-width:1000px){
@@ -99,32 +97,32 @@ h2{font-size:calc(20px * var(--fs, 1));margin:26px 0 12px}
 <link rel="stylesheet" href="/css/app.css">
 <script src="/js/theme.js"></script>
 </head>
-<body class="home">
-<header><div class="wrap hd"><h1><a class="homeLogo" href="/" title="返主頁" aria-label="返主頁"><img src="/img/icon-192.png" width="40" height="40" alt=""></a><span id="title">升跌榜</span></h1>
+<body class="home info">
+<header><div class="wrap hd"><h1><button type="button" id="back" aria-label="返回"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg></button><a class="homeLogo" href="/" title="返主頁" aria-label="返主頁"><img src="/img/icon-192.png" width="40" height="40" alt=""></a><span id="title">升跌榜</span></h1>
     <div class="acts">
       <button id="msgBtn" class="uiLang" type="button">信箱<span class="badge" id="msgN" data-noi18n></span></button>
       <button id="setBtn" class="uiLang" type="button">設定</button>
       <button id="uiLang" class="uiLang" type="button">EN</button>
       <button id="authBtn" class="authBtn" type="button">登入</button>
     </div>
-    <button id="menuBtn" class="menuBtn" type="button" title="選單" aria-label="選單" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button id="menuBtn" class="menuBtn" type="button" title="選單" aria-label="選單" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#menu"/></svg></button>
 </div></header>
 <main class="wrap">
   <div class="seg" id="tabs">
-    <button data-t="movers">升跌榜</button><button data-t="calendar">發售日曆</button><button data-t="shops">卡舖</button>
+    <button data-t="movers">升跌榜</button><button data-t="calendar">發售日曆</button><button data-t="shops">香港卡舖</button>
   </div>
-  <section id="movers" hidden>
+  <section id="s-movers" hidden>
     <div class="seg" id="mvGame"></div>
-    <div class="mvHead"><p class="hint" id="mvInfo"></p><button type="button" class="btn primary" id="share">出圖分享</button></div>
+    <div class="mvHead"><p class="hint" id="mvInfo"></p><button type="button" class="btn primary" id="share"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#share-social"/></svg><span>出圖分享</span></button></div>
     <div class="cols" id="mvCols"></div>
     <p class="hint">只計 HK$20 或以上、兩日都有貨嘅卡，而且只用同一間香港卡舖前後嘅價錢比較。撳卡睇走勢同各舖報價。</p>
   </section>
-  <section id="calendar" hidden>
+  <section id="s-calendar" hidden>
     <div class="seg" id="calGame"></div>
     <div id="calList"></div>
     <p class="hint">日期同定價係官方公布嘅當地發售日；香港卡舖到貨日可能有早有遲。寶可夢、Riftbound、Lorcana 英文版日期來自 TCGplayer。</p>
   </section>
-  <section id="shops" hidden>
+  <section id="s-shops" hidden>
     <div id="shopList"></div>
     <p class="hint" id="shopInfo"></p>
   </section>

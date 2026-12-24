@@ -34,7 +34,7 @@
 <body>
 <header class="topbar">
   <div class="brand">
-    <h1><a class="homeLogo" href="/" title="返主頁" aria-label="返主頁"><img src="/img/icon-192.png" width="40" height="40" alt=""></a><button type="button" class="gamePick" id="gamePick" title="切換遊戲" aria-haspopup="true" aria-expanded="false"><img class="gameLogo" id="gameLogo" alt="" height="40"><span class="gameCaret">▾</span></button> <span class="siteSuffix">單卡格價網</span></h1>
+    <h1><a class="homeLogo" href="/" title="返主頁" aria-label="返主頁"><img src="/img/icon-192.png" width="40" height="40" alt=""></a><button type="button" class="gamePick" id="gamePick" title="切換遊戲" aria-haspopup="true" aria-expanded="false"><img class="gameLogo" id="gameLogo" alt="" height="40"><svg class="i gameCaret" aria-hidden="true"><use href="/img/icons.svg#caret-down"/></svg></button> <span class="siteSuffix">單卡格價網</span></h1>
     <span class="updated" id="updated">載入中…</span>
   </div>
   <nav class="tabs">
@@ -50,7 +50,7 @@
   <button id="uiLang" class="uiLang" type="button">EN</button>
   <div class="edition" role="group" aria-label="版本">
   </div>
-  <button id="menuBtn" class="menuBtn" type="button" title="選單" aria-label="選單" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button id="menuBtn" class="menuBtn" type="button" title="選單" aria-label="選單" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#menu"/></svg></button>
 </header>
 
 <main>
@@ -58,34 +58,36 @@
   <section id="view-market" class="view active">
     <div class="searchRow">
       <div class="qBox">
-        <input id="q" type="search" aria-label="搜尋卡名、編號或系列" placeholder="搜尋卡名、編號或系列">
-        <button type="button" id="scanQ" title="影相加卡" aria-label="影相加卡" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.500h6.8L17 8h3a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.700"/></svg><span>影相加卡</span></button>
+        <svg class="i" aria-hidden="true"><use href="/img/icons.svg#search"/></svg><input id="q" type="search" aria-label="搜尋卡名、編號或系列" placeholder="搜尋卡名、編號或系列"><button type="button" class="qX" aria-label="清除搜尋"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close-circle"/></svg></button>
+        <button type="button" id="scanQ" title="影相加卡" aria-label="影相加卡" hidden><svg class="i" aria-hidden="true"><use href="/img/icons.svg#camera-outline"/></svg><span>影相加卡</span></button>
       </div>
       <div class="modeSwitch" role="group" aria-label="顯示方式">
         <button data-mode="grid" class="active" title="格仔">▦ 格仔</button>
         <button data-mode="list" title="列表比價">☰ 列表比價</button>
       </div>
-      <button id="filterToggle" class="filterToggle">篩選 ▾</button>
+      <button type="button" id="modeBtn" class="icoBtn" aria-label="列表顯示"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#list"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#grid"/></svg></button>
+      <button type="button" id="filterToggle" class="icoBtn" aria-label="篩選"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#options"/></svg><b id="filterN" data-noi18n></b></button>
     </div>
     <div class="filters" id="filters">
-      <div class="appOnly sheetHead"><b>篩選</b><button type="button" class="primary" id="filterDone">完成</button></div>
-      <select id="fSet" aria-label="系列"><option value="">全部系列</option></select>
-      <select id="fRarity" aria-label="稀有度"><option value="">全部稀有度</option></select>
-      <select id="fShop" aria-label="卡店"><option value="">全部卡店</option></select>
-      <select id="fBuy" aria-label="卡舖收卡價" hidden><option value="">卡舖收卡價</option></select>
-      <select id="sort" aria-label="排序">
+      <div class="sheetHead"><b>篩選</b><button type="button" class="x" data-sheet-x aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button></div>
+      <label class="fld"><span>系列</span><select id="fSet" aria-label="系列"><option value="">全部系列</option></select></label>
+      <label class="fld half"><span>稀有度</span><select id="fRarity" aria-label="稀有度"><option value="">全部稀有度</option></select></label>
+      <label class="fld half"><span>排序</span><select id="sort" aria-label="排序">
         <option value="number">按編號</option>
-        <option value="low">最低價 ↑</option>
-        <option value="high">最低價 ↓</option>
-        <option value="sources">報價數量 ↓</option>
-        <option value="buy">卡舖收價 ↓</option>
-      </select>
+        <option value="low">價錢：平至貴</option>
+        <option value="high">價錢：貴至平</option>
+        <option value="sources">最多報價</option>
+        <option value="buy">卡舖收價：貴至平</option>
+      </select></label>
+      <label class="fld"><span>卡店</span><select id="fShop" aria-label="卡店"><option value="">全部卡店</option></select></label>
+      <label class="fld" id="fBuyBox" hidden><span>卡舖收卡價</span><select id="fBuy" aria-label="卡舖收卡價"><option value="">唔理有冇舖收</option></select></label>
       <label class="chk"><input id="fPriced" type="checkbox"> 只顯示有報價</label>
       <label class="chk"><input id="fStock" type="checkbox"> 只計有貨</label>
       <label class="chk"><input id="fWatch" type="checkbox"> 只顯示收藏</label>
       <label class="chk" title="海外價已換算港幣，未計運費"><input id="fOverseas" type="checkbox"> 計埋海外報價</label>
-      <label class="chk">顯示貨幣 <select id="fCur"></select></label>
-      <span class="hint" id="curNote" hidden>（約數；輸入價錢仍以港幣計）</span>
+      <label class="chk pcOnly">顯示貨幣 <select id="fCur"></select></label>
+      <span class="hint pcOnly" id="curNote" hidden>（約數；輸入價錢仍以港幣計）</span>
+      <div class="sheetFoot"><button type="button" id="filterReset">重設</button><button type="button" class="primary" id="filterDone" data-sheet-x>完成</button></div>
     </div>
     <div class="boxStrip" id="boxStrip"></div>
     <div class="layout">
@@ -96,10 +98,9 @@
       </div>
       <div class="sideCol">
       <aside class="deckSide" id="deckSide">
-        <div class="deckSideHead" id="deckSideHead">
+        <div class="deckSideHead">
           <strong id="sideDeckName" data-noi18n></strong>
           <span id="sideDeckTotal"></span>
-          <span class="chev">▴</span>
         </div>
         <ul class="sideList" id="sideList"></ul>
         <button class="primary" data-goto="deck">查看牌組 / 匯出</button>
@@ -122,52 +123,54 @@
   <!-- ========== 交易區 ========== -->
   <section id="view-trade" class="view">
     <p class="demoNote" id="mkMode">示範模式：帖子只會儲存喺你呢部機嘅瀏覽器，其他人睇唔到。管理員設定 Supabase 後就會變成公開交易區。</p>
-    <div class="modeSwitch mkTabs">
-      <button data-mk-tab="feed" class="active">最新帖子 <span class="badge" id="mkFeedN">0</span></button>
-      <button data-mk-tab="mine">我的帖子 <span class="badge" id="mkMineN">0</span></button>
-      <button data-mk-tab="list">購物車 <span class="badge" id="slN">0</span></button>
+    <div class="seg mkTabs">
+      <button type="button" data-mk-tab="feed" class="on"><span>最新帖子 <i id="mkFeedN">0</i></span></button>
+      <button type="button" data-mk-tab="mine"><span>我的帖子 <i id="mkMineN">0</i></span></button>
+      <button type="button" data-mk-tab="list"><span>購物車 <i id="slN">0</i></span></button>
     </div>
     <div class="mkPane" data-pane="feed">
     <div class="mkBar">
-      <div class="modeSwitch">
-        <button data-mk-type="" class="active">全部</button>
-        <button data-mk-type="sell">出售</button>
-        <button data-mk-type="want">徵求</button>
+      <div class="seg">
+        <button type="button" data-mk-type="" class="on">全部</button>
+        <button type="button" data-mk-type="sell">出售</button>
+        <button type="button" data-mk-type="want">徵求</button>
       </div>
-      <input id="mkQ" type="search" placeholder="搜尋卡名、編號、地區、賣家">
-      <select id="mkLang"><option value="">全部版本</option><option value="en">英文版</option><option value="zh">簡中版</option></select>
-      <label class="chk"><input type="checkbox" id="mkDeck"> 只顯示我牌組入面的卡</label>
-      <button id="mkRefresh" title="重新載入">⟳</button>
-      <button class="primary mkNew">＋ 放帖（出售／徵求）</button>
+      <div class="qBox"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#search"/></svg><input id="mkQ" type="search" aria-label="搜尋帖子" placeholder="搜尋卡名、編號、地區、賣家"><button type="button" class="qX" aria-label="清除搜尋"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close-circle"/></svg></button></div>
+      <button type="button" id="mkFilter" class="icoBtn" aria-label="篩選"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#options"/></svg><b id="mkFilterN" data-noi18n></b></button>
+      <button type="button" class="primary mkNew"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#add"/></svg>放帖</button>
     </div>
-    <div class="mkBar mkMore">
-      <select id="mkSort" aria-label="排序"><option value="new">最新放帖</option><option value="low">價錢低至高</option><option value="high">價錢高至低</option><option value="deal">最抵：平過卡舖最多</option></select>
-      <select id="mkArea" aria-label="地區"></select>
-      <select id="mkCond" aria-label="卡況"><option value="">全部卡況</option><option value="mint">美品</option><option value="offcenter">有大細邊</option><option value="binder">入簿品</option></select>
+    <div class="filters mkMore" id="mkMore">
+      <div class="sheetHead"><b>篩選</b><button type="button" class="x" data-sheet-x aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button></div>
+      <label class="fld half"><span>排序</span><select id="mkSort" aria-label="排序"><option value="new">最新放帖</option><option value="low">價錢低至高</option><option value="high">價錢高至低</option><option value="deal">最抵：平過卡舖最多</option></select></label>
+      <label class="fld half"><span>地區</span><select id="mkArea" aria-label="地區"></select></label>
+      <label class="fld half"><span>版本</span><select id="mkLang" aria-label="版本"></select></label>
+      <label class="fld half"><span>卡況</span><select id="mkCond" aria-label="卡況"><option value="">全部卡況</option><option value="mint">美品</option><option value="offcenter">有大細邊</option><option value="binder">入簿品</option></select></label>
+      <label class="chk"><input type="checkbox" id="mkDeck"> 只顯示我牌組入面嘅卡</label>
+      <div class="sheetFoot"><button type="button" id="mkReset">重設</button><button type="button" class="primary" id="mkDone" data-sheet-x>完成</button></div>
     </div>
     <div class="mkMatch" id="mkMatch"></div>
-    <p class="hint" id="mkCount"></p>
+    <div class="mkCount"><span class="hint" id="mkCount"></span><button type="button" class="ghost" id="mkRefresh" title="重新載入" aria-label="重新載入"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#refresh"/></svg></button></div>
     <div class="mkList" id="mkList"></div>
     </div>
     <div class="mkPane" data-pane="mine" hidden>
-      <p class="hint">你放嘅帖：可以改價、落架。登入咗就喺任何裝置都睇到。</p>
       <p class="pausedNote" id="mkPaused" hidden><span>你暫停緊交易，其他人而家睇唔到你嘅帖。</span><button type="button" id="mkResume">恢復交易</button></p>
       <div class="todo" data-noi18n hidden></div>
-      <div class="mkBar"><button class="primary mkNew">＋ 放帖（出售／徵求）</button><button type="button" id="mkDeals">成交紀錄</button></div>
+      <div class="mkBar"><button type="button" class="primary mkNew"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#add"/></svg>放帖</button><button type="button" id="mkDeals"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#receipt-outline"/></svg>成交紀錄</button></div>
       <div class="mkList" id="mkMine"></div>
     </div>
     <div class="mkPane" data-pane="list" hidden>
-      <p class="hint">喺玩家放售帖撳「加入購物車」就會揀咗嗰個賣家，結算時按賣家分開聯絡。未揀賣家嘅卡，結算可以一次過放帖徵求；自己有卡想賣就撳「放售」。</p>
       <div class="slAdd">
-        <input id="slQ" list="pfCards" autocomplete="off" placeholder="輸入卡名或編號加入清單">
-        <button type="button" id="slAddBtn">加入</button>
         <button type="button" id="slFromDeck">由牌組加入</button>
-        <button type="button" id="slClear" class="ghost">清空</button>
+        <button type="button" id="slClear">清空</button>
+        <input id="slQ" list="pfCards" autocomplete="off" aria-label="輸入卡名或編號加入" placeholder="輸入卡名或編號加入">
+        <button type="button" id="slAddBtn">加入</button>
       </div>
-      <div class="bfTableWrap slWrap"><table class="bfTable slTable"><thead><tr><th></th><th>卡牌</th><th>數量</th><th>你的單價</th><th></th></tr></thead><tbody id="slRows"></tbody></table></div>
-      <p class="empty" id="slEmpty">購物車未有卡。</p>
-      <p class="bfSummary" id="slSummary"></p>
-      <div class="formBtns"><button type="button" data-cart-sell>放售</button><button type="button" class="primary" data-cart-out>結算</button></div>
+      <p class="empty" id="slEmpty">購物車係空嘅。喺玩家放售帖撳「加入購物車」揀賣家，或者喺比價撳卡圖上面嘅購物車掣。</p>
+      <ul id="slRows"></ul>
+      <div class="slBar" id="slBar" hidden>
+        <p id="slSummary"></p>
+        <div><button type="button" class="primary" data-cart-out>結算</button><button type="button" data-cart-sell>放售</button></div>
+      </div>
     </div>
     <p class="hint">本站只提供刊登及配對，交易由買賣雙方自行聯絡進行。建議面交或使用有保障的付款方式，小心騙徒。</p>
   </section>
@@ -175,71 +178,78 @@
   <!-- ========== 牌組 ========== -->
   <section id="view-deck" class="view">
     <div class="deckBar">
-      <select id="deckSelect" data-noi18n></select>
-      <input id="deckName" placeholder="牌組名稱">
-      <button id="deckNew">新增牌組</button>
-      <button id="deckDup">複製</button>
-      <button id="deckDel" class="danger">刪除</button>
-      <a class="btn primary" id="deckPlay" href="/hero-rush/battle/" hidden>同電腦打（試用）</a>
+      <select id="deckSelect" aria-label="揀牌組" data-noi18n></select>
+      <button type="button" id="deckNew">新增</button>
+      <button type="button" id="deckRen">改名</button>
+      <button type="button" id="deckDup">複製</button>
+      <button type="button" id="deckDel">刪除</button>
+      <a class="btn primary" id="deckPlay" href="/hero-rush/battle/" hidden><svg class="i" aria-hidden="true"><use href="/img/icons.svg#game-controller"/></svg>同電腦打（試用）</a>
     </div>
 
     <div class="deckGrid">
       <div class="deckMain">
+        <div class="deckSum"><span><b id="deckCount"></b><small id="deckMissing"></small></span><b id="deckTotal" data-noi18n></b></div>
         <h2 id="deckPreviewHead">牌組預覽</h2>
         <div class="deckPreview" id="deckPreview"></div>
 
-        <h2>卡牌清單 <small id="deckCount"></small></h2>
+        <h2 id="deckListHead">卡牌清單 <button type="button" id="deckResetPrices" class="ghost" hidden>全部重設為參考價</button></h2>
         <table class="deckTable">
           <thead><tr><th></th><th>編號</th><th>卡名</th><th>數量</th><th>參考最平價</th><th>你的單價</th><th>小計</th></tr></thead>
           <tbody id="deckBody"></tbody>
-          <tfoot><tr><td colspan="6">合共 <span class="hint">（未填單價就用參考最平價）</span><span class="hint" id="deckMissing"></span>
-            <button type="button" id="deckResetPrices" class="ghost" hidden>全部重設為參考價</button></td><td id="deckTotal"></td></tr></tfoot>
         </table>
-        <p class="hint">「你的單價」可以自由改，用嚟出售或者收購；匯出圖片、CSV、分享連結同一鍵放帖都會用呢個價。</p>
-        <p class="empty" id="deckEmpty">牌組未有卡牌。去「卡牌比價」按 ＋ 加入。</p>
+        <p class="hint" id="deckHint">右邊係你嘅單價（港幣），留空就用參考最平價。匯出圖片、CSV、分享連結同一鍵放帖都會用呢個價。</p>
+        <p class="empty" id="deckEmpty">牌組未有卡牌。喺比價撳卡圖上面嘅「＋」就會加入嚟。</p>
       </div>
 
       <div class="deckAside">
-        <h2>交易區</h2>
-        <div class="exportBtns">
-          <button class="primary" id="deckWant">一鍵徵求牌組的卡</button>
-          <button id="deckSell">一鍵出售牌組的卡</button>
-        </div>
-        <p class="hint" id="deckMatch"></p>
-
-        <h2>匯出</h2>
-        <div class="exportBtns">
-          <button class="primary" id="exImage">下載牌組圖片 (PNG)</button>
-          <button id="exText">複製文字清單</button>
-          <button id="exTxt">下載 .txt</button>
-          <button id="exCsv">下載 CSV（連價格）</button>
-          <button id="exLink">複製分享連結</button>
-        </div>
-        <div class="exOpts">
-          <label>圖片樣式
-            <select id="exStyle"><option value="grid">卡圖格仔</option><option value="list">清單</option></select>
+        <section id="deckTrade">
+          <h2>交易區</h2>
+          <p class="hint" id="deckMatch"></p>
+          <div class="exportBtns two">
+            <button type="button" class="primary" id="deckWant">一鍵徵求</button>
+            <button type="button" id="deckSell">一鍵出售</button>
+          </div>
+        </section>
+        <section id="shopBox">
+          <h2>邊間舖最齊</h2>
+          <ul class="shopTotals" id="shopTotals"></ul>
+        </section>
+        <section id="deckShare">
+          <h2>分享、匯出</h2>
+          <div class="exportBtns two">
+            <button type="button" id="exText"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#share-social"/></svg>牌組文字</button>
+            <button type="button" id="exLink"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#share-social"/></svg>分享連結</button>
+          </div>
+          <div class="exportBtns">
+            <button type="button" class="primary" id="exImage">下載牌組圖片 (PNG)</button>
+          </div>
+          <div class="exOpts">
+            <label>圖片樣式
+              <select id="exStyle"><option value="grid">卡圖格仔</option><option value="list">清單</option></select>
+            </label>
+            <label class="chk"><input type="checkbox" id="exWithPrice" checked> 顯示價格</label>
+          </div>
+          <div class="exportBtns two">
+            <button type="button" id="exTxt">下載 .txt</button>
+            <button type="button" id="exCsv">下載 CSV（連價格）</button>
+          </div>
+        </section>
+        <section>
+          <h2>匯入</h2>
+          <textarea id="importText" rows="5" placeholder="每行一張：數量 卡號&#10;例如：&#10;4 BP01-001_UR&#10;2 SP01-010"></textarea>
+          <button type="button" id="importBtn">匯入到目前牌組</button>
+          <label class="importImg">或者揀返本網站匯出嘅牌組圖片（有 QR code，經 WhatsApp 傳過都得），還原成一副新牌組：
+            <input type="file" id="importImage" accept="image/png,image/*">
           </label>
-          <label class="chk"><input type="checkbox" id="exWithPrice" checked> 顯示價格</label>
-        </div>
-
-        <h2>匯入</h2>
-        <textarea id="importText" rows="5" placeholder="每行一張：數量 卡號&#10;例如：&#10;4 BP01-001_UR&#10;2 SP01-010"></textarea>
-        <button id="importBtn">匯入到目前牌組</button>
-        <label class="importImg">或者揀返本網站匯出嘅牌組圖片（有 QR code，經 WhatsApp 傳過都得），還原成一副新牌組：
-          <input type="file" id="importImage" accept="image/png,image/*">
-        </label>
-
-        <h2>一間店買齊？</h2>
-        <p class="hint">如果只喺一間卡店買，可買到幾多張、要幾錢：</p>
-        <ul class="shopTotals" id="shopTotals"></ul>
+        </section>
       </div>
     </div>
   </section>
 
   <!-- ========== 我的卡冊 ========== -->
   <section id="view-own" class="view">
-    <button type="button" class="primary scanOpen" id="scanOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.500h6.8L17 8h3a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.700"/></svg><span>影相加卡</span><small>試用</small></button>
-    <p class="empty" id="ownEmpty">卡冊未有卡。打開任何一張卡，撳「＋ 我有呢張」，就會計到成副身家值幾多。</p>
+    <div class="pgBar appOnly"><button type="button" class="close" id="ownBack" aria-label="返回"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus>我的卡冊</h3></div>
+    <p class="empty" id="ownEmpty">卡冊未有卡。打開任何一張卡，撳「我有呢張」，就會計到成副身家值幾多。Hero Rush、One Piece 同高達可以直接影相加入。</p>
     <div id="ownBody" hidden>
       <div class="ownHead">
         <span class="hint">總值</span>
@@ -250,54 +260,56 @@
         <div id="ownChart"></div>
       </div>
       <div class="ownBar">
-        <select id="ownGame" aria-label="遊戲" hidden></select>
-        <select id="ownSort" aria-label="排序"><option value="new">最新加入</option><option value="high">總值高至低</option><option value="gain">賺得最多</option></select>
-        <button type="button" id="ownSets">齊卡進度</button>
+        <label class="fld" id="ownGameBox" hidden><span>遊戲</span><select id="ownGame" aria-label="遊戲"></select></label>
+        <label class="fld"><span>排序</span><select id="ownSort" aria-label="排序"><option value="new">最新加入</option><option value="high">總值高至低</option><option value="gain">賺得最多</option></select></label>
       </div>
-      <ul id="ownList"></ul>
-      <p class="hint">總值用香港卡舖最低價計；寶可夢冇香港價就用海外參考價。價格只供參考，唔代表一定賣得到呢個價。</p>
     </div>
+    <button type="button" class="primary wide" id="scanOpen"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#camera"/></svg>影相加卡（試用）</button>
+    <button type="button" class="wide" id="ownSets"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#checkbox-outline"/></svg>齊卡進度</button>
+    <ul id="ownList"></ul>
+    <p class="hint" id="ownNote">總值用香港卡舖最低價計；寶可夢冇香港價就用海外參考價。價格只供參考，唔代表一定賣得到呢個價。</p>
   </section>
 
-  <!-- ========== 我的（只喺 App 版面出現） ========== -->
+  <!-- ========== 我的（版面同 App 嘅 mobile/src/screens/Me.js 一致） ========== -->
   <section id="view-me" class="view">
-    <button type="button" class="meCard" id="meAuth" hidden><span class="av" id="meAv" data-noi18n>?</span><span><b id="meName" data-noi18n></b><small id="meSub" data-noi18n></small></span></button>
+    <button type="button" class="meCard" id="meAuth" hidden><span class="av"><b id="meAv" data-noi18n></b><svg class="i" aria-hidden="true"><use href="/img/icons.svg#person"/></svg></span><span class="t"><b id="meName" data-noi18n></b><small id="meSub" data-noi18n></small></span><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-forward"/></svg></button>
     <div class="todo" data-noi18n hidden></div>
-    <button type="button" class="meOwn" id="meOwn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500A1.500 1.500 0 0 1 5.500 4H19v16H5.500A1.500 1.500 0 0 1 4 18.500zM8 4v16M11.500 8.500h4M11.500 12h4"/></svg><span>我的卡冊</span><i id="meOwnN" data-noi18n></i></button>
-    <button type="button" class="meOwn" id="meScan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.500h6.8L17 8h3a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.700"/></svg><span>影相加卡</span><i>試用</i></button>
     <div class="meQuad">
-      <button type="button" id="meSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4M3.5 4v4.4h4.4M12 7.5V12l3 2"/></svg><span>瀏覽紀錄</span></button>
-      <button type="button" id="meDeck"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="16" rx="2"/><path d="M5 7l-1.6.6a1.5 1.5 0 0 0-.8 2L7 20.5"/></svg><span>我的牌組</span></button>
-      <button type="button" id="meFav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg><span>收藏</span><i id="meFavN" data-noi18n></i></button>
-      <button type="button" id="meMsg"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><span>信箱</span><span class="badge" id="meMsgN" data-noi18n></span></button>
+      <button type="button" id="meOwn"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#book-outline"/></svg><span>我的卡冊</span><i id="meOwnN" data-noi18n></i></button>
+      <button type="button" id="meScan"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#camera-outline"/></svg><span>影相加卡</span></button>
+    </div>
+    <div class="meQuad">
+      <button type="button" id="meSeen"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#time-outline"/></svg><span>瀏覽紀錄</span></button>
+      <button type="button" id="meDeck"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#albums-outline"/></svg><span>我的牌組</span></button>
+      <button type="button" id="meFav"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#star-outline"/></svg><span>收藏</span><i id="meFavN" data-noi18n></i></button>
+      <button type="button" id="meMsg"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#mail-outline"/></svg><span>信箱</span><b class="cnt" id="meMsgN" data-noi18n></b></button>
     </div>
     <section class="mePanel"><h2>收卡</h2><div class="meGrid">
-      <button type="button" data-me-trade="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.500l2 11h10.500l2-8H6.3"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg><span>購物車</span></button>
-      <button type="button" data-me-trade="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg><span>搵卡買</span></button>
-      <button type="button" data-me-post="want"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.8-8-10.500A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.500M18 14v6M15 17h6"/></svg><span>徵求卡</span></button>
-      <button type="button" id="meSets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 5v14h16V5M4 12h10M14 9l2.500 3L21 6.500"/></svg><span>齊卡進度</span></button>
+      <button type="button" data-me-trade="list"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#cart-outline"/></svg><span>購物車</span><b class="cnt" id="meCartN" data-noi18n></b></button>
+      <button type="button" data-me-trade="feed"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#search-outline"/></svg><span>搵卡買</span></button>
+      <button type="button" data-me-post="want"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#heart-outline"/></svg><span>徵求卡</span></button>
+      <button type="button" id="meSets"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#checkbox-outline"/></svg><span>齊卡進度</span></button>
     </div></section>
     <section class="mePanel"><h2>放卡</h2><div class="meGrid">
-      <button type="button" data-me-post="sell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.500V4h8.500l8.5 8.5-8 8z"/><circle cx="8" cy="8.5" r="1.3"/></svg><span>放售</span></button>
-      <button type="button" data-me-trade="mine"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>我的帖子</span></button>
-      <button type="button" id="meDeals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>成交紀錄</span></button>
+      <button type="button" data-me-post="sell"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#pricetag-outline"/></svg><span>放售</span></button>
+      <button type="button" data-me-trade="mine"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#reader-outline"/></svg><span>我的帖子</span><b class="cnt" id="meMineN" data-noi18n></b></button>
+      <button type="button" id="meDeals"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#receipt-outline"/></svg><span>成交紀錄</span><b class="cnt" id="meDealN" data-noi18n></b></button>
     </div></section>
     <section class="mePanel"><div class="meGrid">
-      <button type="button" id="meSet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.1 2.100M16.3 16.300l2.1 2.100M5.6 18.400l2.1-2.100M16.3 7.700l2.1-2.1"/></svg><span>設定</span></button>
-      <button type="button" id="meLang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>English / 中文</span></button>
+      <button type="button" id="meGame"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#swap-horizontal"/></svg><span>切換遊戲</span></button>
+      <button type="button" id="meSet"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#settings-outline"/></svg><span>設定</span></button>
+      <button type="button" id="meLang"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#globe-outline"/></svg><span>English / 中文</span></button>
     </div></section>
-    <h2 class="meH">切換遊戲</h2>
-    <div class="meList" id="meGames"></div>
     <p class="hint" id="meUpdated"></p>
   </section>
 </main>
 
-<dialog id="cardDlg">
-  <div class="appOnly appBar"><button type="button" id="dlgBack" aria-label="返回">‹</button><span>卡牌詳情</span></div>
+<dialog id="cardDlg" class="page">
+  <div class="pgBar appOnly"><button type="button" class="close" id="dlgBack" aria-label="返回"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus>卡牌詳情</h3></div>
   <div class="dlgBody">
     <img id="dlgImg" alt="">
     <div class="dlgInfo">
-      <button class="close" id="dlgClose" aria-label="關閉">×</button>
+      <button type="button" class="x" id="dlgClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button>
       <h3 id="dlgTitle"></h3>
       <p id="dlgMeta" class="meta"></p>
       <div id="dlgBest" class="dlgBest"></div>
@@ -306,11 +318,11 @@
       <p id="dlgEffect" class="effect"></p>
       <div id="dlgVers" class="vers"></div>
       <div class="qtyRow">
-        <button id="dlgMinus">−</button>
-        <span id="dlgQty">0</span>
-        <button id="dlgPlus">＋</button>
-        <span class="hint">張在牌組中</span>
-        <button type="button" id="dlgWatch" class="watchBtn">☆ 收藏此卡</button>
+        <button type="button" id="dlgMinus" aria-label="減一張">−</button>
+        <span id="dlgQty" data-noi18n>0</span>
+        <button type="button" id="dlgPlus" aria-label="加一張">＋</button>
+        <span class="hint">張在牌組</span>
+        <button type="button" id="dlgWatch" class="watchBtn"></button>
         <span class="hint" id="dlgWatchInfo"></span>
       </div>
       <div id="dlgHist" class="hist"></div>
@@ -318,20 +330,17 @@
         <div class="pmHead">
           <h4>玩家放售 <small id="dlgPMCount"></small></h4>
           <div class="dlgBtns">
-            <button class="primary" id="dlgSell">出售呢張卡</button>
-            <button id="dlgAddList">＋ 購物車</button>
-            <button id="dlgWant">徵求</button>
+            <button type="button" class="primary" id="dlgSell">出售</button>
+            <button type="button" id="dlgAddList">＋購物車</button>
+            <button type="button" id="dlgWant">徵求</button>
           </div>
         </div>
         <div id="dlgMarket" class="pmList"></div>
         <div id="dlgDeals"></div>
       </section>
       <section class="pMarket" id="dlgBuy"></section>
-      <h4>各卡店報價</h4>
-      <table class="priceTable">
-        <thead><tr><th>來源</th><th>價錢</th><th>狀態</th><th>類型</th><th></th></tr></thead>
-        <tbody id="dlgPrices"></tbody>
-      </table>
+      <h4 class="ofHead">各卡店報價</h4>
+      <div class="offers" id="dlgPrices"></div>
       <p class="yuyu" id="dlgYuyu"></p>
       <p class="hint">價格只供參考，交易前請向賣家確認。海外價以當日匯率換算港幣，未計運費及關稅。</p>
     </div>
@@ -339,53 +348,52 @@
 </dialog>
 
 <!-- ========== 影相加卡（js/scan.js） ========== -->
-<dialog id="scanDlg">
+<dialog id="scanDlg" class="page">
   <div class="reportForm">
-    <button class="close" id="scanClose" type="button" aria-label="關閉">×</button>
-    <h3>影相加卡</h3>
-    <div id="scanGo" hidden><p>暫時認到呢幾隻遊戲，揀一隻開始影：</p><div class="scanBtns" data-noi18n></div></div>
+    <div class="pgBar"><button type="button" class="close" id="scanClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus>影相加卡（試用）</h3></div>
+    <div class="seg" id="scanGames" data-noi18n></div>
+    <p class="hint" id="scanGo" hidden>暫時認到呢幾隻遊戲，揀一隻開始影。</p>
     <div class="scanCols">
       <div>
+        <div class="scanBtns"><button type="button" class="primary" id="scanCam"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#camera"/></svg>開鏡頭</button><label class="btnLike"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#images"/></svg>揀相<input type="file" id="scanFile" accept="image/*" multiple></label></div>
         <div id="scanStage"><video id="scanVideo" playsinline muted></video><canvas id="scanPic"></canvas><i></i></div>
         <p id="scanMsg" role="status" data-noi18n></p>
-        <div class="scanBtns"><button type="button" id="scanCam">開鏡頭</button><label class="btnLike">揀相<input type="file" id="scanFile" accept="image/*" multiple></label></div>
-        <p class="hint">相只會喺你部機度認，唔會上傳。一張相可以有幾張卡，每張卡要影到成張、唔好太細。</p>
+        <p class="hint">一張相可以有幾張卡：影清楚、避開反光，每張卡都要入晒鏡。相只會喺你部機度計，唔會上傳。</p>
       </div>
       <div>
         <select id="scanLang" aria-label="語言版本" hidden></select>
         <p class="hint" id="scanVer" hidden>有幾個版本，或者唔同系列用同一幅圖，撳圖揀返啱嗰個。</p>
         <ul id="scanList"></ul>
-        <button type="button" class="primary" id="scanAdd" disabled>加入卡冊</button>
       </div>
     </div>
+    <div class="stick" id="scanFoot"><button type="button" class="primary" id="scanAdd" disabled>加入卡冊</button></div>
   </div>
 </dialog>
 
-<dialog id="authDlg">
+<dialog id="authDlg" class="page">
   <div class="reportForm">
-    <button class="close" id="authClose" type="button" aria-label="關閉">×</button>
-    <h3>登入</h3>
+    <div class="pgBar"><button type="button" class="close" id="authClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus>登入／註冊</h3></div>
     <p class="demoNote" id="authWhy" hidden></p>
     <div id="authIn">
-      <div class="modeSwitch authModes">
+      <div class="seg authModes">
         <button type="button" data-auth-mode="in" class="active">登入</button>
         <button type="button" data-auth-mode="up">註冊</button>
       </div>
       <form id="authPwForm">
-        <label>登入 ID<input id="authId" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" placeholder="例如 card_player01（登入時亦可以用電郵）"></label>
-        <p class="hint authUpOnly" hidden>3–20 個字，細楷英文、數字同 _。其他人唔會見到你嘅登入 ID，只會見到暱稱或者會員編號。</p>
+        <label><span id="authIdT">登入 ID 或電郵</span><input id="authId" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80"></label>
+        <p class="hint authUpOnly" hidden>其他人唔會見到你嘅登入 ID，只會見到暱稱或者會員編號。</p>
         <label>密碼<input id="authPw" type="password" required autocomplete="current-password" minlength="6"></label>
         <label class="authUpOnly" hidden>再輸入一次密碼<input id="authPw2" type="password" autocomplete="new-password"></label>
         <label class="authUpOnly" hidden>電郵（用嚟確認註冊，唔會公開）<input id="authRegEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
         <p class="hint authUpOnly" hidden>註冊即表示你同意<a href="/privacy/" target="_blank" rel="noopener">私隱政策</a>。</p>
-        <div class="formBtns"><button class="primary" id="authPwSubmit">登入</button></div>
+        <button class="primary" id="authPwSubmit">登入</button>
       </form>
       <p class="ok" id="authMsg" hidden></p>
       <details class="authAlt">
         <summary>或者用電郵收登入連結（唔使密碼）</summary>
         <form id="authForm">
           <label>電郵<input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
-          <div class="formBtns"><button class="primary" id="authSend">寄登入連結</button></div>
+          <button class="primary" id="authSend">寄登入連結</button>
         </form>
         <p class="ok" id="authSent" hidden></p>
       </details>
@@ -394,266 +402,263 @@
   </div>
 </dialog>
 
-<dialog id="setDlg">
+<dialog id="setDlg" class="page">
   <div class="reportForm">
-    <button class="close" id="setClose" type="button" aria-label="關閉">×</button>
-    <h3>設定</h3>
-    <div id="setMember">
-      <h4>會員</h4>
-      <button type="button" class="setMe" id="setMe">我的：卡冊、收藏、瀏覽紀錄、帖子、成交紀錄</button>
+    <div class="pgBar"><button type="button" class="close" id="setClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus>設定</h3></div>
+    <section class="box" id="setMember"><h4>會員</h4>
       <div id="setIn">
-        <p class="hint">登入之後可以放帖、私訊賣家，購物車會跟住帳號。</p>
-        <div class="formBtns"><button type="button" class="primary" id="setLogin">登入／註冊</button></div>
+        <p class="hint">登入之後可以放帖、私訊賣家，購物車、卡冊、收藏同牌組會跟住帳號。</p>
+        <button type="button" class="primary wide" id="setLogin">登入／註冊</button>
       </div>
-      <div id="setOut" hidden>
+      <div class="inOnly" hidden>
         <dl class="meInfo"><dt>會員編號</dt><dd id="setNo" data-noi18n></dd><dt>登入 ID</dt><dd id="authEmailShow" data-noi18n></dd><dt>電郵</dt><dd id="setEmail" data-noi18n></dd></dl>
         <form id="infoForm">
           <label>暱稱（私訊時對方會見到，可留空）<input id="meNick" maxlength="30" autocomplete="nickname"></label>
           <label>手機號碼（只有你自己睇到，可留空）<input id="mePhone" type="tel" maxlength="20" autocomplete="tel" placeholder="例如 9123 4567"></label>
-          <label>交收地區（可留空）<input id="meArea" maxlength="30" placeholder="例如 旺角／觀塘／可郵寄"></label>
+          <label>交收地區（可留空）<input id="meArea" maxlength="30" placeholder="例如 旺角"></label>
           <p class="hint">放帖時會自動幫你填。手機號碼只會喺你揀 WhatsApp 聯絡時先填，放帖前你可以改或者刪走。</p>
-          <div class="formBtns"><button class="primary" id="infoSave">儲存會員資料</button></div>
+          <button class="primary wide" id="infoSave">儲存會員資料</button>
         </form>
-        <label class="setSwitch"><input type="checkbox" id="setPaused">暫停交易</label>
-        <p class="hint" style="margin:0 0 12px">去旅行或者冇時間交收嗰陣用：其他人即刻睇唔到你所有帖，亦開唔到新私訊；已經傾緊嘅對話照用。帖子嘅到期日照計。</p>
-        <details class="authAlt">
-          <summary>更改密碼</summary>
-          <form id="authSetPwForm">
-            <label>新密碼<input id="authNewPw" type="password" required autocomplete="new-password" minlength="8" placeholder="最少 8 個字"></label>
-            <label>再輸入一次新密碼<input id="authNewPw2" type="password" required autocomplete="new-password"></label>
-            <div class="formBtns"><button type="submit">儲存密碼</button></div>
-          </form>
-        </details>
-        <details class="authAlt">
-          <summary>更改電郵</summary>
-          <form id="mailForm">
-            <label>新電郵<input id="mailNew" type="email" required autocomplete="email"></label>
-            <p class="hint">我哋會寄確認信去舊電郵同新電郵，兩封都撳咗先會改，咁樣就算有人攞咗你部機都改唔到。</p>
-            <div class="formBtns"><button type="submit" id="mailGo">寄確認信</button></div>
-          </form>
-        </details>
-        <details class="authAlt" id="blockBox">
-          <summary>封鎖名單</summary>
-          <ul id="blockList"></ul>
-        </details>
-        <details class="authAlt">
-          <summary>我嘅資料：下載或者刪除帳戶</summary>
-          <p class="hint">可以下載本站存低嘅所有關於你嘅資料，或者永久刪除帳戶。刪除之後，已確認嘅成交價會留低做參考，但唔會再同你有任何關連。</p>
-          <div class="formBtns"><button type="button" id="dataGet">下載我嘅資料</button></div>
-          <form id="delForm">
-            <label>要刪除帳戶，請輸入密碼（用電郵連結登入、冇設定密碼嘅可以留空）<input id="delPw" type="password" autocomplete="current-password"></label>
-            <div class="formBtns"><button type="submit" class="danger" id="delGo">永久刪除帳戶</button></div>
-          </form>
-        </details>
-        <div class="formBtns setEnd"><button type="button" id="setOthers">登出其他裝置</button><button type="button" id="authSignOut">登出</button></div>
       </div>
-    </div>
-    <h4>背景色</h4>
-    <div class="themes" id="themes"></div>
-    <h4>顯示</h4>
-    <div class="setRow"><span>語言</span><div class="setSeg" id="setLang" data-noi18n><button type="button" data-v="zh">中文</button><button type="button" data-v="en">English</button></div></div>
-    <div class="setRow"><label for="setCur">貨幣（外幣係約數）</label><select id="setCur"></select></div>
-    <div class="setRow"><span>字體大細</span><div class="setSeg" id="setSize"></div></div>
-    <h4>我玩開嘅遊戲</h4>
-    <p class="hint" style="margin:0 0 8px">揀咗嘅會排喺選單最前，主頁亦淨係顯示佢哋（其他撳一下就出返）。唔揀就全部顯示。</p>
-    <div class="setGames" id="setGames"></div>
-    <details class="authAlt" id="fbBox">
-      <summary>回報問題</summary>
-      <form id="fbForm">
-        <label>發生咩事？<textarea id="fbText" rows="4" required minlength="5" maxlength="1000" placeholder="例如：喺 One Piece 撳放帖之後冇反應"></textarea></label>
-        <p class="hint">會一齊傳送你嘅會員編號（有登入先有）、而家睇緊邊一頁同瀏覽器型號，等我哋搵到原因。唔好寫密碼或者電話。</p>
-        <div class="formBtns"><button class="primary" id="fbSend">傳送</button></div>
+    </section>
+    <section class="box inOnly" hidden><h4>交易</h4>
+      <label class="setSwitch"><input type="checkbox" id="setPaused">暫停交易</label>
+      <p class="hint">去旅行或者冇時間交收嗰陣用：其他人即刻睇唔到你所有帖，亦開唔到新私訊；已經傾緊嘅對話照用。帖子嘅到期日照計。</p>
+      <details id="blockBox"><summary><svg class="i" aria-hidden="true"><use href="/img/icons.svg#ban-outline"/></svg>封鎖名單</summary><ul id="blockList"></ul></details>
+    </section>
+    <section class="box inOnly" hidden><h4>登入同保安</h4>
+      <details><summary><svg class="i" aria-hidden="true"><use href="/img/icons.svg#key-outline"/></svg>更改密碼</summary>
+        <form id="authSetPwForm">
+          <label>新密碼（最少 8 個字）<input id="authNewPw" type="password" required autocomplete="new-password" minlength="8"></label>
+          <label>再輸入一次新密碼<input id="authNewPw2" type="password" required autocomplete="new-password"></label>
+          <button type="submit" class="primary">儲存密碼</button>
+        </form>
+      </details>
+      <details><summary><svg class="i" aria-hidden="true"><use href="/img/icons.svg#mail-outline"/></svg>更改電郵</summary>
+        <form id="mailForm">
+          <label>新電郵<input id="mailNew" type="email" required autocomplete="email"></label>
+          <p class="hint">我哋會寄確認信去舊電郵同新電郵，兩封都撳咗先會改，咁樣就算有人攞咗你部機都改唔到。</p>
+          <button type="submit" class="primary" id="mailGo">寄確認信</button>
+        </form>
+      </details>
+      <button type="button" class="wide" id="setOthers"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#phone-portrait-outline"/></svg>登出其他裝置</button>
+    </section>
+    <section class="box"><h4>背景色</h4><div class="themes" id="themes"></div></section>
+    <section class="box"><h4>顯示</h4>
+      <div class="fld on"><span>字體大細</span><div class="seg" id="setSize"></div></div>
+      <label class="fld on"><span>顯示貨幣</span><select id="setCur"></select></label>
+      <div class="fld on"><span>語言</span><div class="seg" id="setLang" data-noi18n><button type="button" data-v="zh">中文</button><button type="button" data-v="en">English</button></div></div>
+    </section>
+    <section class="box"><h4>我玩開嘅遊戲</h4>
+      <p class="hint">揀咗嘅會排喺選單最前，主頁亦淨係顯示佢哋（其他撳一下就出返）。唔揀就全部顯示。</p>
+      <div class="setGames" id="setGames"></div>
+    </section>
+    <button type="button" class="wide" id="setFb"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chatbox-ellipses-outline"/></svg>回報問題</button>
+    <button type="button" class="wide inOnly" id="dataGet" hidden><svg class="i" aria-hidden="true"><use href="/img/icons.svg#download-outline"/></svg>下載我嘅資料</button>
+    <button type="button" class="wide inOnly" id="authSignOut" hidden><svg class="i" aria-hidden="true"><use href="/img/icons.svg#log-out-outline"/></svg>登出</button>
+    <a class="wide ghost" href="/privacy/" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#shield-checkmark-outline"/></svg>私隱政策</a>
+    <details class="inOnly" id="delBox" hidden><summary class="ghost"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#trash-outline"/></svg>刪除帳戶</summary>
+      <form id="delForm" class="box">
+        <p class="hint">會刪走所有關於你嘅資料。已確認嘅成交價會留低做參考，但唔會再同你有任何關連。想留底，可以先撳「下載我嘅資料」。</p>
+        <label>密碼（用電郵連結登入、冇設定密碼嘅可以留空）<input id="delPw" type="password" autocomplete="current-password"></label>
+        <button type="submit" class="primary" id="delGo">永久刪除帳戶</button>
       </form>
     </details>
-    <p class="hint"><a href="/privacy/" target="_blank" rel="noopener">私隱政策</a></p>
   </div>
 </dialog>
 
-<dialog id="mineDlg">
+<dialog id="fbDlg" class="page">
+  <form class="reportForm" id="fbForm">
+    <div class="pgBar"><button type="button" class="close" id="fbClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus>回報問題</h3></div>
+    <label>發生咩事？<textarea id="fbText" rows="4" required minlength="5" maxlength="1000" placeholder="例如：喺 One Piece 撳放帖之後冇反應"></textarea></label>
+    <p class="hint">會一齊傳送你嘅會員編號（有登入先有）、而家睇緊邊一頁同瀏覽器型號，等我哋搵到原因。唔好寫密碼或者電話。</p>
+    <button class="primary wide" id="fbSend">傳送</button>
+  </form>
+</dialog>
+
+<dialog id="mineDlg" class="page">
   <div class="chatBox">
-    <button class="close" id="mineClose" type="button" aria-label="關閉">×</button>
-    <div class="chatHead"><h3 id="mineTitle"></h3><button type="button" class="ghost" id="mineClear">清除</button></div>
-    <ul id="mineList" class="cardList"></ul>
+    <div class="pgBar"><button type="button" class="close" id="mineClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus id="mineTitle"></h3><button type="button" class="ghost" id="mineClear">清除</button></div>
+    <ul id="mineList" class="cardList listBody"></ul>
   </div>
 </dialog>
 
-<dialog id="chatDlg">
+<dialog id="chatDlg" class="page">
   <div class="chatBox">
-    <button class="close" id="chatClose" type="button" aria-label="關閉">×</button>
-    <div id="chatListView"><h3>信箱</h3><button type="button" id="chatFollow" data-noi18n hidden></button><ul id="chatList"></ul></div>
+    <div class="pgBar"><button type="button" class="close" id="chatClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><button type="button" class="back" id="chatBack" aria-label="返回" hidden><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg></button><h3 tabindex="-1" autofocus id="chatName" data-noi18n></h3>
+      <button type="button" class="back" id="chatMore" aria-label="更多" aria-expanded="false" hidden><svg class="i" aria-hidden="true"><use href="/img/icons.svg#ellipsis-vertical"/></svg></button><span id="chatMenu" hidden><button type="button" id="chatBlock">封鎖</button><button type="button" id="chatReport">檢舉並封鎖</button></span></div>
+    <div id="chatListView" class="listBody"><button type="button" id="chatFollow" data-noi18n hidden></button><ul id="chatList"></ul></div>
     <div id="chatView" hidden>
-      <div class="chatHead"><button type="button" id="chatBack" aria-label="返回">‹</button><b id="chatName" data-noi18n></b>
-        <span id="chatMenu"><button type="button" class="ghost" id="chatBlock">封鎖</button><button type="button" class="ghost" id="chatReport">檢舉</button></span></div>
       <div id="chatDeals"></div>
       <div id="chatMsgs"></div>
-      <form id="chatForm"><textarea id="chatText" rows="2" maxlength="1000" placeholder="輸入訊息" aria-label="輸入訊息"></textarea><button class="primary" id="chatSend">傳送</button></form>
-      <p class="hint">本站唔會代收錢。唔好喺私訊俾人密碼、驗證碼或者信用卡資料。</p>
+      <div class="stick"><form id="chatForm"><textarea id="chatText" rows="2" maxlength="1000" placeholder="輸入訊息" aria-label="輸入訊息"></textarea><button class="primary" id="chatSend">傳送</button></form>
+        <p class="hint">本站唔會代收錢。唔好喺私訊俾人密碼、驗證碼或者信用卡資料。</p></div>
     </div>
   </div>
 </dialog>
 
-<dialog id="dealsDlg" class="listDlg">
+<dialog id="dealsDlg" class="page">
   <div class="chatBox">
-    <button class="close" id="dealsClose" type="button" aria-label="關閉">×</button>
-    <h3>成交紀錄</h3>
-    <p id="dealsSum" class="dealsSum"></p>
-    <div id="dealsList" class="listBody"></div>
+    <div class="pgBar"><button type="button" class="close" id="dealsClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus>成交紀錄</h3></div>
+    <div class="listBody"><p id="dealsSum" class="dealsSum"></p><div id="dealsList"></div></div>
   </div>
 </dialog>
 
-<dialog id="followDlg" class="listDlg">
+<dialog id="followDlg" class="page">
   <div class="chatBox">
-    <button class="close" id="followClose" type="button" aria-label="關閉">×</button>
-    <h3>追蹤緊嘅賣家</h3>
+    <div class="pgBar"><button type="button" class="close" id="followClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus>追蹤賣家</h3></div>
     <ul id="followList" class="cardList listBody"></ul>
   </div>
 </dialog>
 
-<dialog id="setsDlg" class="listDlg">
+<dialog id="setsDlg" class="page">
   <div class="chatBox">
-    <button class="close" id="setsClose" type="button" aria-label="關閉">×</button>
-    <div id="setsMain">
-      <h3>齊卡進度</h3>
-      <label class="chk"><input type="checkbox" id="setsFull"> 每個版本都要（異畫、再版分開計）</label>
-      <ul id="setsList" class="listBody"></ul>
+    <div class="pgBar"><button type="button" class="close" id="setsClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><button type="button" class="back" id="setsBack" aria-label="返回" hidden><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg></button><h3 tabindex="-1" autofocus id="setsTitle"></h3></div>
+    <div id="setsMain" class="listBody">
+      <label class="chk" id="setsFullBox"><input type="checkbox" id="setsFull"> 每個版本都要（異畫、再版分開計）</label>
+      <ul id="setsList"></ul>
     </div>
-    <div id="setsOne" hidden>
-      <div class="chatHead"><button type="button" id="setsBack" aria-label="返回">‹</button><b id="setsName" data-noi18n></b></div>
-      <div id="setsSum"></div>
-      <ul id="setsMiss" class="cardList listBody"></ul>
+    <div id="setsOne" class="listBody" hidden>
+      <div id="setsSum" class="box"></div>
+      <ul id="setsMiss" class="cardList"></ul>
     </div>
   </div>
 </dialog>
 
 <dialog id="editDlg">
   <form class="reportForm" id="editForm">
-    <h3>修改帖子</h3>
+    <div class="sheetHead"><h3 tabindex="-1" autofocus>修改帖子</h3><button type="button" class="x" id="edCancel" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button></div>
     <div class="row2 editOne"><label><span id="edPriceLabel">售價 HK$</span><input id="edPrice" type="number" min="1" max="100000" step="0.5"></label><label>數量<input id="edQty" type="number" min="1" max="99"></label></div>
     <label>備註（可留空）<textarea id="edNote" maxlength="200" rows="2"></textarea></label>
     <p class="hint">儲存之後，有效期會重新計 30 日。</p>
-    <div class="formBtns"><button type="button" id="edCancel">取消</button><button type="submit" class="primary" id="edGo">儲存</button></div>
+    <button type="submit" class="primary wide" id="edGo">儲存</button>
   </form>
 </dialog>
 
 <dialog id="reportDlg">
   <form class="reportForm" method="dialog">
-    <h3>檢舉呢個帖</h3>
+    <div class="sheetHead"><h3 tabindex="-1" autofocus>檢舉呢個帖</h3><button value="" class="x" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button></div>
     <p class="hint">揀返原因。有 3 個唔同嘅會員檢舉，個帖就會自動隱藏。</p>
     <div class="reasons">
       <button value="fake">假帖或者騙案</button><button value="price">價錢明顯唔真實</button><button value="spam">洗版、重複放帖</button><button value="bad">內容或者相片不當</button><button value="other">其他</button>
     </div>
-    <div class="formBtns"><button value="">取消</button></div>
   </form>
 </dialog>
 
 <dialog id="dealDlg">
   <form class="reportForm" id="dealForm">
-    <h3>已成交／落架</h3>
+    <div class="sheetHead"><h3 tabindex="-1" autofocus>已成交／落架</h3><button type="button" class="x" id="dealCancel" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button></div>
     <label>同邊個成交 <select id="dealWho" data-noi18n></select></label>
     <div id="dealItems" class="dealOnly"></div>
     <label class="chk dealOnly"><input type="checkbox" id="dealKeep"> 仲有得賣，保留呢個帖</label>
     <p class="hint dealOnly">對方會收到私訊，確認咗先會變成公開成交紀錄（只顯示價錢同日期，唔會顯示你哋係邊個），之後可以互相評價。</p>
-    <div class="formBtns">
-      <button type="button" id="dealCancel">取消</button>
-      <button type="submit" class="primary" id="dealGo"></button>
-    </div>
+    <button type="submit" class="primary wide" id="dealGo"></button>
   </form>
 </dialog>
 
 <dialog id="repDlg">
-  <div class="chatBox">
-    <button class="close" id="repClose" type="button" aria-label="關閉">×</button>
-    <div class="chatHead"><h3 id="repTitle" data-noi18n></h3></div>
+  <div class="reportForm">
+    <div class="sheetHead"><h3 tabindex="-1" autofocus id="repTitle" data-noi18n></h3><button type="button" class="x" id="repClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button></div>
     <ul id="repList"></ul>
   </div>
 </dialog>
 
 <dialog id="ownDlg">
   <form class="reportForm" id="ownForm">
-    <h3 id="ownTitle" data-noi18n></h3>
+    <div class="sheetHead"><h3 tabindex="-1" autofocus id="ownHead">加入卡冊</h3><button type="button" class="x" id="ownCancel" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button></div>
+    <p class="hint" id="ownTitle" data-noi18n></p>
     <div class="row2">
       <label>我有幾多張 <input id="ownQty" type="number" min="1" max="999" required></label>
       <label>每張買入價 HK$（可留空） <input id="ownCost" type="number" min="0" max="1000000" step="0.1" inputmode="decimal"></label>
     </div>
-    <div class="formBtns">
-      <button type="button" id="ownDel" class="danger">移除</button>
-      <button type="button" id="ownCancel">取消</button>
+    <div class="btns">
+      <button type="button" id="ownDel">移除</button>
       <button type="submit" class="primary">儲存</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="boxDlg">
-  <div class="boxDlgBody">
-    <button class="close" id="boxDlgClose" aria-label="關閉">×</button>
+<dialog id="renDlg">
+  <form class="reportForm" id="renForm">
+    <div class="sheetHead"><h3 tabindex="-1" autofocus>牌組改名</h3><button type="button" class="x" id="renCancel" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button></div>
+    <input id="renName" maxlength="40" required aria-label="牌組名">
+    <button type="submit" class="primary wide">儲存</button>
+  </form>
+</dialog>
+
+<dialog id="boxDlg" class="page">
+  <div class="reportForm">
+    <div class="pgBar"><button type="button" class="close" id="boxDlgClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus>盒價</h3></div>
     <div id="sealedList"></div>
     <p class="hint">海外價已換算，未計運費。「每包約」= 盒價 ÷ 每盒包數。</p>
   </div>
 </dialog>
 
-<dialog id="postDlg">
+<dialog id="postDlg" class="page">
   <form class="reportForm" id="postForm">
-    <h3>放帖</h3>
-    <label>類型
-      <select id="pfType"><option value="sell">出售</option><option value="want">徵求</option></select>
-    </label>
-    <div class="row2">
-      <label>遊戲 <select id="pfGame"></select></label>
-      <label>系列 <select id="pfSet"></select></label>
+    <div class="pgBar"><button type="button" class="close" id="pfCancel" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus>放帖</h3></div>
+    <div class="seg" id="pfTypeSeg"><button type="button" data-pf-type="sell">出售</button><button type="button" data-pf-type="want">徵求</button></div>
+    <select id="pfType" hidden><option value="sell">出售</option><option value="want">徵求</option></select>
+    <div class="filters pickBox" id="pickBox">
+      <div class="sheetHead"><b>揀卡牌</b><button type="button" class="x" data-sheet-x aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button></div>
+      <label class="half">遊戲 <select id="pfGame"></select></label>
+      <label class="half">系列 <select id="pfSet"></select></label>
+      <label>卡牌 <select id="pfSel"></select></label>
+      <label>或者直接搜尋
+        <input id="pfCard" list="pfCards" autocomplete="off" placeholder="輸入卡名或編號">
+        <datalist id="pfCards"></datalist>
+      </label>
     </div>
-    <div class="pfPick"><img id="pfImg" alt="" hidden><label>卡牌 <select id="pfSel"></select></label></div>
-    <label>或者輸入卡名或編號搜尋
-      <input id="pfCard" list="pfCards" required autocomplete="off" placeholder="例如 BP01-001 或 Iron Man">
-      <datalist id="pfCards"></datalist>
-    </label>
+    <div class="slRow" id="pfItem" hidden>
+      <img id="pfImg" alt="">
+      <div class="n"><span class="num" id="pfNum" data-noi18n></span><b id="pfName" data-noi18n></b>
+        <div class="ed"><span class="qty"><button type="button" data-pf-q="-1" aria-label="減一張">−</button><input id="pfQty" type="number" min="1" max="99" value="1" aria-label="數量"><button type="button" data-pf-q="1" aria-label="加一張">＋</button></span>
+          <input class="slP" id="pfPrice" type="number" min="1" max="100000" step="0.5"></div>
+        <button type="button" class="suggest" id="pfSuggest" hidden></button></div>
+    </div>
+    <button type="button" class="wide phoneOnly" id="pfPick"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#add"/></svg><span>揀卡牌</span></button>
     <div class="row2">
       <label>版本
         <select id="pfLang"><option value="en">英文版</option><option value="zh">簡中版</option></select>
       </label>
-      <label>數量 <input id="pfQty" type="number" min="1" max="99" value="1"></label>
-    </div>
-    <div class="row2">
-      <label id="pfPriceLabel">售價 HK$<input id="pfPrice" type="number" min="1" max="100000" step="0.5"></label>
       <label id="pfCondWrap">卡況
         <select id="pfCond"><option value="">請揀卡況</option><option value="mint">美品（要放相）</option><option value="offcenter">有大細邊（要放相）</option><option value="binder">入簿品（相片隨意）</option></select>
       </label>
     </div>
-    <p class="suggest" id="pfSuggest" hidden></p>
-    <label>交收地區（可留空） <input id="pfArea" maxlength="30" placeholder="例如 旺角／觀塘／可郵寄"></label>
+    <div class="photoField" data-photo="pf">
+      <p class="hint" id="pfPhotoLabel">卡牌相片（可留空，最多 4 張）</p>
+      <div class="photoPrev" id="pfPhotoPrev"></div>
+      <div class="btns"><label class="btnLike phoneOnly"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#camera"/></svg>影相<input id="pfPhotoCam" type="file" accept="image/*" capture="environment"></label><label class="btnLike"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#images"/></svg>揀相<input id="pfPhotoIn" type="file" accept="image/*" multiple></label></div>
+      <p class="hint">會自動縮細、清走位置資料，並且印上你嘅會員編號做水印，防止俾人偷相。請只影卡牌，唔好影到人樣、地址等私人資料。</p>
+    </div>
     <div class="row2">
       <label>聯絡方式
         <select id="pfContactType"><option value="dm">只用站內私訊</option><option value="whatsapp">WhatsApp</option><option value="ig">Instagram</option><option value="fb">Facebook</option><option value="telegram">Telegram</option><option value="other">其他</option></select>
       </label>
       <label>聯絡資料 <input id="pfContact" required maxlength="120" placeholder="電話／帳號名／連結"></label>
     </div>
-    <label>暱稱（可留空） <input id="pfNick" maxlength="30"></label>
+    <div class="row2">
+      <label>交收地區（可留空） <input id="pfArea" maxlength="30" placeholder="例如 旺角"></label>
+      <label>暱稱（可留空） <input id="pfNick" maxlength="30"></label>
+    </div>
     <label>備註（可留空） <textarea id="pfNote" maxlength="200" rows="2" placeholder="例如 可換卡、多買有優惠"></textarea></label>
-    <div class="photoField" data-photo="pf">
-      <label><span id="pfPhotoLabel">卡牌相片（可留空，最多 4 張）</span><input id="pfPhotoIn" type="file" accept="image/*" multiple></label>
-      <div class="photoPrev" id="pfPhotoPrev"></div>
-      <p class="hint">會自動縮細、清走位置資料，並且印上你嘅會員編號做水印，防止俾人偷相。請只影卡牌，唔好影到人樣、地址等私人資料。</p>
-    </div>
     <p class="hint">買家可以喺站內私訊你。如果揀其他聯絡方式，登入咗嘅會員先可以睇到。帖子 30 日後自動過期，過期或者落架 30 日後會清走聯絡資料；修改及落架只可以喺放帖嘅呢部機進行。</p>
-    <div class="formBtns">
-      <button type="button" id="pfCancel">取消</button>
-      <button type="submit" class="primary" id="pfSubmit">放帖</button>
-    </div>
+    <div class="stick"><button type="submit" class="primary" id="pfSubmit">放帖</button></div>
   </form>
 </dialog>
 
-<dialog id="outDlg">
+<dialog id="outDlg" class="page">
   <div class="reportForm">
-    <h3 id="outTitle">結算</h3>
+    <div class="pgBar"><button type="button" class="close" id="outClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus id="outTitle">結算</h3></div>
     <p class="hint" id="outHint">逐個賣家聯絡，確認有貨同交收方式。本站唔會代收錢，賣家要收到你嘅訊息先知。</p>
     <div id="outBody"></div>
-    <p class="bfSummary" id="outTotal"></p>
-    <div class="formBtns"><button type="button" id="outClose">關閉</button></div>
+    <p class="outSum" id="outTotal"></p>
   </div>
 </dialog>
 
-<dialog id="bulkDlg">
+<dialog id="bulkDlg" class="page">
   <form class="reportForm" id="bulkForm">
-    <h3 id="bfTitle">由牌組一鍵放帖</h3>
+    <div class="pgBar"><button type="button" class="close" id="bfCancel" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus id="bfTitle">由牌組一鍵放帖</h3></div>
     <input type="hidden" id="bfType">
     <p class="hint">剔走已經有嘅卡、改數量同價錢，所有卡會合併成一個帖。</p>
     <div class="bfTableWrap">
@@ -662,7 +667,7 @@
         <tbody id="bfRows"></tbody>
       </table>
     </div>
-    <button type="button" id="bfSuggest">全部填建議價</button>
+    <button type="button" class="wide" id="bfSuggest">全部填建議價</button>
     <p class="bfSummary" id="bfSummary"></p>
     <div class="bfSplit" id="bfSplitWrap">
       <label class="chk"><input type="radio" name="bfSplit" value="each" checked> 逐張分開放帖（買家可以散買，最多 10 款）</label>
@@ -676,24 +681,24 @@
         <select id="bfCond"><option value="">請揀卡況</option><option value="mint">美品（要放相）</option><option value="offcenter">有大細邊（要放相）</option><option value="binder">入簿品（相片隨意）</option></select>
       </label>
     </div>
-    <label>交收地區（可留空） <input id="bfArea" maxlength="30" placeholder="例如 旺角／觀塘／可郵寄"></label>
+    <div class="photoField" data-photo="bf">
+      <p class="hint" id="bfPhotoLabel">卡牌相片（可留空，最多 4 張）</p>
+      <div class="photoPrev" id="bfPhotoPrev"></div>
+      <div class="btns"><label class="btnLike phoneOnly"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#camera"/></svg>影相<input id="bfPhotoCam" type="file" accept="image/*" capture="environment"></label><label class="btnLike"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#images"/></svg>揀相<input id="bfPhotoIn" type="file" accept="image/*" multiple></label></div>
+      <p class="hint">會自動縮細、清走位置資料，並且印上你嘅會員編號做水印，防止俾人偷相。請只影卡牌，唔好影到人樣、地址等私人資料。</p>
+    </div>
     <div class="row2">
       <label>聯絡方式
         <select id="bfContactType"><option value="dm">只用站內私訊</option><option value="whatsapp">WhatsApp</option><option value="ig">Instagram</option><option value="fb">Facebook</option><option value="telegram">Telegram</option><option value="other">其他</option></select>
       </label>
       <label>聯絡資料 <input id="bfContact" required maxlength="120" placeholder="電話／帳號名／連結"></label>
     </div>
-    <label>暱稱（可留空） <input id="bfNick" maxlength="30"></label>
+    <div class="row2">
+      <label>交收地區（可留空） <input id="bfArea" maxlength="30" placeholder="例如 旺角"></label>
+      <label>暱稱（可留空） <input id="bfNick" maxlength="30"></label>
+    </div>
     <label>備註（可留空） <textarea id="bfNote" maxlength="200" rows="2" placeholder="例如 齊卡優先、可散買"></textarea></label>
-    <div class="photoField" data-photo="bf">
-      <label><span id="bfPhotoLabel">卡牌相片（可留空，最多 4 張）</span><input id="bfPhotoIn" type="file" accept="image/*" multiple></label>
-      <div class="photoPrev" id="bfPhotoPrev"></div>
-      <p class="hint">會自動縮細、清走位置資料，並且印上你嘅會員編號做水印，防止俾人偷相。請只影卡牌，唔好影到人樣、地址等私人資料。</p>
-    </div>
-    <div class="formBtns">
-      <button type="button" id="bfCancel">取消</button>
-      <button type="submit" class="primary" id="bfSubmit">放帖</button>
-    </div>
+    <div class="stick"><button type="submit" class="primary" id="bfSubmit">放帖</button></div>
   </form>
 </dialog>
 

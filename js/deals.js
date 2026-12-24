@@ -78,8 +78,8 @@ const Deals = (() => {
 
   // ---------- 私訊入面：確認同互評 ----------
   const lineOf = (d) => d.items.map((i) => { const c = typeof Market !== 'undefined' && Market?.gameInfo(d.game)?.byId.get(i.c); return `${i.q}× ${c ? `${c.number} ${(d.lang === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || ''}` : i.c} HK$${i.p}`; }).join('、');
-  const bodyOf = (d) => `<p><b>${T(d.status === 'ok' ? '✓ 已成交' : d.ask ? '對方記低咗呢單成交，啱唔啱？' : '等緊對方確認成交')}</b><br><span data-noi18n>${esc(lineOf(d))}</span></p>
-      ${d.ask ? `<div class="mkActions"><button type="button" class="primary" data-ans="1">${T('啱，確認成交')}</button><button type="button" data-ans="">${T('唔啱')}</button></div>` : ''}
+  const bodyOf = (d) => `<p><b>${T(d.status === 'ok' ? '✓ 已成交' : d.ask ? '對方記低咗呢單成交，啱唔啱？' : '等緊對方確認成交')}</b></p><p class="ln" data-noi18n>${esc(lineOf(d))}</p>
+      ${d.ask ? `<div class="btns"><button type="button" class="primary" data-ans="1">${T('啱，確認成交')}</button><button type="button" data-ans="">${T('唔啱')}</button></div>` : ''}
       ${d.status === 'ok' && !d.mine && d.who !== null ? `<div class="rate"><input maxlength="60" placeholder="${T('一句評語（可留空，會公開）')}" aria-label="${T('一句評語（可留空，會公開）')}"><button type="button" data-rate="1">👍 ${T('好評')}</button><button type="button" data-rate="">👎 ${T('差評')}</button></div>` : ''}
       ${d.mine ? `<p class="hint">${T('你俾咗')} ${mark(d.mine.good)}${d.got ? ` · ${T('對方俾你')} ${mark(d.got.good)}${d.got.note ? ` <span data-noi18n>「${esc(d.got.note)}」</span>` : ''}` : ` · ${T('對方未評價')}`}</p>` : ''}`;
   async function panel(chat) {
@@ -103,11 +103,12 @@ const Deals = (() => {
   function renderDeals() {
     if (!mineList) { $('#dealsSum').innerHTML = ''; $('#dealsList').innerHTML = `<p class="empty">${T('載入緊…')}</p>`; return; }
     for (const g of new Set(mineList.map((d) => d.game))) if (GAMES[g] && !Market.gameInfo(g)) Market.needGame(g).then((ok) => { if (ok && $('#dealsDlg').open && !$('#dealsList :focus')) renderDeals(); });
-    const ok = mineList.filter((d) => d.status === 'ok'), side = (sell, t) => { const l = ok.filter((d) => d.sell === sell); return `<span>${T(t)} <b data-noi18n>${money(l.reduce((a, d) => a + sumOf(d), 0))}</b> <small>${T('{n} 單', { n: l.length })}</small></span>`; };
+    const ok = mineList.filter((d) => d.status === 'ok'), side = (sell, t) => { const l = ok.filter((d) => d.sell === sell); return `<span><small>${T(t)} · ${T('{n} 單', { n: l.length })}</small><b data-noi18n>${money(l.reduce((a, d) => a + sumOf(d), 0))}</b></span>`; };
     $('#dealsSum').innerHTML = mineList.length ? side(false, '買入') + side(true, '賣出') : '';
     $('#dealsList').innerHTML = [...mineList].sort((a, b) => first(a) - first(b)).map((d) => `<section class="deal${first(d) === 2 ? ' done' : ''}" data-deal="${esc(d.id)}">
-      <p class="top"><span class="tag">${T(d.sell ? '賣出' : '買入')}</span> <b data-noi18n>${esc(d.who || T('已刪除嘅會員'))}</b><small>${esc(GAMES[d.game]?.title || d.game)} · ${Mine.day(d.at)}</small><b class="sum" data-noi18n>${money(sumOf(d))}</b></p>
-      ${bodyOf(d)}${d.chat && d.who ? `<button type="button" class="ghost" data-deal-chat="${esc(d.chat)}" data-who="${esc(d.who)}">${T('打開私訊')}</button>` : ''}</section>`).join('')
+      <p class="top"><span class="tag">${T(d.sell ? '賣出' : '買入')}</span> <b data-noi18n>${esc(d.who || T('已刪除嘅會員'))}</b><b class="sum" data-noi18n>${money(sumOf(d))}</b></p>
+      <p class="hint">${esc(T(GAMES[d.game]?.short || d.game))} · ${Mine.day(d.at)}</p>
+      ${bodyOf(d)}${d.chat && d.who ? `<button type="button" class="wide" data-deal-chat="${esc(d.chat)}" data-who="${esc(d.who)}">${ico('chatbubble-ellipses-outline')}${T('打開私訊')}</button>` : ''}</section>`).join('')
       || `<p class="empty">${T('未有成交紀錄。放帖賣咗，喺「我的帖子」撳「已成交／落架」揀返對方，雙方確認之後就會記低。')}</p>`;
   }
 

@@ -46,8 +46,8 @@ const Own = (() => {
     const k = esc(Owned.key(r)), b = buys(r.g, r.c, r.l)[0];
     return `<li data-k="${k}">
       <button type="button" class="ownCard" data-own-open>${c ? `<img loading="lazy" src="${esc(HR_IMG((r.l === 'zh' && c.imageUrlZh) || c.imageUrl))}" alt="">` : '<span class="noImg"></span>'}
-        <span class="n" data-noi18n><small>${esc(c?.number || r.c)} ${c ? rarTag(c.rarity) : ''} <span class="tag">${esc(T(GAMES[r.g].langs[r.l]))}</span></small>
-          <b>${esc(c ? nameOf(r) : T('載入緊…'))}</b>
+        <span class="n" data-noi18n><small>${esc(c?.number || r.c)} ${c ? rarTag(c.rarity) : ''}</small>
+          <b>${esc(c ? nameOf(r) : T('載入緊…'))}</b><small>${esc(T(GAMES[r.g].short))} · ${esc(T(GAMES[r.g].langs[r.l]))}</small>
           <small>${T('{n} 張', { n: r.q })}${v ? ' × ' + money(v) : ''}${r.p != null ? ' · ' + T('買入 {p}', { p: money(r.p) }) : ''}${b ? ' · ' + T('卡舖收 {p}', { p: money(b.p) }) : ''}</small></span></button>
       <span class="r"><b>${v ? money(v * r.q) : T('未有價')}</b>${v && r.p != null ? gainHTML(r.p * r.q, v * r.q) : ''}
         <span class="b"><button type="button" data-own-edit>${T('修改')}</button><button type="button" data-own-sell>${T('放售')}</button></span></span></li>`;
@@ -57,7 +57,7 @@ const Own = (() => {
   function render() {
     const all = rows();
     $('#ownN').textContent = all.length;
-    $('#meOwnN').textContent = all.length ? T('{n} 款', { n: all.length }) : '';
+    $('#meOwnN').textContent = all.length || '';
     if (!S.byId.size || !$('#view-own').classList.contains('active')) return;
     const games = [...new Set(all.map((r) => r.g))];
     const wait = games.filter((g) => !Market.gameInfo(g));
@@ -65,14 +65,14 @@ const Own = (() => {
     // 遊戲選項：有多過一隻遊戲先顯示
     const pick = $('#ownGame'), was = games.includes(pick.value) ? pick.value : '';
     pick.innerHTML = `<option value="">${T('全部遊戲')}</option>` + games.map((g) => `<option value="${g}">${esc(GAMES[g].title)}</option>`).join('');
-    pick.value = was; pick.hidden = games.length < 2;
+    pick.value = was; $('#ownGameBox').hidden = games.length < 2;
 
     const list = all.filter((r) => !was || r.g === was).map((r) => ({ r, c: cardOf(r), v: value(r.g, r.c, r.l) }));
     const priced = list.filter((x) => x.v), known = priced.filter((x) => x.r.p != null);
     const sum = (l, f) => l.reduce((a, x) => a + f(x) * x.r.q, 0);
     const total = sum(priced, (x) => x.v), cost = sum(known, (x) => x.r.p), missing = list.length - priced.length;
     $('#ownEmpty').hidden = !!all.length;
-    $('#ownBody').hidden = !all.length;
+    for (const s of ['#ownBody', '#ownSets', '#ownNote']) $(s).hidden = !all.length;
     $('#ownTotal').textContent = wait.length ? T('計算緊…') : money(total);
     $('#ownGain').innerHTML = known.length ? `${gainHTML(cost, sum(known, (x) => x.v))} <span class="hint">${T('成本 {p}', { p: money(cost) })}${known.length < list.length ? T('（只計有填買入價嘅 {n} 款）', { n: known.length }) : ''}</span>` : `<span class="hint">${T('填咗買入價就會計賺蝕')}</span>`;
     $('#ownInfo').textContent = T('{k} 款 · {n} 張', { k: list.length, n: list.reduce((a, x) => a + x.r.q, 0) }) + (missing && !wait.length ? T(' · {n} 款未有價，冇計入總值', { n: missing }) : '');
@@ -93,6 +93,7 @@ const Own = (() => {
       if (days.length) y[y.length - 1] = total;
       if (days.length < 2) { el.innerHTML = `<p class="hint">${T('總值走勢會由今日開始逐日累積。')}</p>`; return; }
       History.line(el, days, T('總值'), y);
+      el.insertAdjacentHTML('afterbegin', `<p class="hint">${T('總值走勢（撳住睇當日數字）')}</p>`);
     });
   }
 
@@ -105,7 +106,7 @@ const Own = (() => {
     $('#ownTitle').textContent = `${cardOf(editing)?.number || c} ${nameOf(editing)}（${T(GAMES[g].langs[l])}）`;
     $('#ownQty').value = r?.q || 1;
     $('#ownCost').value = r?.p ?? '';
-    $('#ownDel').hidden = !r;
+    $('#ownDel').hidden = !r; $('#ownHead').textContent = T(r ? '修改卡冊' : '加入卡冊');
     $('#ownDlg').showModal();
   }
   function store(r) {
@@ -129,7 +130,7 @@ const Own = (() => {
   // 卡牌詳情入面個掣
   function button(id) {
     const r = find(GAME_ID, id, S.lang), b = $('#dlgOwn');
-    b.textContent = r ? T('✓ 我有 {n} 張', { n: r.q }) : T('＋ 我有呢張');
+    b.innerHTML = ico(r ? 'checkmark' : 'add') + (r ? T('我有 {n} 張', { n: r.q }) : T('我有呢張'));
     b.classList.toggle('on', !!r);
   }
   function sell(r) {
@@ -154,6 +155,7 @@ const Own = (() => {
     });
     ['#ownGame', '#ownSort'].forEach((s) => $(s).addEventListener('change', render));
     $('#meOwn').addEventListener('click', () => switchView('own'));
+    $('#ownBack').addEventListener('click', () => switchView('me'));
     $('#ownList').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       const [g, c, l] = b.closest('li').dataset.k.split('|');

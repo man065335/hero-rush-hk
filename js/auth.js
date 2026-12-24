@@ -123,7 +123,7 @@ const Auth = (() => {
     b.hidden = !ON;
     const u = user();
     const nm = u ? u.name || (u.email || '').split('@')[0] : '';
-    b.textContent = u ? nm.slice(0, 12) : T('登入');
+    b.textContent = u ? nm : T('登入'); // 太長由 CSS 收做「…」
     b.title = u ? nm : T('登入');
     b.classList.toggle('on', !!u);
   }
@@ -140,7 +140,8 @@ const Auth = (() => {
   let mode = 'in';
   function setMode(m) {
     mode = m;
-    document.querySelectorAll('[data-auth-mode]').forEach((b) => b.classList.toggle('active', b.dataset.authMode === m));
+    document.querySelectorAll('[data-auth-mode]').forEach((b) => b.classList.toggle('on', b.dataset.authMode === m));
+    $('#authIdT').textContent = T(m === 'up' ? '登入 ID（3–20 個細楷英文、數字或 _）' : '登入 ID 或電郵');
     document.querySelectorAll('.authUpOnly').forEach((x) => { x.hidden = m !== 'up'; });
     $('#authPw2').required = $('#authRegEmail').required = m === 'up';
     $('#authPw').autocomplete = m === 'up' ? 'new-password' : 'current-password';
