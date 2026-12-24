@@ -7,6 +7,7 @@ import { buildSealed } from './sealed.mjs';
 import { yuyutei, kyo } from '../../overseas-games.mjs';
 import { fetchFx } from '../../overseas.mjs';
 import { marketPrices } from '../../market-prices.mjs';
+import { sane } from '../../sane-prices.mjs';
 import { shopDays } from '../../shop-days.mjs';
 import { buyPrices } from '../../buy-prices.mjs';
 
@@ -151,13 +152,10 @@ for (const shop of shops.filter((s) => !s.disabled)) {
     report.push(`${shop.id}: ${rows.length} listings, ${matched} matched (${Date.now() - t0}ms)`);
   } catch (e) { keepOld(`FAILED (${e.message})`); }
 }
-// 防配錯：同一張卡有 3 個或以上報價時，貴過中位數 10 倍嗰啲多數係特別版，唔收（同高達一樣）
+// 防配錯：明顯係另一個版本嘅價錢唔收（sane-prices.mjs）
 let dropped = 0;
 for (const [id, list] of Object.entries(prices)) {
-  list.sort((a, b) => a.price - b.price);
-  if (list.length < 3) continue;
-  const mid = list[list.length >> 1].price;
-  prices[id] = list.filter((o) => o.price < 50 || o.price <= mid * 10);
+  prices[id] = sane(list.sort((a, b) => a.price - b.price));
   dropped += list.length - prices[id].length;
 }
 report.push(`outliers dropped: ${dropped}`);

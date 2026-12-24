@@ -7,6 +7,7 @@ import { overseas, fetchFx } from './overseas.mjs';
 import { buildSealed } from './sealed.mjs';
 import { marketPrices } from './market-prices.mjs';
 import { shopDays } from './shop-days.mjs';
+import { sane } from './sane-prices.mjs';
 
 // 露天標題多數冇講係咩語言版本：只收有註明 英文版／簡中 嘅
 const SOURCES = [
@@ -110,7 +111,7 @@ for (const shop of SOURCES) {
     keepOld(shop, `FAILED (${e.message})`);
   }
 }
-for (const list of Object.values(prices)) list.sort((a, b) => a.price - b.price);
+for (const id in prices) prices[id] = sane(prices[id].sort((a, b) => a.price - b.price)); // 防配錯：明顯係另一個版本嘅價錢唔收
 
 // ---------- 每日價格記錄（data/history.json） ----------
 // days: ['2026-12-20', ...]；s['BP01-001_UR|en'] = [香港最低[], 香港中位數[], 海外最低[], 玩家放售最低[]]，同 days 對齊，冇資料 = null
