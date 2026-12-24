@@ -21,7 +21,7 @@ body.bt { --safeB: env(safe-area-inset-bottom, 0px); --top: 48px; min-height: 10
 .btDecks span { min-width: 0; } .btDecks b { display: block; font-size: calc(14px * var(--fs, 1)); overflow-wrap: anywhere; } .btDecks small { color: var(--muted); font-size: calc(12px * var(--fs, 1)); }
 .btDecks button:disabled small { color: var(--bad); }
 .btSeg { display: flex; padding: 3px; border-radius: 10px; background: var(--panel2); } .btSeg button { flex: 1; min-height: 36px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: calc(13px * var(--fs, 1)); } .btSeg button[aria-checked=true] { background: var(--accent); color: #fff; font-weight: 700; }
-@media (max-width: 860px) { .btTop { color: var(--text); background: var(--bar); } .btTop h1 { font-size: calc(18px * var(--fs, 1)); } }
+@media (max-width: 860px) { body.bt { background: var(--bg); } .btTop { color: var(--text); background: var(--bar); } .btTop h1 { font-size: calc(18px * var(--fs, 1)); } }
 .btGo { display: block; width: 100%; min-height: 50px; margin: 4px 0 14px; font-size: calc(17px * var(--fs, 1)); }
 .btWarn { margin: 0 0 10px; color: var(--bad); font-size: calc(13px * var(--fs, 1)); }
 .btRules summary { cursor: pointer; font-weight: 700; } .bt ul { margin: 10px 0; padding-left: 20px; line-height: 1.6; font-size: calc(14px * var(--fs, 1)); } .bt li { margin: 4px 0; }

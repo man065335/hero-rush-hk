@@ -857,14 +857,14 @@ const Market = !GAME.trade ? undefined : (() => {
     $('#mkFilter').addEventListener('click', () => $('#mkMore').classList.toggle('open'));
     $('#mkReset').addEventListener('click', () => { for (const s of ['#mkArea', '#mkLang', '#mkCond']) $(s).value = ''; $('#mkSort').selectedIndex = 0; $('#mkDeck').checked = false; render(); });
     $('#mkMatch').addEventListener('click', (e) => { const b = e.target.closest('[data-match]'); if (b) { match = match === b.dataset.match ? '' : b.dataset.match; render(); } });
-    // 出價：寫好訊息，用戶睇過先撳傳送
+    let bid = null; // 出價：寫好訊息，用戶睇過先撳傳送
     document.body.addEventListener('click', (e) => {
       const b = e.target.closest('[data-offer]'), l = b && all.find((x) => x.id === b.dataset.offer); if (!l) return;
       if (!Auth.user()) return Auth.open(T('私訊要先登入。'));
-      const p = prompt(T('你想出幾錢？（HK$）'), ''); if (p === null) return;
-      if (!(Number(p) >= 1 && Number(p) <= 100000)) return toast(T('請填 1 至 100000'));
-      Chat.start(l.id, dmDraft(l, b.dataset.dmCard, Number(p)));
+      bid = [l, b.dataset.dmCard]; $('#bidP').value = ''; $('#bidDlg').showModal();
     });
+    $('#bidX').addEventListener('click', () => $('#bidDlg').close());
+    $('#bidForm').addEventListener('submit', (e) => { e.preventDefault(); $('#bidDlg').close(); Chat.start(bid[0].id, dmDraft(...bid, Number($('#bidP').value))); });
     $('#edCancel').addEventListener('click', () => $('#editDlg').close());
     $('#editForm').addEventListener('submit', async (e) => {
       e.preventDefault();

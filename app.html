@@ -486,7 +486,7 @@
 <dialog id="chatDlg" class="page">
   <div class="chatBox">
     <div class="pgBar"><button type="button" class="close" id="chatClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><button type="button" class="back" id="chatBack" aria-label="返回" hidden><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg></button><h3 tabindex="-1" autofocus id="chatName" data-noi18n></h3>
-      <button type="button" class="back" id="chatMore" aria-label="更多" aria-expanded="false" hidden><svg class="i" aria-hidden="true"><use href="/img/icons.svg#ellipsis-vertical"/></svg></button><span id="chatMenu" hidden><button type="button" id="chatBlock">封鎖</button><button type="button" id="chatReport">檢舉並封鎖</button></span></div>
+      <button type="button" class="back" id="chatMore" aria-label="更多" aria-expanded="false" hidden><svg class="i" aria-hidden="true"><use href="/img/icons.svg#ellipsis-vertical"/></svg></button><span id="chatMenu" hidden><span class="sheetHead"><b data-noi18n></b><button type="button" class="x" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button></span><button type="button" id="chatBlock">封鎖</button><button type="button" id="chatReport">檢舉並封鎖</button></span></div>
     <div id="chatListView" class="listBody"><button type="button" id="chatFollow" data-noi18n hidden></button><ul id="chatList"></ul></div>
     <div id="chatView" hidden>
       <div id="chatDeals"></div>
@@ -532,6 +532,15 @@
     <label>備註（可留空）<textarea id="edNote" maxlength="200" rows="2"></textarea></label>
     <p class="hint">儲存之後，有效期會重新計 30 日。</p>
     <button type="submit" class="primary wide" id="edGo">儲存</button>
+  </form>
+</dialog>
+
+<dialog id="bidDlg">
+  <form class="reportForm" id="bidForm">
+    <div class="sheetHead"><h3>出價</h3><button type="button" class="x" id="bidX" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button></div>
+    <label>你想出幾錢？（HK$）<input id="bidP" type="number" inputmode="decimal" min="1" max="100000" step="0.5" required autofocus></label>
+    <p class="hint">會幫你寫好訊息，你睇過先再撳傳送。</p>
+    <button type="submit" class="primary wide">寫好訊息</button>
   </form>
 </dialog>
 
