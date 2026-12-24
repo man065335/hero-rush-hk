@@ -1,27 +1,31 @@
 # 同電腦打 Hero Rush（試用）
 
-網址：`/hero-rush/battle/`。入口喺牌組頁「同電腦打（試用）」。全部喺用戶部機計，冇後台、冇收費 API，離線都打得。
+網址：`/hero-rush/battle/`；App 由 0.22.0 開始都有。入口喺牌組頁「同電腦打（試用）」。全部喺用戶部機計，冇後台、冇收費 API，離線都打得。
 
-**即刻熄咗佢：** `js/games.js` 拎走 hero-rush 嘅 `battle: true`。入口會收起，對戰頁亦會顯示暫停，其他功能唔受影響。
+**即刻熄咗佢：** `js/games.js` 拎走 hero-rush 嘅 `battle: true`。入口會收起，對戰頁亦會顯示暫停，其他功能唔受影響。App 要改 `mobile/src/config.js` 同一個字再出新版，已經裝咗嘅 App 熄唔到。
 
 ## 檔案
 
 | 檔案 | 做咩 |
 |---|---|
-| `js/battle/core.js` | 規則引擎：回合、號召、攻擊、應對、觸發次序。冇畫面，之後 App 可以照用 |
+| `js/battle/core.js` | 規則引擎：回合、號召、攻擊、應對、觸發次序。冇畫面 |
 | `js/battle/fx.js` | 每張卡嘅效果（418 款文字，包括能力） |
 | `js/battle/ai.js` | 電腦對手 |
-| `js/battle/worker.js` | 電腦喺背景行，畫面唔會窒 |
-| `js/battle/play.js`、`css/battle.css` | 畫面 |
+| `js/battle/table.js` | 對戰流程：問玩家咩、對戰紀錄點寫、開局同接返上局。網站同 App 共用 |
+| `js/battle/worker.js` | 網站：電腦喺背景行，畫面唔會窒 |
+| `js/battle/play.js`、`css/battle.css` | 網站嘅畫面 |
+| `mobile/src/screens/Battle.js` | App 嘅畫面（原生元件） |
+| `mobile/src/engine.js` | App：隱形嘅系統瀏覽器，行電腦對手同影相認卡（App 本身行呢啲計算會慢好多） |
+| `scripts/app-shared.mjs` | 將共用程式抄入 App。**改完 `js/battle/` 或者 `js/scan-core.js` 一定要行一次**，唔係兩邊規則會唔同 |
 | `scripts/test-battle.mjs` | 測試：規則逐條驗、亂打、電腦對電腦 |
 
-一局 = 種子＋所有答案。畫面同背景各自行一局一模一樣嘅，每步有核對碼，唔一樣就停低叫用戶重新整理。
+一局 = 種子＋所有答案。畫面同背景各自行一局一模一樣嘅，每步有核對碼，唔一樣就停低，用戶撳「再試」會由紀錄接返落去。
 
 ## 出咗新卡
 
 1. 新卡入咗 `data/cards.json` 之後行 `node scripts/test-battle.mjs`，會列出未寫效果嘅卡號。未寫之前照打得，嗰張卡當冇效果，開始之前會同用戶講明。
-2. 喺 `fx.js` 加一項，寫法跟住檔頭說明同現有嘅卡。再版卡（文字一樣）唔使寫。
-3. 再行一次測試。改咗舊效果或者規則，`play.js` 嘅 `VER` 要加一，舊嘅未完對局先會作廢。
+2. 喺 `fx.js` 加一項，寫法跟住檔頭說明同現有嘅卡。再版卡（文字一樣）唔使寫。之後行 `node scripts/app-shared.mjs`，App 要出新版先有。
+3. 再行一次測試。改咗舊效果或者規則，`table.js` 嘅 `VER` 要加一，舊嘅未完對局先會作廢。
 
 ## 規則來源
 

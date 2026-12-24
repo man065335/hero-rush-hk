@@ -27,39 +27,50 @@ const ScanCore = (() => {
   const grid = (gw, gh) => { const u = new Float32Array(gw * 3), v = new Float32Array(gh * 3); for (let i = 0; i < gw * 3; i++) u[i] = (i + 0.5) / (gw * 3) - 0.5; for (let i = 0; i < gh * 3; i++) v[i] = (i + 0.5) / (gh * 3) - 0.5; return { gw, gh, u, v }; };
   const GL = grid(GW, GH), GA = grid(AW, AH);
   // pose = { x, y: 卡中心, h: 卡高（像素）, a: 角度（弧度）}
-  function sample(src, img, p, g, out, off) {
-    const { w, h } = img, ch = p.h, cw = p.h * RATIO, c = Math.cos(p.a), s = Math.sin(p.a);
-    for (let gy = 0, k = off; gy < g.gh; gy++) for (let gx = 0; gx < g.gw; gx++, k++) {
-      let t = 0;
-      for (let j = gy * 3; j < gy * 3 + 3; j++) for (let i = gx * 3; i < gx * 3 + 3; i++) {
-        const X = g.u[i] * cw, Y = g.v[j] * ch;
-        let ix = (p.x + X * c - Y * s) | 0, iy = (p.y + X * s + Y * c) | 0;
-        ix = ix < 0 ? 0 : ix >= w ? w - 1 : ix; iy = iy < 0 ? 0 : iy >= h ? h - 1 : iy;
-        t += src[iy * w + ix];
-      }
-      out[k] = t / 9;
+  // 位置先逐行逐欄計好；成張卡喺相入面就唔使逐點檢查出界
+  const PX = new Float64Array(GW * 3), PY = new Float64Array(GW * 3), QX = new Float64Array(GH * 3), QY = new Float64Array(GH * 3);
+  function sample(src, img, p, g, out, off, src2, off2) {
+    const { w, h } = img, ch = p.h, cw = p.h * RATIO, c = Math.cos(p.a), s = Math.sin(p.a), nu = g.gw * 3, nv = g.gh * 3, { gw, gh, u, v } = g;
+    for (let i = 0; i < nu; i++) { const X = u[i] * cw; PX[i] = p.x + X * c; PY[i] = p.y + X * s; }
+    for (let j = 0; j < nv; j++) { const Y = v[j] * ch; QX[j] = Y * s; QY[j] = Y * c; }
+    const hx = (Math.abs(c) * cw + Math.abs(s) * ch) / 2, hy = (Math.abs(s) * cw + Math.abs(c) * ch) / 2, inside = p.x - hx >= 0 && p.x + hx < w && p.y - hy >= 0 && p.y + hy < h;
+    for (let gy = 0, k = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++, k++) {
+      let t = 0, t2 = 0;
+      for (let j = gy * 3, je = j + 3; j < je; j++) { const qx = QX[j], qy = QY[j]; for (let i = gx * 3, ie = i + 3; i < ie; i++) {
+        let ix = (PX[i] - qx) | 0, iy = (PY[i] + qy) | 0;
+        if (!inside) { ix = ix < 0 ? 0 : ix >= w ? w - 1 : ix; iy = iy < 0 ? 0 : iy >= h ? h - 1 : iy; }
+        const at = iy * w + ix; t += src[at]; if (src2) t2 += src2[at];
+      } }
+      out[off + k] = t / 9; if (src2) out[off2 + k] = t2 / 9;
     }
   }
   // 減走附近平均光暗（抗反光、光線唔平均）
   const R = 6, KER = Float32Array.from({ length: 2 * R + 1 }, (_, i) => Math.exp(-((i - R) ** 2) / 18));
-  const SX = norm1(GW), SY = norm1(GH), T1 = new Float32Array(NL), T2 = new Float32Array(NL), T3 = new Float32Array(NL);
+  const SX = norm1(GW), SY = norm1(GH), T2 = new Float32Array(NL), T3 = new Float32Array(NL);
   function norm1(n) { const o = []; for (let i = 0; i < n; i++) { let s = 0; for (let k = -R; k <= R; k++) if (i + k >= 0 && i + k < n) s += KER[k + R]; o.push(1 / s); } return o; }
+  const RP = new Float32Array(GW + 2 * R), CP = new Float32Array((GH + 2 * R) * GW), [K0, K1, K2, K3, K4, K5, K6] = KER; // 左右對稱：K7 = K5…；四邊補零，唔使逐點計範圍
   function blur(s, o) {
-    for (let y = 0; y < GH; y++) for (let x = 0, r = y * GW; x < GW; x++) { let t = 0; for (let k = Math.max(-R, -x), e = Math.min(R, GW - 1 - x); k <= e; k++) t += s[r + x + k] * KER[k + R]; T1[r + x] = t * SX[x]; }
-    for (let y = 0; y < GH; y++) { const a = Math.max(-R, -y), e = Math.min(R, GH - 1 - y); for (let x = 0; x < GW; x++) { let t = 0; for (let k = a; k <= e; k++) t += T1[(y + k) * GW + x] * KER[k + R]; o[y * GW + x] = t * SY[y]; } }
+    for (let y = 0; y < GH; y++) {
+      const r = y * GW, q = (y + R) * GW; for (let x = 0; x < GW; x++) RP[x + R] = s[r + x];
+      for (let x = 0; x < GW; x++) CP[q + x] = (RP[x] * K0 + RP[x + 1] * K1 + RP[x + 2] * K2 + RP[x + 3] * K3 + RP[x + 4] * K4 + RP[x + 5] * K5 + RP[x + 6] * K6 + RP[x + 7] * K5 + RP[x + 8] * K4 + RP[x + 9] * K3 + RP[x + 10] * K2 + RP[x + 11] * K1 + RP[x + 12] * K0) * SX[x];
+    }
+    for (let y = 0; y < GH; y++) {
+      const f = SY[y], a = y * GW; for (let x = 0; x < GW; x++) { const q = a + x; o[q] = (CP[q] * K0 + CP[q + GW] * K1 + CP[q + 2 * GW] * K2 + CP[q + 3 * GW] * K3 + CP[q + 4 * GW] * K4 + CP[q + 5 * GW] * K5 + CP[q + 6 * GW] * K6 + CP[q + 7 * GW] * K5 + CP[q + 8 * GW] * K4 + CP[q + 9 * GW] * K3 + CP[q + 10 * GW] * K2 + CP[q + 11 * GW] * K1 + CP[q + 12 * GW] * K0) * f; }
+    }
   }
   const V = new Float32Array(DIM);
   // 計一個位置：V = 數值，bits = 正負。quick = 粗搵用，唔計光暗起伏，快一倍
   function describe(img, p, bits, quick) {
-    sample(img.L, img, p, GL, V, 0); sample(img.A, img, p, GA, V, NL); sample(img.B, img, p, GA, V, NL + NA);
-    blur(V, T2);
+    sample(img.L, img, p, GL, V, 0); sample(img.A, img, p, GA, V, NL, img.B, NL + NA);
+    blur(V, T2); bits.fill(0);
+    if (quick) { for (let i = 0; i < NL; i++) V[i] -= T2[i]; sign(0, NL, bits); sign(NL, NA, bits); sign(NL + NA, NA, bits); return bits; }
     for (let i = 0; i < NL; i++) { V[i] -= T2[i]; T3[i] = V[i] * V[i]; }
-    if (!quick) { blur(T3, T2); for (let i = 0; i < NL; i++) V[i] /= Math.sqrt(T2[i]) + 4; }
+    blur(T3, T2); for (let i = 0; i < NL; i++) V[i] /= Math.sqrt(T2[i]) + 4;
     part(0, NL, 1); part(NL, NA, 0.6); part(NL + NA, NA, 0.6);
-    bits.fill(0);
     for (let i = 0; i < DIM; i++) if (V[i] > 0) bits[i >> 5] |= 1 << (i & 31);
     return bits;
   }
+  function sign(o, n, bits) { let m = 0; for (let i = o; i < o + n; i++) m += V[i]; m /= n; for (let i = o; i < o + n; i++) if (V[i] > m) bits[i >> 5] |= 1 << (i & 31); }
   function part(o, n, k) { let m = 0, q = 0; for (let i = o; i < o + n; i++) m += V[i]; m /= n; for (let i = o; i < o + n; i++) { V[i] -= m; q += V[i] * V[i]; } q = k / (Math.sqrt(q * n) + 1e-6); for (let i = o; i < o + n; i++) V[i] *= q; }
   const pop = (v) => { v -= (v >>> 1) & 0x55555555; v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return Math.imul((v + (v >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24; };
   // 官方圖有「SAMPLE」水印，真卡冇，所以嗰啲位置唔計（M：1 = 計）
@@ -105,12 +116,18 @@ const ScanCore = (() => {
   }
 
   // 喺一堆位置搵最夾嘅卡；每個位置記住最夾嗰張。隔行用一半答案快速篩，唔會影響最後結果（之後會用全部答案微調）
+  const HW = WORDS / 2, HB = new Int32Array(HW), A5 = 0x55555555, A3 = 0x33333333, AF = 0x0f0f0f0f; let half = null, from = null, fromM = null;
   function scan(img, poses, codes, n) {
-    const b = new Int32Array(WORDS), out = [];
+    if (from !== codes || fromM !== M) { half = new Int32Array(n * HW); for (let i = 0; i < n; i++) for (let k = 0; k < HW; k++) half[i * HW + k] = codes[i * WORDS + 2 * k] & M[2 * k]; from = codes; fromM = M; }
+    const b = new Int32Array(WORDS), out = [], H = half;
     for (const p of poses) {
-      describe(img, p, b, true);
+      describe(img, p, b, true); for (let k = 0; k < HW; k++) HB[k] = b[2 * k] & M[2 * k];
       let best = 1e9, at = -1;
-      for (let i = 0, o = 0; i < n; i++, o += WORDS) { let d = 0; for (let k = 0; k < WORDS; k += 2) d += pop((b[k] ^ codes[o + k]) & M[k]); if (d < best) { best = d; at = i; } }
+      for (let i = 0, o = 0; i < n; i++, o += HW) {
+        let q = 0; // 每個 byte 最多加到 96，唔會滿
+        for (let k = 0; k < HW; k += 2) { let v = HB[k] ^ H[o + k], w = HB[k + 1] ^ H[o + k + 1]; v -= (v >>> 1) & A5; w -= (w >>> 1) & A5; v = (v & A3) + ((v >>> 2) & A3) + (w & A3) + ((w >>> 2) & A3); q += (v & AF) + ((v >>> 4) & AF); }
+        q = (q & 0xff00ff) + ((q >>> 8) & 0xff00ff); const d = (q & 0xffff) + (q >>> 16); if (d < best) { best = d; at = i; }
+      }
       out.push({ p, i: at, d: best });
     }
     return out;
