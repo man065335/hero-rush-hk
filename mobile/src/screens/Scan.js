@@ -40,23 +40,24 @@ export default function Scan({ navigation }) {
     if (had) had.q = Math.min(999, had.q + 1); else list = [{ g, id, ids: [...new Set(all.map((x) => x.id))], q: 1, l }, ...list]; return true;
   }
   async function read(assets) {
-    const run = ++job.id, stop = () => run !== job.id; let n = 0, d; setBusy(true);
+    const run = ++job.id, stop = () => run !== job.id; let n = 0, seen = 0, d; setBusy(true);
     try {
       setSay('載入認卡資料…'); try { d = await ready(); } catch { setSay('載入唔到認卡資料，請檢查網絡再試'); return; }
       for (const [i, a] of assets.entries()) {
         if (stop()) return; const t = assets.length > 1 ? `搵緊第 ${i + 1}／${assets.length} 張相入面嘅卡…` : '搵緊相入面嘅卡…'; setSay(t); let o, r;
-        try { const k = ImageManipulator.manipulate(a.uri); if (Math.max(a.width, a.height) > SIDE) k.resize(a.width > a.height ? { width: SIDE } : { height: SIDE }); o = await (await k.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.95, base64: true }); } catch { setSay('呢張相開唔到，請試另一張。'); continue; }
+        try { const k = ImageManipulator.manipulate(a.uri); if (Math.max(a.width, a.height) > SIDE) k.resize(a.width > a.height ? { width: SIDE } : { height: SIDE }); o = await (await k.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.95, base64: true }); } catch { continue; }
         if (stop()) return; setPic({ uri: o.uri, w: o.width, h: o.height, found: [] });
         try { r = await new Promise((ok, bad) => { const id = `${run}-${i}`; job.wait = { id, t, ok, bad }; post('scan', { id, b64: o.base64.replace(/^data:.*?,/, '') }); }); } catch { if (!stop()) setSay('認卡出錯，請再試'); return; }
-        if (stop()) return; for (const x of r.found) if (add(x, d)) n++; setPic({ uri: o.uri, w: r.w, h: r.h, found: r.found.map((x) => x.pose) });
+        if (stop()) return; seen++; for (const x of r.found) if (add(x, d)) n++; setPic({ uri: o.uri, w: r.w, h: r.h, found: r.found.map((x) => x.pose) });
       }
-      setSay(n ? `搵到 ${n} 張卡（綠框），核對下面版本啱唔啱。` : '喺張相搵唔到清楚嘅卡。試下影近啲、避開反光，成張卡要入晒鏡。');
+      setSay(n ? `搵到 ${n} 張卡（綠框），核對下面版本啱唔啱。` : !seen ? '張相開唔到，請試另一張。' : '喺張相搵唔到清楚嘅卡。試下影近啲、避開反光，成張卡要入晒鏡。');
     } finally { if (!stop()) setBusy(false); }
   }
   if (__DEV__) globalThis.SCAN = { read, setG, list: () => list, clear: () => { list = []; redraw(); } }; // 測試用
   async function take(camera) {
     if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return toast('未有相機權限，可以喺手機設定開返，或者直接揀相');
-    const opt = { mediaTypes: ['images'], quality: 1, exif: false }, r = camera ? await ImagePicker.launchCameraAsync(opt) : await ImagePicker.launchImageLibraryAsync({ ...opt, allowsMultipleSelection: true, selectionLimit: 10 });
+    const opt = { mediaTypes: ['images'], quality: 1, exif: false }; let r;
+    try { r = camera ? await ImagePicker.launchCameraAsync(opt) : await ImagePicker.launchImageLibraryAsync({ ...opt, allowsMultipleSelection: true, selectionLimit: 10 }); } catch { return toast(camera ? '開唔到相機，可以直接揀相' : '開唔到相簿'); }
     if (!r.canceled) read(r.assets.slice(0, 10));
   }
   const total = list.reduce((a, x) => a + x.q, 0), upd = (x, p) => { list = p ? list.map((y) => (y === x ? { ...x, ...p } : y)) : list.filter((y) => y !== x); redraw(); };

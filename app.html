@@ -57,7 +57,10 @@
   <!-- ========== 比價 ========== -->
   <section id="view-market" class="view active">
     <div class="searchRow">
-      <input id="q" type="search" aria-label="搜尋卡名、編號或系列" placeholder="搜尋卡名、編號或系列">
+      <div class="qBox">
+        <input id="q" type="search" aria-label="搜尋卡名、編號或系列" placeholder="搜尋卡名、編號或系列">
+        <button type="button" id="scanQ" title="影相加卡" aria-label="影相加卡" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.500h6.8L17 8h3a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.700"/></svg><span>影相加卡</span></button>
+      </div>
       <div class="modeSwitch" role="group" aria-label="顯示方式">
         <button data-mode="grid" class="active" title="格仔">▦ 格仔</button>
         <button data-mode="list" title="列表比價">☰ 列表比價</button>
@@ -235,7 +238,7 @@
 
   <!-- ========== 我的卡冊 ========== -->
   <section id="view-own" class="view">
-    <button type="button" class="primary scanOpen" id="scanOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16"/><rect x="8.500" y="7" width="7" height="10" rx="1"/></svg><span>影相加卡</span><small>試用</small></button>
+    <button type="button" class="primary scanOpen" id="scanOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.500h6.8L17 8h3a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.700"/></svg><span>影相加卡</span><small>試用</small></button>
     <p class="empty" id="ownEmpty">卡冊未有卡。打開任何一張卡，撳「＋ 我有呢張」，就會計到成副身家值幾多。</p>
     <div id="ownBody" hidden>
       <div class="ownHead">
@@ -261,6 +264,7 @@
     <button type="button" class="meCard" id="meAuth" hidden><span class="av" id="meAv" data-noi18n>?</span><span><b id="meName" data-noi18n></b><small id="meSub" data-noi18n></small></span></button>
     <div class="todo" data-noi18n hidden></div>
     <button type="button" class="meOwn" id="meOwn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500A1.500 1.500 0 0 1 5.500 4H19v16H5.500A1.500 1.500 0 0 1 4 18.500zM8 4v16M11.500 8.500h4M11.500 12h4"/></svg><span>我的卡冊</span><i id="meOwnN" data-noi18n></i></button>
+    <button type="button" class="meOwn" id="meScan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.500h6.8L17 8h3a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.700"/></svg><span>影相加卡</span><i>試用</i></button>
     <div class="meQuad">
       <button type="button" id="meSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4M3.5 4v4.4h4.4M12 7.5V12l3 2"/></svg><span>瀏覽紀錄</span></button>
       <button type="button" id="meDeck"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="16" rx="2"/><path d="M5 7l-1.6.6a1.5 1.5 0 0 0-.8 2L7 20.5"/></svg><span>我的牌組</span></button>
@@ -339,6 +343,7 @@
   <div class="reportForm">
     <button class="close" id="scanClose" type="button" aria-label="關閉">×</button>
     <h3>影相加卡</h3>
+    <div id="scanGo" hidden><p>暫時認到呢幾隻遊戲，揀一隻開始影：</p><div class="scanBtns" data-noi18n></div></div>
     <div class="scanCols">
       <div>
         <div id="scanStage"><video id="scanVideo" playsinline muted></video><canvas id="scanPic"></canvas><i></i></div>

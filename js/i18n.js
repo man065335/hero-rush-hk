@@ -772,6 +772,7 @@ const EN = {
   '回報問題': 'Report a problem', '選單': 'Menu',
   // ---- 影相加卡 ----
   '影相加卡': 'Scan cards', '試用': 'Beta', '開鏡頭': 'Open camera', '揀相': 'Choose photos', '語言版本': 'Language', '揀版本': 'Choose version',
+  '暫時認到呢幾隻遊戲，揀一隻開始影：': 'Card scanning works for these games so far. Pick one to start:',
   '相只會喺你部機度認，唔會上傳。一張相可以有幾張卡，每張卡要影到成張、唔好太細。': 'Photos are read on your device and never uploaded. One photo can hold several cards; show each card in full and not too small.',
   '有幾個版本，或者唔同系列用同一幅圖，撳圖揀返啱嗰個。': 'Some cards have several versions, or share the same art in different sets. Tap the right one.',
   '加入卡冊': 'Add to collection', '加入卡冊（{n} 張）': 'Add to collection ({n})', '已加入卡冊：{n} 張': 'Added {n} cards to your collection', '減一張': 'One fewer', '加一張': 'One more',

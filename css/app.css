@@ -38,6 +38,10 @@
   .searchRow { position: sticky; top: calc(53px + var(--safeT)); z-index: 15; margin: -10px -12px 8px; padding: 10px 12px; background: var(--bg); }
   .searchRow input[type=search] { min-height: 42px; border-radius: 21px; padding: 0 16px; }
   .searchRow button { min-height: 42px; }
+  .qBox:has(#scanQ:not([hidden])) input { padding-right: 46px; }
+  #scanQ { right: 2px; top: 0; bottom: 0; width: 42px; justify-content: center; padding: 0; background: none; }
+  #scanQ span { display: none; }
+  #scanQ svg { width: 24px; height: 24px; }
   .searchRow .modeSwitch button { width: 40px; padding: 0; font-size: 0; }
   .searchRow .modeSwitch button::before { font-size: calc(17px * var(--fs, 1)); content: '▦'; }
   .searchRow .modeSwitch button[data-mode=list]::before { content: '☰'; }
@@ -206,7 +210,7 @@
 @media (min-width: 861px) {
   #view-me.active { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; max-width: 980px; margin: 0 auto; }
   #view-me > * { margin: 0; }
-  #view-me > :is(.meCard, .todo, .meOwn, .meQuad) { grid-column: 1 / -1; }
+  #view-me > :is(.meCard, .todo, .meQuad) { grid-column: 1 / -1; }
   #view-me > :is(.meH, #meGames, #meUpdated) { display: none; }
   .meQuad { grid-template-columns: repeat(4, 1fr); }
   .meQuad button:nth-child(n) { padding: 0 14px; border-top: 0; }

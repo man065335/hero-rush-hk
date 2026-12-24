@@ -161,6 +161,11 @@ body { background: radial-gradient(1200px 500px at 10% -10%, var(--glow) 0%, tra
 /* search row + mode switch */
 .searchRow { display: flex; gap: 8px; margin-bottom: 8px; align-items: stretch; }
 .searchRow input[type=search] { flex: 1; min-width: 0; }
+.qBox { position: relative; display: flex; flex: 1; min-width: 0; }
+.qBox:has(#scanQ:not([hidden])) input { padding-right: 122px; }
+#scanQ { position: absolute; right: 4px; top: 4px; bottom: 4px; display: flex; align-items: center; gap: 6px; min-height: 0; padding: 0 10px; border: 0; background: var(--panel2); font-size: calc(13px * var(--fs, 1)); white-space: nowrap; }
+#scanQ[hidden] { display: none; }
+#scanQ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .modeSwitch { display: flex; }
 .modeSwitch button { border-radius: 0; white-space: nowrap; }
 .modeSwitch button:first-child { border-radius: 6px 0 0 6px; }
@@ -643,6 +648,9 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 #scanDlg { max-width: 900px; }
 #scanDlg .reportForm { position: relative; }
 #scanDlg .close { top: 10px; right: 10px; }
+#scanDlg [hidden] { display: none; }
+#scanGo .scanBtns { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+#scanGo a { display: grid; place-items: center; border-radius: 6px; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
 .scanCols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
 .scanCols > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 #scanStage { position: relative; aspect-ratio: 3 / 4; max-height: 58vh; margin: 0 auto; width: min(100%, 43.5vh); overflow: hidden; border-radius: 12px; background: #000; }
