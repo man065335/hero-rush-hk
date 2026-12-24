@@ -53,7 +53,7 @@ const Market = !GAME.trade ? undefined : (() => {
   // ---------- 交易帖相片（Supabase Storage：listing-photos）----------
   const PHOTO_MAX = 4;
   const photoUrl = (p) => `${cfg.supabaseUrl}/storage/v1/object/public/listing-photos/${p}`;
-  const picked = { pf: [], bf: [] }; // [{ blob, url }]
+  const picked = { pf: [], bf: [] }; // [{ blob, url, k }]。k 淨係影相放售有：張相係邊款卡（'*' = 合併放帖用嗰張），而且未印水印，放嗰陣先印
   // 水印：中間斜印會員編號（淡），右下角再寫清楚。買家見到水印同賣家編號唔同，就知張相唔係佢影
   function stamp(g, W, H, no) {
     const F = 'system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif', txt = 'M' + no, big = Math.round(Math.min(W, H) / 6), small = Math.max(14, Math.round(W / 34));
@@ -88,15 +88,18 @@ const Market = !GAME.trade ? undefined : (() => {
     bmp.close?.();
     return blob;
   }
+  // 影相放售：分開放帖用逐張卡嘅相，合併就用成張相；剔走咗嘅卡唔使放相
+  const inUse = (x) => !x.k || (bulkEach() ? bulkItems().some((it) => it.k === x.k) : x.k === '*');
   function renderPicked(p) {
-    $(`#${p}PhotoPrev`).innerHTML = picked[p].map((x, i) => `<span class="ph"><img src="${x.url}" alt=""><button type="button" data-ph-del="${p}:${i}" aria-label="${T('移除')}">×</button></span>`).join('');
+    $(`#${p}PhotoPrev`).innerHTML = picked[p].map((x, i) => !inUse(x) ? '' : `<span class="ph"><img src="${x.url}" alt=""><button type="button" data-ph-del="${p}:${i}" aria-label="${T('移除')}">×</button></span>`).join('');
   }
   function clearPicked(p) { picked[p].forEach((x) => URL.revokeObjectURL(x.url)); picked[p] = []; renderPicked(p); clearIn(p); }
   const clearIn = (p) => { $(`#${p}PhotoIn`).value = $(`#${p}PhotoCam`).value = ''; };
   async function addPhotos(p, files) {
+    if (needLogin()) return clearIn(p);
     try { await Settings.memberNo(); } catch { clearIn(p); return toast(T('攞唔到你嘅會員編號，請檢查網絡再試')); } // 冇編號就印唔到水印
     for (const file of files) {
-      if (picked[p].length >= PHOTO_MAX) { toast(T('每個帖最多 {n} 張相', { n: PHOTO_MAX })); break; }
+      if (picked[p].filter((x) => !x.k).length >= PHOTO_MAX) { toast(T('每個帖最多 {n} 張相', { n: PHOTO_MAX })); break; }
       if (!/^image\//.test(file.type)) continue;
       try { const blob = await shrink(file); picked[p].push({ blob, url: URL.createObjectURL(blob) }); }
       catch { toast(T('讀取唔到呢張相：{f}', { f: file.name })); }
@@ -104,20 +107,19 @@ const Market = !GAME.trade ? undefined : (() => {
     clearIn(p); renderPicked(p);
   }
   // 上載到隨機資料夾，回傳檔名清單（例如 ["3f9c…/0.jpg"]）
+  async function uploadOne(blob, name = `${newKey().slice(0, 32)}/0.jpg`) {
+    const res = await fetch(`${cfg.supabaseUrl}/storage/v1/object/listing-photos/${name}`, {
+      method: 'POST',
+      headers: { ...(await authHeaders()), 'Content-Type': 'image/jpeg', 'x-upsert': 'false' },
+      body: blob,
+    });
+    if (!res.ok) { let m = res.statusText; try { m = JSON.parse(await res.text()).message || m; } catch {} throw new Error(T('上載相片失敗：') + m); }
+    return name;
+  }
   async function uploadPicked(p) {
     if (!picked[p].length) return null;
-    const dir = newKey().slice(0, 32);
-    const names = [];
-    for (const [i, x] of picked[p].entries()) {
-      const name = `${dir}/${i}.jpg`;
-      const res = await fetch(`${cfg.supabaseUrl}/storage/v1/object/listing-photos/${name}`, {
-        method: 'POST',
-        headers: { ...(await authHeaders()), 'Content-Type': 'image/jpeg', 'x-upsert': 'false' },
-        body: x.blob,
-      });
-      if (!res.ok) { let m = res.statusText; try { m = JSON.parse(await res.text()).message || m; } catch {} throw new Error(T('上載相片失敗：') + m); }
-      names.push(name);
-    }
+    const dir = newKey().slice(0, 32), names = [];
+    for (const [i, x] of picked[p].entries()) names.push(await uploadOne(x.blob, `${dir}/${i}.jpg`));
     return names;
   }
   function photosHTML(l) {
@@ -647,9 +649,10 @@ const Market = !GAME.trade ? undefined : (() => {
     $('#pfSel').disabled = !set;
     $('#pfSel').value = id;
     const c = S.byId.get(id), b = c && best(id);
-    $('#pfItem').hidden = !c; $('#pfPick span').textContent = T(c ? '換第二張卡' : '揀卡牌');
+    $('#pfItem').hidden = !c; scanEntry(); $('#pfPick span').textContent = T(c ? '換第二張卡' : '揀卡牌');
     if (c) { $('#pfImg').src = img(c); $('#pfNum').innerHTML = `${esc(c.number)} ${rarTag(c.rarity)}`; $('#pfName').textContent = name(c); $('#pfPrice').placeholder = b ? T('參考 {p}', { p: b.price }) : 'HK$'; $('#pickBox').classList.remove('open'); }
   }
+  const scanEntry = () => { $('#pfScanBox').hidden = !$('#pfItem').hidden || $('#pfType').value === 'want'; };
   function syncPick() {
     const c = S.byId.get(resolveId($('#pfCard').value.trim().split(/\s+/)[0]));
     if (c) $('#pfSet').value = c.set;
@@ -659,7 +662,7 @@ const Market = !GAME.trade ? undefined : (() => {
     const want = $('#pfType').value === 'want';
     document.querySelectorAll('[data-pf-type]').forEach((b) => b.classList.toggle('on', b.dataset.pfType === $('#pfType').value));
     $('#pfPrice').setAttribute('aria-label', T(want ? '預算 HK$（可留空）' : '售價 HK$'));
-    $('#pfCondWrap').hidden = want;
+    $('#pfCondWrap').hidden = want; scanEntry();
     condChanged('pf');
     showSuggest();
   }
@@ -673,6 +676,7 @@ const Market = !GAME.trade ? undefined : (() => {
     const p = Math.min(shop || Infinity, player || Infinity) * (COND_RATE[cond] || 1);
     return { p: Math.max(1, p >= 20 ? Math.round(p) : Math.round(p * 2) / 2), shop, player, os: q?.os };
   }
+  const whyOf = (s, id, lang, cond) => { const buy = Own.buys(GAME_ID, id, lang)[0]; return [s.shop && T(s.os ? '海外參考價 {p}' : '卡舖最低 {p}', { p: 'HK$' + s.shop }), s.player && T('其他玩家最低 {p}', { p: 'HK$' + s.player }), buy && T(buy.p > s.p && !COND_RATE[cond] ? '卡舖收 {p}，高過建議價，可以考慮直接賣俾卡舖' : '卡舖收 {p}', { p: 'HK$' + buy.p }), COND_RATE[cond] && T('{c}減 {n}%', { c: COND[cond], n: Math.round((1 - COND_RATE[cond]) * 100) })].filter(Boolean).join(' · '); };
   // 出售要揀卡況；美品、有大細邊要放相。回傳仲欠啲咩，齊晒就係空字串
   const condMissing = (p) => {
     const v = $(`#${p}Cond`).value;
@@ -680,15 +684,15 @@ const Market = !GAME.trade ? undefined : (() => {
   };
   function condChanged(p) {
     const need = $(`#${p}Type`).value === 'sell' && NEED_PHOTO.includes($(`#${p}Cond`).value);
-    $(`#${p}PhotoLabel`).textContent = T(need ? '卡牌相片（一定要放，最多 4 張）' : '卡牌相片（可留空，最多 4 張）');
+    if (p === 'bf' && $('#bulkForm').classList.contains('scan')) $('#bfPhotoLabel').textContent = T(bulkEach() ? '卡牌相片：由你張相剪出嚟，每個帖用返自己嗰張' : '卡牌相片：由你張相剪出嚟，淨係得啲卡');
+    else $(`#${p}PhotoLabel`).textContent = T(need ? '卡牌相片（一定要放，最多 4 張）' : '卡牌相片（可留空，最多 4 張）');
   }
   function showSuggest() {
     const id = resolveId($('#pfCard').value.trim().split(/\s+/)[0]), cond = $('#pfCond').value;
     const s = $('#pfType').value === 'sell' && id && suggest(id, $('#pfLang').value, cond), el = $('#pfSuggest');
     el.hidden = !s;
     if (!s) return;
-    const buy = Own.buys(GAME_ID, id, $('#pfLang').value)[0];
-    el.value = s.p; el.innerHTML = `<b>${T('建議 {p}，撳一下填入', { p: 'HK$' + s.p })}</b><small>${[s.shop && T(s.os ? '海外參考價 {p}' : '卡舖最低 {p}', { p: 'HK$' + s.shop }), s.player && T('其他玩家最低 {p}', { p: 'HK$' + s.player }), buy && T(buy.p > s.p && !COND_RATE[cond] ? '卡舖收 {p}，高過建議價，可以考慮直接賣俾卡舖' : '卡舖收 {p}', { p: 'HK$' + buy.p }), COND_RATE[cond] && T('{c}減 {n}%', { c: COND[cond], n: Math.round((1 - COND_RATE[cond]) * 100) })].filter(Boolean).join(' · ')}</small>`;
+    el.value = s.p; el.innerHTML = `<b>${T('建議 {p}，撳一下填入', { p: 'HK$' + s.p })}</b><small>${whyOf(s, id, $('#pfLang').value, cond)}</small>`;
   }
   async function submitPost(e) {
     e.preventDefault();
@@ -706,7 +710,7 @@ const Market = !GAME.trade ? undefined : (() => {
     const miss = l.type === 'sell' && condMissing('pf');
     if (miss) return oops(T('放唔到帖'), miss);
     if (l.contact.length < 2) return oops(T('放唔到帖'), T('請填寫聯絡方法'));
-    localStorage.setItem('hr_contact', JSON.stringify({ type: l.contactType, contact: l.contact, nickname: l.nickname, area: l.area }));
+    localStorage.setItem('hr_contact', JSON.stringify({ type: l.contactType, contact: l.contact, nickname: l.nickname, area: l.area, cond: l.condition || undefined }));
     const btn = $('#pfSubmit'); btn.disabled = true;
     try {
       l.photos = await uploadPicked('pf');
@@ -738,47 +742,79 @@ const Market = !GAME.trade ? undefined : (() => {
   }
   const contactOf = (prefix) => ($(prefix + 'ContactType').value === 'dm' ? 'dm' : $(prefix + 'Contact').value.trim());
   let bulkFrom = 'deck';
-  // from = 'set'：齊卡進度嗰邊欠嘅卡（ids）
+  // from = 'set'：齊卡進度嗰邊欠嘅卡（ids）；'scan'：影相認到嘅卡（ids = [{ c, l, q, src }]），未登入都睇到結果，放嗰陣先要登入
   function openBulk(type, from = 'deck', ids = []) {
-    if (needLogin()) return;
-    const rows = from === 'set' ? ids.map((id) => ({ c: S.byId.get(id), q: 1, b: best(id) })) : from === 'list'
+    const sc = from === 'scan';
+    if (!sc && needLogin()) return;
+    const rows = sc ? ids.map((r) => ({ ...r, c: S.byId.get(r.c), q: Math.min(99, r.q), b: best(r.c) })) : from === 'set' ? ids.map((id) => ({ c: S.byId.get(id), q: 1, b: best(id) })) : from === 'list'
       ? plain(slLoad()).filter((r) => r.g === GAME_ID).map((r) => ({ c: S.byId.get(r.c), q: r.q, b: best(r.c), custom: r.p != null, p: r.p }))
       : deckRows();
     if (!rows.length) return toast(T(from === 'list' ? '購物車未有卡' : '牌組未有卡牌'));
     bulkFrom = from;
-    $('#bulkForm').reset();
+    $('#bulkForm').reset(); $('#bulkForm').classList.toggle('scan', sc); $('#bulkForm').classList.remove('more');
     $('#bfType').value = type;
-    $('#bfTitle').textContent = T(from === 'set' ? '齊卡：一次過徵求欠嘅卡' : from === 'list' ? (type === 'sell' ? '購物車：一次過放售' : '購物車：一次過放帖徵求') : type === 'sell' ? '由牌組一鍵出售' : '由牌組一鍵徵求');
-    document.querySelector(`[name=bfSplit][value=${type === 'sell' ? 'each' : 'one'}]`).checked = true;
+    if (sc) $('#bfHint').after($('#bfAreaWrap')); else $('#bfNickWrap').before($('#bfAreaWrap')); // 影相放售要填嘅就係價錢同地區，擺最頂
+    $('#bfHint').textContent = T(sc ? '寫低喺邊度交收，改好價錢，就放得。唔放嘅卡可以撳 × 移走。' : '剔走已經有嘅卡、改數量同價錢，所有卡會合併成一個帖。');
+    $('#bfTitle').textContent = T(sc ? '影相放售' : from === 'set' ? '齊卡：一次過徵求欠嘅卡' : from === 'list' ? (type === 'sell' ? '購物車：一次過放售' : '購物車：一次過放帖徵求') : type === 'sell' ? '由牌組一鍵出售' : '由牌組一鍵徵求');
+    document.querySelector(`[name=bfSplit][value=${type === 'sell' && !(sc && rows.length > 10) ? 'each' : 'one'}]`).checked = true;
     $('#bfLang').value = S.lang;
-    $('#bfCondWrap').hidden = $('#bfSuggest').hidden = type !== 'sell';
+    $('#bfCondWrap').hidden = type !== 'sell'; $('#bfSuggest').hidden = type !== 'sell' || sc;
     $('#bfPriceHead').textContent = T(type === 'sell' ? '售價' : '預算');
     $('#bfRows').innerHTML = rows.map((r) => {
-      const ref = r.b ? T('參考 {p}', { p: r.b.price }) : '';
-      return `<tr data-c="${esc(r.c.id)}">
-        <td><input type="checkbox" class="bfOn" checked></td>
-        <td><img src="${esc(img(r.c))}" alt=""></td>
-        <td>${esc(r.c.number)} ${rarTag(r.c.rarity)}<br><span class="hint">${esc(name(r.c))}</span></td>
-        <td><input type="number" class="bfQ" min="1" max="99" value="${r.q}"></td>
-        <td><input type="number" class="bfP" min="1" max="100000" step="0.5" value="${r.custom ? r.p : ''}" placeholder="${ref || (type === 'want' ? T('可議') : '')}"></td></tr>`;
+      const ref = sc ? 'HK$' : r.b ? T('參考 {p}', { p: r.b.price }) : '';
+      return `<tr data-c="${esc(r.c.id)}"${sc ? ` data-l="${esc(r.l)}"` : ''}>
+        <td><input type="checkbox" class="bfOn" checked${sc ? ' hidden' : ''}>${sc ? `<button type="button" class="ghost" data-bf-del aria-label="${T('移除')}">${ico('close')}</button>` : ''}</td>
+        <td><img src="${esc(r.l === 'zh' && r.c.imageUrlZh ? HR_IMG(r.c.imageUrlZh) : img(r.c))}" alt=""></td>
+        <td>${esc(r.c.number)} ${rarTag(r.c.rarity)}${sc ? ` <span class="tag">${LANG_LABEL[r.l]}</span>` : ''}<br><span class="hint">${esc(name(r.c))}</span></td>
+        <td>${sc ? `<span class="qty"><button type="button" data-bf-q="-1" aria-label="${T('減一張')}">−</button>` : ''}<input type="number" class="bfQ" min="1" max="99" value="${r.q}" aria-label="${T('數量')}">${sc ? `<button type="button" data-bf-q="1" aria-label="${T('加一張')}">＋</button></span>` : ''}</td>
+        <td><input type="number" class="bfP" min="1" max="100000" step="0.5" value="${r.custom ? r.p : ''}" placeholder="${ref || (type === 'want' ? T('可議') : '')}"></td>${sc ? '<td class="why"></td>' : ''}</tr>`;
     }).join('');
     fillContact('#bf');
+    if (sc) { $('#bfCond').value = JSON.parse(localStorage.getItem('hr_contact') || '{}').cond || 'binder'; autoPrice(); }
     clearPicked('bf');
     condChanged('bf');
     bulkSummary();
-    $('#bulkDlg').showModal();
+    $('#bulkDlg').showModal(); $('#bulkDlg').scrollTop = 0;
+    cutting = sc ? cutPhotos(rows) : null;
+  }
+  // 影相放售：建議價自動填好，轉卡況會重新計；用戶改過嘅唔郁
+  function autoPrice() {
+    const cond = $('#bfCond').value;
+    document.querySelectorAll('#bfRows tr[data-l]').forEach((tr) => {
+      const { c, l } = tr.dataset, i = tr.querySelector('.bfP'), s = suggest(c, l, cond);
+      if (i.value === (i.dataset.auto || '')) i.value = i.dataset.auto = s ? s.p : '';
+      const y = tr.querySelector('.why'); y.dataset.p = s ? s.p : '';
+      y.innerHTML = s ? `<b></b><small>${whyOf(s, c, l, cond)}</small>` : `<small>${T('暫時未有參考價，請自己填')}</small>`;
+    });
+  }
+  // 由原相剪返每張卡出嚟做帖子相片
+  let cutting = null, cutRun = 0;
+  async function cutPhotos(rows) {
+    const run = ++cutRun, ks = rows.map((r) => ({ ...r, k: `${r.c.id}|${r.l}` })); let whole = 0;
+    $('#bfPhotoWait').hidden = false;
+    try {
+      for await (const [r, cv] of Scan.cuts(ks)) {
+        if (!r && ++whole > PHOTO_MAX) continue;
+        const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.92));
+        if (run !== cutRun || !$('#bulkDlg').open) return;
+        picked.bf.push({ blob, url: URL.createObjectURL(blob), k: r ? r.k : '*' }); renderPicked('bf');
+      }
+    } catch (e) { console.warn('cut:', e.message); toast(T('有啲相剪唔到，可以自己加相')); }
+    finally { if (run === cutRun) $('#bfPhotoWait').hidden = true; }
   }
   function bulkItems() {
     return [...document.querySelectorAll('#bfRows tr')].filter((tr) => tr.querySelector('.bfOn').checked).map((tr) => ({
-      c: tr.dataset.c,
+      tr, c: tr.dataset.c, l: tr.dataset.l, k: `${tr.dataset.c}|${tr.dataset.l}`,
       q: Math.min(99, Math.max(1, Number(tr.querySelector('.bfQ').value) || 1)),
       p: tr.querySelector('.bfP').value ? Number(tr.querySelector('.bfP').value) : null,
     }));
   }
+  const bulkEach = () => bulkItems().length < 2 || document.querySelector('[name=bfSplit]:checked').value === 'each';
   function bulkSummary() {
-    const its = bulkItems();
+    const its = bulkItems(), sc = $('#bulkForm').classList.contains('scan');
+    if (sc) document.querySelectorAll('#bfRows .why b').forEach((b) => { const { p } = b.parentElement.dataset; b.textContent = T(b.closest('tr').querySelector('.bfP').value === p ? '建議 {p}（已填）' : '建議 {p}，撳一下填入', { p: 'HK$' + p }); });
     const total = its.reduce((a, it) => a + (it.p || 0) * it.q, 0);
-    $('#bfSummary').textContent = T('已揀 {k} 款、共 {n} 張', { k: its.length, n: its.reduce((a, it) => a + it.q, 0) }) + (total ? T('，合共 {m}', { m: money(total) }) : '');
+    $('#bfSummary').textContent = T(sc ? '共 {k} 款、{n} 張' : '已揀 {k} 款、共 {n} 張', { k: its.length, n: its.reduce((a, it) => a + it.q, 0) }) + (total ? T('，合共 {m}', { m: money(total) }) : '');
   }
   async function submitBulk(e) {
     e.preventDefault();
@@ -787,40 +823,49 @@ const Market = !GAME.trade ? undefined : (() => {
     if (!items.length) return oops(T('放唔到帖'), T('請至少揀一張卡'));
     if (items.length > 60) return oops(T('放唔到帖'), T('一個帖最多 60 款卡'));
     if (type === 'sell' && items.some((it) => !it.p)) return oops(T('放唔到帖'), T('出售請為每張已揀嘅卡填售價'));
+    const btn = $('#bfSubmit');
+    if (cutting) { btn.disabled = true; btn.textContent = T('準備緊相片…'); await cutting; btn.disabled = false; btn.textContent = T('放帖'); if (!$('#bulkDlg').open) return; }
     const miss = type === 'sell' && condMissing('bf');
     if (miss) return oops(T('放唔到帖'), miss);
     const contact = contactOf('#bf');
     if (contact.length < 2) return oops(T('放唔到帖'), T('請填寫聯絡方法'));
-    const split = items.length > 1 && document.querySelector('[name=bfSplit]:checked').value === 'each';
-    if (split && items.length > 10) return oops(T('放唔到帖'), T('逐張分開放帖一次最多 10 款，請揀「合併做一個帖」或者分批放'));
-    const single = items.length === 1;
-    const l = {
-      type, lang: $('#bfLang').value, card: items[0].c,
-      qty: Math.min(99, items.reduce((a, it) => a + it.q, 0)),
-      price: single ? items[0].p : null,
-      items: single ? null : items,
-      condition: type === 'sell' ? $('#bfCond').value : null,
+    const each = bulkEach(), lang = $('#bfLang').value;
+    if (each && items.length > 10) return oops(T('放唔到帖'), T('逐張分開放帖一次最多 10 款，請揀「合併做一個帖」或者分批放'));
+    // 分開 = 每款一個帖；合併 = 一個帖（影相放售認到中英文都有，就每個語言一個）
+    const by = new Map(); items.forEach((it) => { const k = each ? it.k : it.l || lang; by.set(k, [...(by.get(k) || []), it]); });
+    const posts = [...by.values()], photosOf = (its) => [...picked.bf.filter((x) => x.k && x.k === (each ? its[0].k : '*')), ...picked.bf.filter((x) => !x.k)].slice(0, PHOTO_MAX);
+    if (needLogin()) return;
+    const cond = type === 'sell' ? $('#bfCond').value : null, l = {
+      type, condition: cond,
       area: $('#bfArea').value.trim() || null, contactType: $('#bfContactType').value, contact,
       nickname: $('#bfNick').value.trim() || null, note: $('#bfNote').value.trim() || null,
     };
-    localStorage.setItem('hr_contact', JSON.stringify({ type: l.contactType, contact, nickname: l.nickname, area: l.area }));
-    const btn = $('#bfSubmit'); btn.disabled = true;
+    localStorage.setItem('hr_contact', JSON.stringify({ type: l.contactType, contact, nickname: l.nickname, area: l.area, cond: cond || undefined }));
+    btn.disabled = true; let n = 0;
     try {
-      l.photos = await uploadPicked('bf');
-      if (split) {
-        // 逐張一個帖：同一套聯絡資料同相片
-        for (const it of items) await db.create({ ...l, card: it.c, qty: it.q, price: it.p, items: null });
-      } else await db.create(l);
+      for (const its of posts) {
+        const pics = photosOf(its), photos = [], one = its.length === 1;
+        if (NEED_PHOTO.includes(cond) && !pics.length) throw new Error(T('「{c}」一定要放相，請加最少一張卡牌相片', { c: COND[cond] }));
+        if (posts.length > 1) btn.textContent = T('放緊 {i}／{n}…', { i: n + 1, n: posts.length });
+        for (const x of pics) photos.push(x.name ||= await uploadOne(x.k ? await shrink(x.blob) : x.blob)); // 傳咗嘅記低名：幾個帖共用，或者失敗再撳，都唔使傳多次
+        await db.create({
+          ...l, lang: its[0].l || lang, card: its[0].c, qty: Math.min(99, its.reduce((a, it) => a + it.q, 0)),
+          price: one ? its[0].p : null, items: one ? null : its.map(({ c, q, p }) => ({ c, q, p })), photos: photos.length ? photos : null,
+        });
+        // 放咗嘅即刻剔走：中途斷網再撳，唔會放多次
+        n++; its.forEach((it) => it.tr.remove());
+        if (bulkFrom === 'list') { const done = new Set(its.map((it) => it.c)); slSave(slLoad().filter((r) => r.l || r.g !== GAME_ID || !done.has(r.c))); }
+        if (bulkFrom === 'scan') Scan.clear(its.map((it) => it.k));
+      }
       clearPicked('bf');
       $('#bulkDlg').close();
-      if (bulkFrom === 'list') { const done = new Set(items.map((it) => it.c)); slSave(slLoad().filter((r) => r.l || r.g !== GAME_ID || !done.has(r.c))); }
       await refresh();
       renderGrid(false); renderDeckAll();
-      toast(split ? T('已放 {n} 個帖', { n: items.length }) : T('已放帖：{t} {n} 款卡', { t: T(type === 'sell' ? '出售' : '徵求'), n: items.length }));
+      toast(posts.length > 1 ? T('已放 {n} 個帖', { n }) : T('已放帖：{t} {n} 款卡', { t: T(type === 'sell' ? '出售' : '徵求'), n: items.length }));
       switchView('trade');
       setTab('mine');
-    } catch (err) { oops(T('放唔到帖'), err); }
-    finally { btn.disabled = false; }
+    } catch (err) { oops(n ? T('放咗 {n} 個帖，仲有 {m} 個未放', { n, m: posts.length - n }) : T('放唔到帖'), err); if (n) { bulkSummary(); renderPicked('bf'); refresh(); } }
+    finally { btn.disabled = false; btn.textContent = T('放帖'); }
   }
 
   function bind() {
@@ -847,6 +892,16 @@ const Market = !GAME.trade ? undefined : (() => {
     $('#bfCancel').addEventListener('click', () => $('#bulkDlg').close());
     $('#bulkForm').addEventListener('submit', submitBulk);
     $('#bulkForm').addEventListener('input', bulkSummary);
+    $('#bulkForm').addEventListener('change', (e) => { if (e.target.matches('.bfOn, #bfAll, [name=bfSplit]')) { renderPicked('bf'); condChanged('bf'); } });
+    $('#bfCond').addEventListener('change', () => { autoPrice(); bulkSummary(); });
+    $('#bfRows').addEventListener('click', (e) => { // 影相放售嘅行：加減、移除、用返建議價
+      const tr = e.target.closest('tr'), b = e.target.closest('button'), i = tr?.querySelector('.bfQ'); if (!tr) return;
+      if (b?.dataset.bfQ) i.value = Math.min(99, Math.max(1, (Number(i.value) || 1) + Number(b.dataset.bfQ)));
+      else if (b && 'bfDel' in b.dataset) { tr.remove(); renderPicked('bf'); condChanged('bf'); }
+      else if (e.target.closest('.why[data-p]')?.dataset.p) tr.querySelector('.bfP').value = tr.querySelector('.why').dataset.p; else return;
+      bulkSummary();
+    });
+    $('#bfMore').addEventListener('click', () => $('#bulkForm').classList.add('more'));
     $('#bfAll').addEventListener('change', (e) => { document.querySelectorAll('.bfOn').forEach((x) => { x.checked = e.target.checked; }); bulkSummary(); });
     document.querySelectorAll('[data-mk-type]').forEach((b) => b.addEventListener('click', () => {
       typeFilter = b.dataset.mkType;
@@ -1034,5 +1089,5 @@ const Market = !GAME.trade ? undefined : (() => {
     return { sell, want };
   }
 
-  return { init, refresh, render, renderCard, deckMatches, setTab, openPost, openWant: (ids) => openBulk('want', 'set', ids), closePost: (id) => db.close(id), dropPhotos, gameInfo: (g) => info(g), needGame };
+  return { init, refresh, render, renderCard, deckMatches, setTab, openPost, openWant: (ids) => openBulk('want', 'set', ids), openScan: (rows) => openBulk('sell', 'scan', rows), closePost: (id) => db.close(id), dropPhotos, gameInfo: (g) => info(g), needGame };
 })();

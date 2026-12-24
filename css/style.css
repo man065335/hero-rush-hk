@@ -483,6 +483,13 @@ a.who { font-weight: 700; } a.who::after { content: ' ›'; }
 .ph { position: relative; }
 .ph img { display: block; width: 74px; height: 74px; object-fit: cover; border-radius: 8px; }
 .ph button { position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: #000c; color: #fff; line-height: 1; }
+/* 影相放售：淨係留低要改嘅（價錢、交收地區、卡況），其他收埋喺「更多」 */
+#bulkForm:not(.scan) :is(.why, #bfMore), #bulkForm.more #bfMore, #bulkForm.scan #bfLangWrap, #bulkForm.scan:not(.more) .opt { display: none; }
+#bulkForm.scan .row2:has(> #bfLangWrap, > :only-child), #bulkForm.scan:not(.more) .row2 { grid-template-columns: 1fr; }
+.bfTable td.why { cursor: pointer; line-height: 1.4; } .why b { display: block; color: var(--price); font-size: calc(13px * var(--fs, 1)); } .why small { color: var(--muted); font-size: calc(11px * var(--fs, 1)); }
+#bulkForm.scan #bfAll { display: none; } #bulkForm.scan .bfQ { width: 34px; } #bulkForm.scan [data-bf-del] { padding: 4px; line-height: 0; }
+.pfScan { display: flex; flex-direction: column; gap: 6px; } .pfScan button { min-height: 46px; border-color: var(--accent); border-radius: 10px; font-weight: 700; } .pfScan .i { margin-right: 6px; }
+#scanFoot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #scanFoot button { min-height: 44px; border-radius: 10px; font-weight: 700; } #scanFoot.sell #scanSell { order: -1; }
 .bfSplit { display: flex; flex-direction: column; gap: 6px; }
 
 /* ---------- 牌組 ---------- */
