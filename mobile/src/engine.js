@@ -23,6 +23,7 @@ export function EngineHost() {
     send = WEB ? (x) => ref.current?.contentWindow.postMessage(JSON.stringify(x), '*') : (x) => ref.current?.injectJavaScript(`on(${JSON.stringify(x)});true;`); flush();
   };
   const gone = () => { send = null; queue.length = 0; setN((x) => x + 1); for (const k of Object.keys(subs)) subs[k]('gone'); };
+  useEffect(() => { if (!on) return undefined; const t = setTimeout(() => { if (!send) gone(); }, 15000); return () => clearTimeout(t); }, [on, n]); // 15 秒都未開到就重開，唔好等到天光
   useEffect(() => { // 電腦瀏覽器預覽用
     if (!WEB || !on) return undefined; const f = (e) => { if (e.source === ref.current?.contentWindow) got(e.data); }; window.addEventListener('message', f); return () => window.removeEventListener('message', f);
   }, [on]);
