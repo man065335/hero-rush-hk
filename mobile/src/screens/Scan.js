@@ -31,11 +31,11 @@ export default function Scan({ navigation }) {
   // 索引：第一次會落載（幾百 KB），之後存喺手機，離線都用得
   async function ready() {
     const [d] = await Promise.all([getJson(GAMES[g].data + 'scan.json'), ensureGame(g)]), ids = d.ids.map((k) => { const [id, l] = k.split('|'); return { id, l }; }), by = gameData(g).byId;
-    if (job.set !== g) { const at = new Map(d.ids.map((k, i) => [k, i])); post('cards', { b: d.b, m: d.m, t: d.t, pair: d.t && ids.map((x) => at.get(`${x.id}|${x.l === 'en' ? 'zh' : 'en'}`) ?? -1), nums: ids.map((x) => by.get(x.id)?.number || x.id) }); job.set = g; }
+    if (job.set !== g) { const at = new Map(d.ids.map((k, i) => [k, i])); post('cards', { b: d.b, m: d.m, f: d.f, fm: d.fm, t: d.t, pair: d.t && ids.map((x) => at.get(`${x.id}|${x.l === 'en' ? 'zh' : 'en'}`) ?? -1), nums: ids.map((x) => by.get(x.id)?.number || x.id) }); job.set = g; }
     return { ids, by };
   }
   function add(r, { ids, by }) {
-    const all = [...r.best, ...(r.gap < 0.12 ? r.others.slice(0, 3) : [])].map((i) => ids[i]).filter((x) => by.has(x.id)); if (!all.length) return false; // 有第二個編號都好似（例如同一幅圖再版），一齊俾人揀
+    const all = [...r.best, ...(r.gap < 0.2 ? r.others.slice(0, 3) : [])].map((i) => ids[i]).filter((x) => by.has(x.id)); if (!all.length) return false; // 有第二個編號都好似（例如同一幅圖再版），一齊俾人揀
     const { id } = all[0], c = by.get(id), l = all[0].l && (c.cardType === 'impact' ? l0 : all[0].l), had = list.find((x) => x.g === g && x.ids.includes(id) && x.l === l); // 衝擊卡兩個語言一模一樣，跟用戶揀嘅語言
     if (had) had.q = Math.min(999, had.q + 1); else list = [{ g, id, ids: [...new Set(all.map((x) => x.id))], q: 1, l }, ...list]; return true;
   }
