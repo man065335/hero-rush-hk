@@ -1,5 +1,6 @@
 # 影相加卡、同電腦打（逐頁巡查喺 walk.py，兩份喺兩部模擬器同時行）
 from phone import *
+import struct, zlib
 
 def ui():  # testID → (位置, 讀屏字, 撳唔撳得)
     sh('uiautomator dump /sdcard/ui.xml'); o = {}
@@ -40,31 +41,42 @@ def play(steps, acts=3):  # 照畫面撳：有得做就做，返返打完未
     return False
 def score(): return [d for t, d, b in nodes() if re.search(r'\d+ 張$', d)]
 
-start()
-# ---- 影相加卡：影低 App 自己嘅卡牌詳情當相，再由相簿揀返 ----
-tab('比價'); find('張卡（', 60); time.sleep(4); tap('^搜尋卡名、編號或系列$'); sh('input text BP01-001'); time.sleep(3); back(); tap('^BP01-001 '); time.sleep(6)
-sh('mkdir -p /sdcard/Pictures; screencap -p /sdcard/Pictures/card.png'); print(sh('content call --method scan_volume --uri content://media --arg external_primary').strip()); back()
-tab('我的'); tap('^我的卡冊'); time.sleep(1); shot('own-empty'); tap('^影相加卡', wait=3); shot('scan')
-# 相機：問權限 → 開到相機 → 影一張（模擬器嘅假房間，冇卡）→ 返嚟要話搵唔到
-tap('^影相$', wait=3); shot('camera-permission'); maybe('^(While using the app|Allow|使用應用程式時允許|允許)$', wait=5); maybe('^(Next|Got it|Skip|Not now|Cancel)$', 3); shot('camera')
-if maybe('^(Shutter|Take photo|Capture)', wait=4): shot('camera-taken'); maybe('^(Done|OK|Confirm)$', wait=4)
-for _ in range(3):
-    if seen('^揀相$'): break
-    back()
-find('^揀相$', 10); time.sleep(8); shot('camera-back')
+def photo(b, out='card.png'):  # 由畫面剪一忽做「相」（唔使裝圖片套件），放入相簿
+    raw = adb('exec-out', 'screencap'); w, h = struct.unpack('<II', raw[:8]); o = len(raw) - w * h * 4; x0, y0, x1, y1 = max(0, b[0]), max(0, b[1]), min(w, b[2]), min(h, b[3])
+    px = b''.join(b'\0' + raw[o + (y * w + x0) * 4:o + (y * w + x1) * 4] for y in range(y0, y1)); chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    open(out, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', x1 - x0, y1 - y0, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(px, 1)) + chunk(b'IEND', b''))
+    sh('mkdir -p /sdcard/Pictures'); adb('push', out, '/sdcard/Pictures/card.png'); print('photo', x1 - x0, y1 - y0, sh('content call --method scan_volume --uri content://media --arg external_primary').strip())
 def pick(name):
-    tap('^揀相$', wait=5); shot('picker-' + name); tap('^(Photo|Screenshot|Image|Media)\\b.* (taken|on) ', wait=2); shot('picked-' + name); tap(r'^(Add|Done|Select)\b', wait=0); t = time.time(); find('^搵到 1 張卡', 90); print('SCAN', name, round(time.time() - t, 1), 's'); time.sleep(3); shot('scan-' + name)
-    print('SCANNED BP01-001', bool(seen('BP01-001')))
-pick('found'); tap('^加入卡冊（1 張）$', wait=1); shot('scan-added'); find('^總值'); find('BP01-001'); back()
+    tap('^揀相$', wait=5); shot('picker-' + name); tap('^(Photo|Screenshot|Image|Media)\\b.* (taken|on) ', wait=2); tap(r'^(Add|Done)\b', wait=0); t = time.time(); find('^搵到 1 張卡', 90); print('SCAN', name, round(time.time() - t, 1), 's'); time.sleep(3); shot('scan-' + name); print('SCANNED BP01-001', bool(seen('BP01-001')))
 
-# ---- 同電腦打 ----
-tab('牌組'); time.sleep(1); shot('deck'); tap('^同電腦打', wait=4); shot('battle-setup'); seek('^開始對戰$'); shot('battle-setup-2'); tap('^開始對戰$', wait=4)
-t = time.time(); over = play(26); print('BATTLE 26 steps', round(time.time() - t, 1), 's', 'over' if over else 'going'); shot('battle-later')
-if not over:  # 離開再返嚟，要接得返同一局
-    a = score(); back(); find('^同電腦打'); tap('^同電腦打', wait=3); find('^繼續上一局$'); shot('battle-resume'); tap('^繼續上一局$', wait=5); b = score(); print('RESUME', a == b, a, b); shot('battle-resumed')
-hit(ui()['menu'][0]) if 'menu' in ui() else None; shot('battle-menu'); maybe('^認輸，結束呢局$'); shot('battle-quit'); maybe('^結束$', wait=3)
-# 冇網絡、難、暗黑：全部喺部機計，照樣打得同認到卡
-sh('svc wifi disable'); sh('svc data disable'); sh('cmd uimode night yes'); time.sleep(4)
-seek('^難$'); tap('^難$'); seek('^開始對戰$'); tap('^開始對戰$', wait=4); once.clear(); t = time.time(); over = play(14); print('OFFLINE HARD 14 steps', round(time.time() - t, 1), 's'); shot('battle-dark')
-back(); tab('我的'); tap('^我的卡冊'); tap('^影相加卡', wait=3); pick('offline'); swipe(); shot('scan-offline-2')
+def battle():
+    tab('牌組'); time.sleep(1); shot('deck'); tap('^同電腦打', wait=4); shot('battle-setup'); seek('^開始對戰$'); shot('battle-setup-2'); tap('^開始對戰$', wait=4)
+    t = time.time(); over = play(26); print('BATTLE 26 steps', round(time.time() - t, 1), 's', 'over' if over else 'going'); shot('battle-later')
+    if not over:  # 離開再返嚟，要接得返同一局
+        a = score(); back(); find('^同電腦打'); tap('^同電腦打', wait=3); find('^繼續上一局$'); shot('battle-resume'); tap('^繼續上一局$', wait=5); b = score(); print('RESUME', a == b, a, b); shot('battle-resumed')
+    m = ui().get('menu')
+    if m: hit(m[0]); shot('battle-menu'); maybe('^認輸，結束呢局$'); shot('battle-quit'); maybe('^結束$', wait=3)
+    # 冇網絡、難、暗黑：全部喺部機計，照樣打得
+    sh('svc wifi disable'); sh('svc data disable'); sh('cmd uimode night yes'); time.sleep(4)
+    seek('^難$'); tap('^難$'); seek('^開始對戰$'); tap('^開始對戰$', wait=4); once.clear(); t = time.time(); over = play(14); print('OFFLINE HARD 14 steps', round(time.time() - t, 1), 's'); shot('battle-dark'); back()
+    sh('cmd uimode night no'); sh('svc wifi enable'); sh('svc data enable'); time.sleep(8)
+def scan():  # 影低 App 自己嘅卡牌詳情當相，再由相簿揀返
+    tab('比價'); find('張卡（', 60); time.sleep(4); tap('^搜尋卡名、編號或系列$'); sh('input text BP01-001'); time.sleep(3); back(); tap('^BP01-001 '); time.sleep(6); b = find('^「反物質」鋼鐵俠$'); shot('scan-source'); m = (b[3] - b[1]) // 5; photo([b[0] - m, b[1] - m, b[2] + m, b[3] + m]); back()
+    tab('我的'); shot('me'); tap('^影相加卡', wait=3); shot('scan')
+    # 相機：問權限 → 開到相機 → 影一張（模擬器嘅假景，冇卡）→ 返嚟唔可以死機
+    tap('^影相$', wait=3); shot('camera-permission'); maybe('^(While using the app|Allow|使用應用程式時允許|允許)$', wait=5); maybe('^(Next|Got it|Skip|Not now|Cancel)$', 3); shot('camera')
+    if maybe('^(Shutter|Take photo|Capture)', wait=4): shot('camera-taken'); maybe('^(Done|OK|Confirm)$', wait=4)
+    for _ in range(3):
+        if seen('^揀相$'): break
+        back()
+    find('^揀相$', 10); time.sleep(8); shot('camera-back'); print('FAKE SCENE', 'false card' if seen('^搵到 ') else 'ok')
+    pick('found'); tap('^加入卡冊（', wait=1); shot('scan-added'); find('^總值'); find('BP01-001')
+    # 冇網絡都認到（索引存咗喺手機）
+    sh('svc wifi disable'); sh('svc data disable'); time.sleep(3); tap('^影相加卡', wait=3); pick('offline')
+
+start(); bad = []
+for f in (battle, scan):  # 一樣唔得都試埋另一樣
+    try: f()
+    except SystemExit: bad.append(f.__name__); print('FAILED', f.__name__); sh('svc wifi enable'); sh('svc data enable'); sh('cmd uimode night no'); sh(f'am force-stop {PKG}'); time.sleep(3); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(10)
+if bad: why(); sys.exit('唔得：' + '、'.join(bad))
 finish()

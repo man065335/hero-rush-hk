@@ -28,7 +28,8 @@ run light
 xcrun simctl ui "$DEV" appearance dark; sleep 2
 run dark
 # 影相加卡、同電腦打：影低而家開住嗰張卡嘅詳情頁，放入相簿，等陣揀返嚟認
-xcrun simctl io "$DEV" screenshot card.png; xcrun simctl addmedia "$DEV" card.png; sleep 3
+xcrun simctl io "$DEV" screenshot card.png; CW=$(sips -g pixelWidth card.png | awk '/pixelWidth/{print $2}'); CH=$(sips -g pixelHeight card.png | awk '/pixelHeight/{print $2}')
+sips -c $((CH * 27 / 100)) $((CW * 46 / 100)) --cropOffset $((CH * 8 / 100)) 1 card.png > /dev/null; cp card.png shots/card-source.png; xcrun simctl addmedia "$DEV" card.png; sleep 3
 run play
 # 重開 6 次，每次都要仲開住
 for i in 1 2 3 4 5 6; do
