@@ -305,7 +305,7 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .qX { position: absolute; right: 4px; top: 50%; width: 34px; height: 34px; margin-top: -17px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); } .qX .i { width: 18px; height: 18px; }
 .qBox input:placeholder-shown ~ .qX, .qBox input::-webkit-search-cancel-button { display: none; }
 #scanQ { position: absolute; right: 4px; top: 4px; bottom: 4px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; background: var(--panel2); font-size: calc(13px * var(--fs, 1)); white-space: nowrap; }
-.qBox:has(#scanQ:not([hidden])) input { padding-right: 150px; } .qBox:has(#scanQ:not([hidden])) .qX { right: 116px; }
+.qBox input:not(:placeholder-shown) { padding-right: 40px; } .qBox:has(#scanQ:not([hidden])) input { padding-right: 122px; } .qBox:has(#scanQ:not([hidden])) input:not(:placeholder-shown) { padding-right: 150px; } .qBox:has(#scanQ:not([hidden])) .qX { right: 116px; }
 .card .slAddBtn .i { width: 18px; height: 18px; }
 .boxStrip { display: flex; gap: 9px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: thin; }
 .boxTile { flex: 0 0 auto; display: flex; gap: 9px; align-items: center; width: 190px; padding: 8px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; }

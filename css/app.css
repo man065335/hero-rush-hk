@@ -89,7 +89,7 @@
   .searchRow { position: sticky; top: calc(var(--topH) + var(--safeT)); z-index: 15; margin: -10px -12px 0; padding: 10px 12px; background: var(--bg); }
   .qBox input[type=search] { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px 0 38px; border-radius: 23px; }
   .qBox > .i { display: block; position: absolute; left: 14px; top: 50%; width: 17px; height: 17px; margin-top: -8.5px; color: var(--muted); pointer-events: none; }
-  .qBox:has(#scanQ:not([hidden])) input { padding-right: 76px; } .qBox:has(#scanQ:not([hidden])) .qX { right: 42px; }
+  .qBox input[type=search]:not(:placeholder-shown) { padding-right: 40px; } .qBox:has(#scanQ:not([hidden])) input { padding-right: 48px; } .qBox:has(#scanQ:not([hidden])) input:not(:placeholder-shown) { padding-right: 82px; } .qBox:has(#scanQ:not([hidden])) .qX { right: 47px; }
   #scanQ { inset: 0 3px 0 auto; width: 44px; justify-content: center; padding: 0; background: none; }
   #scanQ span { display: none; } #scanQ .i { width: 23px; height: 23px; }
   .searchRow .modeSwitch { display: none; }
