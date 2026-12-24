@@ -18,7 +18,7 @@ const bin = (s) => s && new Int32Array(Uint8Array.from(atob(s), (c) => c.charCod
 function on([k, m]) {
   try {
     if (k === 'bot') bot(m);
-    else if (k === 'cards') { codes = bin(m.b); nums = m.nums; ScanCore.setMask(bin(m.m)); ScanCore.setText(bin(m.t), m.pair); }
+    else if (k === 'cards') { codes = bin(m.b); nums = m.nums; ScanCore.setMask(bin(m.m)); ScanCore.setDetail(bin(m.f), bin(m.fm)); ScanCore.setText(bin(m.t), m.pair); }
     else if (k === 'scan') scan(m).catch((e) => say('scan', { id: m.id, bad: String(e) }));
   } catch (e) { say(k === 'bot' ? 'bot' : 'scan', k === 'bot' ? 'bad' : { id: m.id, bad: String(e) }); }
 }

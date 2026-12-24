@@ -14,7 +14,7 @@ const Scan = (() => {
     worker.onmessage = ({ data: m }) => { const j = jobs.get(m.id); if (!j) return; if (m.p) { tick?.(m.p); return; } jobs.delete(m.id); j.ok(m.found); };
     worker.onerror = (e) => { for (const j of jobs.values()) j.bad(e); jobs.clear(); };
     // pair = 同一張卡嘅另一個語言喺邊
-    worker.postMessage({ codes: bin(d.b), mask: bin(d.m), text: bin(d.t), pair: d.t && ids.map((x) => at.get(`${x.id}|${x.l === 'en' ? 'zh' : 'en'}`) ?? -1), nums: ids.map((x) => S.byId.get(x.id)?.number || x.id) });
+    worker.postMessage({ codes: bin(d.b), mask: bin(d.m), detail: bin(d.f), dmask: bin(d.fm), text: bin(d.t), pair: d.t && ids.map((x) => at.get(`${x.id}|${x.l === 'en' ? 'zh' : 'en'}`) ?? -1), nums: ids.map((x) => S.byId.get(x.id)?.number || x.id) });
   })().catch((e) => { ready = null; throw e; }));
   const ask = (cv, frame) => new Promise((ok, bad) => {
     const px = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data.buffer, id = ++seq;
@@ -92,7 +92,7 @@ const Scan = (() => {
   // ---------- 認到嘅卡 ----------
   function add(r) {
     // 有第二個編號都好似（例如同一幅圖再版），一齊俾人揀
-    const all = [...r.best, ...(r.gap < 0.12 ? r.others.slice(0, 3) : [])].map((i) => ids[i]).filter((x) => S.byId.has(x.id));
+    const all = [...r.best, ...(r.gap < 0.2 ? r.others.slice(0, 3) : [])].map((i) => ids[i]).filter((x) => S.byId.has(x.id));
     if (!all.length) return false;
     const { id } = all[0], c = S.byId.get(id), l = all[0].l && (c.cardType === 'impact' ? S.lang : all[0].l), had = list.find((x) => x.ids.includes(id) && x.l === l); // 衝擊卡兩個語言一模一樣，跟用戶揀嘅語言
     if (had) had.q = Math.min(999, had.q + 1); else list.unshift({ id, ids: [...new Set(all.map((x) => x.id))], q: 1, l });
