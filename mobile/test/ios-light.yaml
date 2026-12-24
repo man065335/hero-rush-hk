@@ -45,6 +45,12 @@ appId: hk.cardprice.native.test
     text: "關閉彈出式視窗|dismiss popup"
 - waitForAnimationToEnd:
     timeout: 4000
+# 雲端 Mac 慢嗰陣，系統分享頁試過撳一次未收起：仲喺度就再撳
+- runFlow:
+    when:
+      visible: "關閉彈出式視窗|dismiss popup"
+    commands:
+      - tapOn: "關閉彈出式視窗|dismiss popup"
 - tapOn:
     text: "關閉"
     index: 1
