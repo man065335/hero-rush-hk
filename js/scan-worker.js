@@ -6,6 +6,7 @@ onmessage = ({ data: m }) => {
   if (m.codes) {
     codes = new Int32Array(m.codes); nums = m.nums;
     if (m.mask) ScanCore.setMask(new Int32Array(m.mask));
+    ScanCore.setDetail(new Int32Array(m.detail), new Int32Array(m.dmask));
     if (m.text) ScanCore.setText(new Int32Array(m.text), m.pair);
     return;
   }

@@ -1,4 +1,4 @@
-// 影相認卡嘅索引：data/<遊戲>/scan.json = { v: 計法版本, m: 邊啲位置要計, ids: [卡], b: base64，每張卡 96 byte, t: 文字位置，每張卡 72 byte（有兩種語言先有） }
+// 影相認卡嘅索引：data/<遊戲>/scan.json = { v: 計法版本, m: 邊啲位置要計, ids: [卡], b: 粗格（搵喺邊），base64，每張卡 96 byte, fm／f: 細格（核對係咪嗰張），每張卡 228 byte, t: 文字位置，每張卡 72 byte（有兩種語言先有） }
 // Hero Rush 中英文版唔同圖，兩套都計，id 後面加「|en」「|zh」，咁連語言都認到
 // 淨係計新卡；改咗 js/scan-core.js 嘅計法就將 V 加一，全部重新計。要先 npm i sharp。
 // 用法：node scripts/build-scan.mjs [遊戲…]
@@ -8,7 +8,7 @@ import { unpackCards } from './pack.mjs';
 import { imgKey } from './img-key.mjs';
 (0, eval)(readFileSync(new URL('../js/scan-core.js', import.meta.url), 'utf8'));
 
-const V = 2, R2 = process.env.IMG_BASE || 'https://pub-cd9695d8eb5249baa81db5e475566a43.r2.dev', { WORDS, TWORDS } = ScanCore, W = 240, H = 336;
+const V = 3, R2 = process.env.IMG_BASE || 'https://pub-cd9695d8eb5249baa81db5e475566a43.r2.dev', { WORDS, TWORDS, FWORDS } = ScanCore, W = 240, H = 336, CROP = [0.0515, 0.074, 0.897]; // 左、上、大細（用一張真嘅 BP01-127 MR 對出嚟）
 const read = async (u) => {
   const f = '.' + u;
   if (u.startsWith('/') && existsSync(f)) return readFileSync(f);
@@ -31,6 +31,12 @@ function fill(px, on) {
   }
   for (let i = 0; i < W * H; i++) if (on[i]) { const o = (((i / W) >> 2) * w + ((i % W) >> 2)) * 4; if (a[o + 3] > 0) for (let c = 0; c < 3; c++) px[i * 3 + c] = a[o + c] / a[o + 3]; }
 }
+// 細格有水印嘅位置唔計
+function maskFine(on) {
+  const { FW, FH } = ScanCore, m = new Int32Array(FWORDS).fill(-1), a = W / FW, b = H / FH;
+  for (let k = 0; k < FW * FH; k++) { let s = 0, q = 0; for (let j = Math.floor(((k / FW) | 0) * b); j < (((k / FW) | 0) + 1) * b; j++) for (let i = Math.floor((k % FW) * a); i < ((k % FW) + 1) * a; i++) { s += on[j * W + i] || 0; q++; } if (s / q > 0.4) m[k >> 5] &= ~(1 << (k & 31)); }
+  return m;
+}
 function maskOf(on) {
   const { NL, NA, GW, GH, AW, AH } = ScanCore, m = new Int32Array(WORDS).fill(-1), off = (k) => { m[k >> 5] &= ~(1 << (k & 31)); };
   const part = (gw, gh, k) => { const a = W / gw, b = H / gh, x = (k % gw) * a, y = ((k / gw) | 0) * b; let s = 0; for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) s += on[j * W + i]; return s / (a * b); };
@@ -49,22 +55,26 @@ async function trim(buf) {
 for (const g of process.argv[2] ? process.argv.slice(2) : ['hero-rush', 'one-piece', 'gundam']) {
   const dir = g === 'hero-rush' ? 'data' : `data/${g}`, file = `${dir}/scan.json`;
   const cards = unpackCards(JSON.parse(readFileSync(`${dir}/cards.json`))).flatMap((c) => (c.imageUrlZh ? [{ id: `${c.id}|en`, imageUrl: c.imageUrl }, { id: `${c.id}|zh`, imageUrl: c.imageUrlZh }] : [c])).filter((c) => c.imageUrl);
-  const old = existsSync(file) ? JSON.parse(readFileSync(file)) : null, had = new Map();
+  // 官方未有真圖嘅高罕衝擊卡（同普通版用同一幅圖）：真卡係冇框、放大咗嘅同一幅畫，所以切走普通版嘅框先計
+  const first = new Map(); for (const c of cards) { const k = c.id.split('_')[0] + c.imageUrl; if (first.has(k)) c.crop = true; else first.set(k, c); }
+  const old = existsSync(file) ? JSON.parse(readFileSync(file)) : null, had = new Map(), fine = new Map();
   const two = cards.some((c) => c.id.includes('|')), text = new Map(); // two = 有兩種語言，要多計文字位置
-  if (old?.v === V) { const b = Buffer.from(old.b, 'base64'), t = Buffer.from(old.t || '', 'base64'); old.ids.forEach((id, i) => { had.set(id, b.subarray(i * WORDS * 4, (i + 1) * WORDS * 4)); if (two) text.set(id, t.subarray(i * TWORDS * 4, (i + 1) * TWORDS * 4)); }); }
+  if (old?.v === V) { const b = Buffer.from(old.b, 'base64'), t = Buffer.from(old.t || '', 'base64'); const f = Buffer.from(old.f, 'base64'); old.ids.forEach((id, i) => { had.set(id, b.subarray(i * WORDS * 4, (i + 1) * WORDS * 4)); fine.set(id, f.subarray(i * FWORDS * 4, (i + 1) * FWORDS * 4)); if (two) text.set(id, t.subarray(i * TWORDS * 4, (i + 1) * TWORDS * 4)); }); }
   const todo = cards.filter((c) => !had.has(c.id)), on = letters(g); let bad = 0;
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let c; (c = todo.pop()); ) {
       try {
-        const pic = (await trim(await read(c.imageUrl))).flatten({ background: '#fff' }).toColourspace('srgb'), px = await pic.clone().resize(W, H, { fit: 'fill' }).raw().toBuffer();
+        let pic = (await trim(await read(c.imageUrl))).flatten({ background: '#fff' }).toColourspace('srgb');
+        if (c.crop) { const { data, info: { width: w, height: h } } = await pic.png().toBuffer({ resolveWithObject: true }); pic = sharp(data).extract({ left: Math.round(w * CROP[0]), top: Math.round(h * CROP[1]), width: Math.round(w * CROP[2]), height: Math.round(h * CROP[2]) }); }
+        const px = await pic.clone().resize(W, H, { fit: 'fill' }).raw().toBuffer();
         fill(px, on);
-        const bits = new Int32Array(WORDS); ScanCore.describe(ScanCore.toLab(px, W, H, 3), { x: W / 2, y: H / 2, h: H, a: 0 }, bits);
+        const bits = new Int32Array(WORDS), img = ScanCore.toLab(px, W, H, 3), at = { x: W / 2, y: H / 2, h: H, a: 0 }; ScanCore.describe(img, at, bits); ScanCore.detail(img, at); fine.set(c.id, Buffer.from(ScanCore.detailBits().buffer));
         if (two) text.set(c.id, Buffer.from(ScanCore.text(ScanCore.toLab(await pic.resize(W * 2, H * 2, { fit: 'fill' }).raw().toBuffer(), W * 2, H * 2, 3), { x: W, y: H, h: H * 2, a: 0 }).buffer));
         had.set(c.id, Buffer.from(bits.buffer));
       } catch (e) { bad++; console.log('skip', c.id, e.message); }
     }
   }));
   const ok = cards.filter((c) => had.has(c.id));
-  writeFileSync(file, JSON.stringify({ v: V, m: Buffer.from(maskOf(on).buffer).toString('base64'), ids: ok.map((c) => c.id), b: Buffer.concat(ok.map((c) => had.get(c.id))).toString('base64'), ...(two && { t: Buffer.concat(ok.map((c) => text.get(c.id))).toString('base64') }) }));
+  writeFileSync(file, JSON.stringify({ v: V, m: Buffer.from(maskOf(on).buffer).toString('base64'), ids: ok.map((c) => c.id), b: Buffer.concat(ok.map((c) => had.get(c.id))).toString('base64'), fm: Buffer.from(maskFine(on).buffer).toString('base64'), f: Buffer.concat(ok.map((c) => fine.get(c.id))).toString('base64'), ...(two && { t: Buffer.concat(ok.map((c) => text.get(c.id))).toString('base64') }) }));
   console.log(g, ok.length, 'cards', bad, 'skipped');
 }
