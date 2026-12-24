@@ -158,7 +158,7 @@ HR.table = (V) => {
     const ids = [...new Set(st.decks.flat())], defs = ids.map((i) => HR.pack(defOf(i))), decks = st.decks.map((d) => d.map((i) => ids.indexOf(i)));
     const tell = () => B.eng.post({ id, lv: st.lv, seed: st.seed, first: st.first, hist: st.hist, defs, decks });
     B.eng = V.engine((m) => { if (id !== B.run) return; if (m === 'gone') { B.bots = []; tell(); return; } if (m === 'bad') return wrong(); if (m.id !== id) return; const f = B.need; B.need = null; f ? f(m) : B.bots.push(m); }); // gone = 背景俾系統收走咗，由頭行返
-    tell(); V.begin(st); V.draw(); if (!st.hist.length) V.log(st.first ? T('電腦先攻') : T('你先攻'), true); V.save(st);
+    tell(); V.begin(st); V.draw(); V.log(st.hist.length ? T('繼續上一局') : st.first ? T('電腦先攻') : T('你先攻'), true); V.save(st);
     while (!r.done) {
       const q = r.value; if (q.k === 'show') { await show(q.e); if (id !== B.run) return; r = it.next(); continue; }
       let a; if (q.p === 1) { const m = await bot(); if (id !== B.run) return; if (m.k !== (g.s.rng ^ g.s.t)) return wrong(); a = m.a; } else { a = await ask(q); if (id !== B.run) return; B.eng.post({ id, a }); }

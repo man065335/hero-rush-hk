@@ -46,8 +46,8 @@ def photo(b, out='card.png'):  # 由畫面剪一忽做「相」（唔使裝圖�
     px = b''.join(b'\0' + raw[o + (y * w + x0) * 4:o + (y * w + x1) * 4] for y in range(y0, y1)); chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
     open(out, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', x1 - x0, y1 - y0, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(px, 1)) + chunk(b'IEND', b''))
     sh('mkdir -p /sdcard/Pictures'); adb('push', out, '/sdcard/Pictures/card.png'); print('photo', x1 - x0, y1 - y0, sh('content call --method scan_volume --uri content://media --arg external_primary').strip())
-def pick(name):
-    tap('^揀相$', wait=5); shot('picker-' + name); tap('^(Photo|Screenshot|Image|Media)\\b.* (taken|on) ', wait=2); tap(r'^(Add|Done)\b', wait=0); t = time.time(); find('^搵到 1 張卡', 90); print('SCAN', name, round(time.time() - t, 1), 's'); time.sleep(3); shot('scan-' + name); print('SCANNED BP01-001', bool(seen('BP01-001')))
+def pick(name, want='^搵到 1 張卡'):
+    tap('^揀相$', wait=5); shot('picker-' + name); tap('^(Photo|Screenshot|Image|Media)\\b.* (taken|on) ', wait=2); tap(r'^(Add|Done)\b', wait=0); t = time.time(); find(want, 120); print('SCAN', name, round(time.time() - t, 1), 's'); time.sleep(3); shot('scan-' + name); print('SCANNED BP01-001', bool(seen('BP01-001')))
 
 def battle():
     tab('牌組'); time.sleep(1); shot('deck'); tap('^同電腦打', wait=4); shot('battle-setup'); seek('^開始對戰$'); shot('battle-setup-2'); tap('^開始對戰$', wait=4)
@@ -71,6 +71,8 @@ def scan():  # 影低 App 自己嘅卡牌詳情當相，再由相簿揀返
         back()
     find('^揀相$', 10); time.sleep(8); shot('camera-back'); print('FAKE SCENE', 'false card' if seen('^搵到 ') else 'ok')
     pick('found'); tap('^加入卡冊（', wait=1); shot('scan-added'); find('^總值'); find('BP01-001')
+    # One Piece 索引最大（2.3 MB）：載入到、唔死機，亦唔可以將 Hero Rush 卡亂認
+    tap('^影相加卡', wait=3); tap('^One Piece$'); pick('one-piece', '^喺張相搵唔到'); tap('^Hero Rush$'); back()
     # 冇網絡都認到（索引存咗喺手機）
     sh('svc wifi disable'); sh('svc data disable'); time.sleep(3); tap('^影相加卡', wait=3); pick('offline')
 
