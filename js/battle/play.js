@@ -254,6 +254,9 @@ document.querySelector('.btBoard').addEventListener('click', (e) => {
   const pl = e.target.closest('.pl'); if (pl) { const z = pl.dataset.pile, p = +pl.dataset.p; if (z === 'T' || z === 'V') list(`${who(p)} · ${zn(z)}`, B.g.s.pl[p][z].slice().reverse()); return; }
   const c = e.target.closest('.c'), z = e.target.closest('.zn'), u = c ? +c.dataset.u : 0; if (!c && !z) return; if (B.tap?.(u, z ? z.dataset.z : 'H', z ? +z.dataset.p : 0)) return; if (u) sheet(u);
 });
+// 卡圖點都載入唔到（例如斷網）：改為寫卡名。要早過 config.js 嗰個「換另一個圖源」先行，先知係咪最後一個圖源
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+addEventListener('error', (e) => { const i = e.target, c = i.tagName === 'IMG' && i.closest('.c'); if (c && !HR_IMG.from.get(i.src) && i.src !== BLANK) { c.dataset.noimg = 1; i.src = BLANK; } }, true);
 $('#more').addEventListener('click', menu); $('#dlg').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 if (!GAME.battle) $('#loading').textContent = T('對戰功能暫停緊。'); // js/games.js 嘅總掣
 else fetch('/data/cards.json').then((r) => r.json()).then((l) => { B.all = l; for (const c of l) B.byId.set(c.id, c); setup(); }).catch(() => { $('#loading').textContent = T('載入唔到卡表，請檢查網絡之後再試。'); });
