@@ -231,6 +231,7 @@ export default function Settings({ navigation }) {
             })}
           </View>
         </Panel>
+        {u ? null : <StampDemo />}{/* 登入咗就喺「交易」嗰格 */}
         <Btn icon="chatbox-ellipses-outline" t="回報問題" onPress={() => navigation.navigate('Report')} />
         {u ? <MyData /> : null}
         {u ? <Btn icon="log-out-outline" t="登出" onPress={() => confirm('登出呢部手機？', '登出', () => signOut().then(() => toast('已登出')))} /> : null}
