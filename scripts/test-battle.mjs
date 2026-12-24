@@ -3,6 +3,7 @@
 //   2. 用官方規則逐條驗（射程、號召、相殺、替換、結附…）
 //   3. 隨機牌組亂打，每一步檢查局面有冇壞
 //   4. 電腦對電腦（普通對難），每一步一樣檢查
+//   5. App 用嘅嗰份同網站一樣（scripts/app-shared.mjs）
 import { readFileSync } from 'node:fs';
 for (const f of ['core', 'fx', 'ai']) (0, eval)(readFileSync(new URL(`../js/battle/${f}.js`, import.meta.url), 'utf8'));
 const { HR } = globalThis, games = +(process.argv[2] || 300), seed0 = +(process.argv[3] || 1);
@@ -140,6 +141,7 @@ if (process.argv[1]?.endsWith('test-battle.mjs')) {
     try { while (!r.done) { if (r.value.st) { const e = sound(g); if (e.length) throw new Error(e.join('；')); snap = g.clone(); hist = []; } if (++n > 3000) throw new Error('行極都未完'); const a = HR.ai.think(snap, hist, r.value.p ? 2 : 1, seed + n, { cap: r.value.p ? 6 : 2, ms: 1e9 }); hist.push(a); made++; r = it.next(a); } wins[g.s.win]++; } catch (e) { bad++; console.log(`電腦對電腦第 ${i} 局：${e.stack.split('\n').slice(0, 5).join('\n')}`); }
   }
   console.log(`電腦對電腦 12 局（普通 ${wins[0]}：難 ${wins[1]}），${made} 個決定，${Date.now() - t1} ms`);
+  const { spawnSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url'), app = spawnSync('node', [fileURLToPath(new URL('app-shared.mjs', import.meta.url)), '--check'], { encoding: 'utf8' }); console.log(app.stdout.trim()); if (app.status) bad++;
   if (stuck) { bad++; console.log('有', stuck, '局行極都未完'); }
   console.log(bad ? `有 ${bad} 個問題` : 'ALL OK'); process.exit(bad ? 1 : 0);
 }

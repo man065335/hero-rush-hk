@@ -140,5 +140,15 @@
     }
     const k = Math.max(...on.map((x) => x.n)); on = on.filter((x) => x.n === k); for (const x of on) x.v = mean(x); let b = on[0]; for (const x of on) if (x.v > b.v + 1e-9) b = x; if (o.log) o.log(r, st); return b.a;
   }
-  HR.ai = { think, fast, options, score, hide, replay, rng, W };
+  // 背景嗰邊：有一局一模一樣嘅對局（同一個種子、同一批答案），輪到電腦就諗好再話返俾畫面。網頁喺 Worker 行，App 喺隱形嘅 WebView 行。
+  // post({ id, a, k })：a = 答案，k = 核對碼，畫面嗰邊計到唔一樣就即係行歪咗
+  function bot(post) {
+    let g, it, r, snap, hist, lv, seed, n, id; const give = (a) => { hist.push(a); r = it.next(a); }, mark = () => { if (!r.done && r.value.st) { snap = g.clone(); hist = []; } };
+    const run = () => { for (;;) { mark(); if (r.done || r.value.p !== 1) return; const a = think(snap, hist, lv, seed + ++n * 13); post({ id, a, k: g.s.rng ^ g.s.t }); give(a); } };
+    return (m) => {
+      if (m.decks) { ({ id, lv, seed } = m); n = m.hist.length; const k = m.defs.map(HR.make); g = HR.start({ decks: m.decks.map((d) => d.map((i) => k[i])), seed, first: m.first }); it = g.run(); r = it.next(); hist = []; for (const a of m.hist) { mark(); give(a); } } else if (m.id === id) give(m.a); else return;
+      run();
+    };
+  }
+  HR.ai = { think, fast, options, score, hide, replay, rng, bot, W };
 })();

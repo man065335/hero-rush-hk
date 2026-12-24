@@ -1,6 +1,6 @@
 'use strict';
 // 影相加卡（試用）：鏡頭對準框自動認，或者揀舊相搵晒入面嘅卡；核對版本同張數之後加入卡冊。
-// 只有 GAMES 入面有 scan 嘅遊戲先有（索引：data/<遊戲>/scan.json，scripts/build-scan.mjs）。計法喺 js/scan-core.js。
+// 只有 GAMES 入面有 scan 嘅遊戲認到（索引：data/<遊戲>/scan.json，scripts/build-scan.mjs），其他遊戲就叫人揀返呢幾隻。計法喺 js/scan-core.js。
 const Scan = (() => {
   const W = 480, H = 640, FRAME = 0.76; // 鏡頭畫面 3:4，框高佔 76%
   let worker, ids, ready, stream, seq = 0, tick = null, camOn = false;
@@ -118,16 +118,21 @@ const Scan = (() => {
   }
 
   function open() {
+    if (!GAME.scan) { $('#scanDlg').showModal(); return; }
     const L = Object.entries(GAME.langs), sel = $('#scanLang');
     sel.innerHTML = L.map(([k, t]) => `<option value="${k}">${esc(T(t))}</option>`).join(''); sel.value = S.lang; sel.hidden = L.length < 2 || GAME_ID === 'hero-rush'; // Hero Rush 逐張認語言
     draw(); $('#scanDlg').showModal();
     camera();
   }
   function init() {
-    if (!GAME.scan) return;
-    $('#scanOpen').hidden = false;
-    $('#scanOpen').addEventListener('click', open);
+    for (const b of ['#scanOpen', '#meScan', '#scanQ']) $(b).addEventListener('click', open);
     $('#scanClose').addEventListener('click', () => $('#scanDlg').close());
+    $('#scanQ').hidden = !GAME.scan;
+    if (!GAME.scan) {
+      $('#scanDlg .scanCols').hidden = true; $('#scanGo').hidden = false;
+      $('#scanGo div').innerHTML = Object.entries(GAMES).filter(([, x]) => x.scan).map(([g, x]) => `<a class="btnLike" href="/${g}/#view=scan">${esc(x.short)}</a>`).join('');
+      return;
+    }
     $('#scanDlg').addEventListener('close', stop); // 收埋就即刻熄鏡頭；未加入嘅卡留住，再開都仲喺度
     document.addEventListener('visibilitychange', () => { if (document.hidden && camOn) { stop(); say(T('鏡頭已熄。撳「開鏡頭」繼續。')); } });
     $('#scanCam').addEventListener('click', camera);
@@ -147,6 +152,7 @@ const Scan = (() => {
       if (!Own.add(list.map((x) => ({ g: GAME_ID, c: x.id, l: lang(x), q: x.q })))) return;
       list.length = 0; $('#scanDlg').close(); switchView('own'); toast(T('已加入卡冊：{n} 張', { n }));
     });
+    if (location.hash === '#view=scan') { history.replaceState(null, '', location.pathname + location.search); open(); } // 由其他遊戲揀過嚟
   }
   return { init };
 })();
