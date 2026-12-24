@@ -64,7 +64,7 @@ export default function Me({ navigation }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {chips.map(([, t, onPress]) => <Pressable key={t} onPress={onPress} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center', borderRadius: 20, borderWidth: 1, borderColor: C.gold, backgroundColor: C.panel, paddingHorizontal: 14 }}><T s={13} b>{t} ›</T></Pressable>)}
         </View>) : null}
-      <View style={[st.panel, { padding: 0, gap: 0 }]}><View style={{ flexDirection: 'row' }}>{quad('book-outline', '我的卡冊', ownRows().length, go('Own'))}</View></View>
+      <View style={[st.panel, { padding: 0, gap: 0 }]}><View style={{ flexDirection: 'row' }}>{quad('book-outline', '我的卡冊', ownRows().length, go('Own'))}{V}{quad('camera-outline', '影相加卡', 0, go('Scan'))}</View></View>
       <View style={[st.panel, { padding: 0, gap: 0 }]}>
         <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: C.line }}>{quad('time-outline', '瀏覽紀錄', 0, go('Seen'))}{V}{quad('albums-outline', '我的牌組', 0, go('Deck'))}</View>
         <View style={{ flexDirection: 'row' }}>{quad('star-outline', '收藏', favs().length, go('Watch'))}{V}{quad('mail-outline', '信箱', CH.n + todo.news, go('Chats'), true)}</View>

@@ -89,6 +89,10 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [walk, play] # 兩部機同時行，快啲
     steps:
       - uses: actions/checkout@v5
         with:
@@ -99,9 +103,9 @@ jobs:
       - name: Start the emulator
         run: bash mobile/test/emulator.sh
       - name: Walk through the app
-        run: python3 mobile/test/walk.py
+        run: python3 mobile/test/${{ matrix.part }}.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-screenshots
+          name: native-screenshots-${{ matrix.part }}
           path: shots/
