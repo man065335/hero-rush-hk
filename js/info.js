@@ -22,8 +22,8 @@ async function movers() {
   const n = w ? Math.round((new Date(w.to) - new Date(w.from)) / 864e5) : 0;
   $('#mvInfo').textContent = !h ? T('載入唔到資料，請再試') : !w ? T('呢隻遊戲暫時未有升跌紀錄。') : n ? T('{a} 至 {b}（{n} 日）', { a: md(w.from), b: md(w.to), n }) + (n < 7 ? T('，記錄夠 7 日就會變成每週榜') : '') : T('啱啱開始記錄，聽日就有得比較。');
   $('#share').hidden = !w || !(w.up.length + w.down.length);
-  const col = (t, l, c) => `<div><h2>${t}</h2><ul class="mv">${l.map((x, i) => `<li><a href="/${mvG}/#card=${encodeURIComponent(x.id)}" data-l="${esc(x.lang)}"><span class="k">${i + 1}</span><img loading="lazy" src="${esc(HR_IMG(x.img))}" alt="">
-    <span class="n"><small>${esc(x.number)} ${esc(x.rarity)} · ${esc(T(GAMES[mvG].langs[x.lang] || x.lang))}</small><b>${esc(nameOf(x))}</b><small>${money(x.prev)} → ${money(x.price)}</small></span>
+  const col = (t, l, c) => `<div class="box"><h2>${t}</h2><ul class="mv">${l.map((x, i) => `<li><a href="/${mvG}/#card=${encodeURIComponent(x.id)}" data-l="${esc(x.lang)}"><span class="k">${i + 1}</span><img loading="lazy" src="${esc(HR_IMG(x.img))}" alt="">
+    <span class="n"><small>${esc(x.number)} <span class="rar r-${esc((x.rarity || 'x').replace(/[+★]+$/, ''))}">${esc(x.rarity)}</span> ${esc(T(GAMES[mvG].langs[x.lang] || x.lang))}</small><b>${esc(nameOf(x))}</b><small>${money(x.prev)} → ${money(x.price)}</small></span>
     <span class="r"><span class="${c}">${c === 'up' ? '▲' : '▼'} ${Math.abs(pct(x))}%</span></span></a></li>`).join('') || '<li class="empty">暫時未有</li>'}</ul></div>`;
   $('#mvCols').innerHTML = w ? col('升得最多', w.up, 'up') + col('跌得最多', w.down, 'down') : '';
 }
@@ -58,13 +58,13 @@ async function draw() {
   return new Promise((ok) => cv.toBlob(ok, 'image/png'));
 }
 $('#share').addEventListener('click', async (e) => {
-  const b = e.currentTarget; b.disabled = true; b.textContent = '出緊圖…';
+  const b = e.currentTarget; const t = b.querySelector('span'); b.disabled = true; t.textContent = T('出緊圖…');
   try {
     const f = new File([await draw()], `${mvG}-movers.png`, { type: 'image/png' });
     if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer: coarse)').matches) await navigator.share({ files: [f], title: T('升跌榜') });
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   } catch (x) { if (x.name !== 'AbortError') alert(T('出唔到圖，請再試')); }
-  finally { b.disabled = false; b.textContent = '出圖分享'; }
+  finally { b.disabled = false; t.textContent = T('出圖分享'); }
 });
 
 // ---------- 發售日曆 ----------
@@ -86,9 +86,9 @@ async function calendar() {
   const t = hk(), all = r.items.filter((x) => CAL[x.g] && (!calG || x.g === calG)), soon = all.filter((x) => (x.d.length > 7 ? x.d >= t : x.d >= t.slice(0, 7))), past = all.filter((x) => !soon.includes(x)).reverse();
   const by = new Map(); soon.forEach((x) => { const m = x.d.slice(0, 7); by.set(m, [...(by.get(m) || []), x]); });
   const none = Object.entries(CAL).filter(([g]) => !calG || g === calG).flatMap(([g, { short: n, langs: ls }]) => Object.entries(ls).filter(([l]) => !soon.some((x) => x.g === g && x.l === l)).map(([, l]) => `${T(n)} ${T(l)}`));
-  $('#calList').innerHTML = [...by].map(([m, l]) => `<h2>${UI === 'en' ? enDate(m, { month: 'long', year: 'numeric' }) : `${+m.slice(0, 4)} 年 ${+m.slice(5)} 月`}</h2><ul class="cal">${l.map((x) => calRow(x, true)).join('')}</ul>`).join('')
+  $('#calList').innerHTML = [...by].map(([m, l]) => `<section class="box"><h2>${UI === 'en' ? enDate(m, { month: 'long', year: 'numeric' }) : `${+m.slice(0, 4)} 年 ${+m.slice(5)} 月`}</h2><ul class="cal">${l.map((x) => calRow(x, true)).join('')}</ul></section>`).join('')
     + (none.length ? `<p class="hint">${T('暫時未查到下一彈嘅發售日：')}${none.join(UI === 'en' ? ', ' : '、')}</p>` : '')
-    + (past.length ? `<h2>最近 60 日出咗</h2><ul class="cal">${past.map((x) => calRow(x)).join('')}</ul>` : '');
+    + (past.length ? `<section class="box"><h2>最近 60 日出咗</h2><ul class="cal">${past.map((x) => calRow(x)).join('')}</ul></section>` : '');
 }
 
 // ---------- 卡舖 ----------
@@ -96,11 +96,11 @@ async function shops() {
   const [s, h] = await Promise.all([load('shops'), load('home')]);
   if (!s) { $('#shopList').innerHTML = '<p class="empty">載入唔到資料，請再試</p>'; return; }
   const en = (t) => (UI === 'en' && s.en[t]) || t; // 地區、時間、港鐵站嘅英文喺 shops.json
-  const tel = (p) => `<a class="btn" href="tel:+852${p.replace(/\D/g, '')}">${T('致電 {p}', { p: esc(p) })}</a>`;
+  const tel = (p) => `<a class="btn" href="tel:+852${p.replace(/\D/g, '')}" aria-label="${T('致電 {p}', { p: esc(p) })}">${ico('call')}${esc(p)}</a>`;
   $('#shopList').innerHTML = s.shops.map((x) => `<article class="shop"><h2>${esc(x.name)}</h2>
-    <div>${Object.entries(h?.shops?.[x.id] || {}).map(([g, n]) => `<span class="tag">${esc(T(GAMES[g]?.short || g))} ${T('{n} 款', { n: n.toLocaleString() })}</span>`).join('')}</div>
+    <div class="tags">${Object.entries(h?.shops?.[x.id] || {}).map(([g, n]) => `<span class="tag">${esc(T(GAMES[g]?.short || g))} ${T('{n} 款', { n: n.toLocaleString() })}</span>`).join('')}</div>
     ${x.places.map((p) => `<div class="pl"><div><p><b>${esc(en(p.area))}</b> ${esc(p.addr)}</p><p class="hint" style="margin:2px 0 0">${p.mtr ? esc(en(p.mtr)) + '<br>' : ''}${esc(en(p.hours))}</p></div>
-      <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name + ' ' + p.addr)}" target="_blank" rel="noopener">地圖</a></div>`).join('')}
+      <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name + ' ' + p.addr)}" target="_blank" rel="noopener">${ico('location')}${T('地圖')}</a></div>`).join('')}
     <div class="act"><a class="btn" href="${esc(safe(x.url))}" target="_blank" rel="noopener">網店</a>${x.buy ? `<a class="btn" href="${esc(safe(x.buy))}" target="_blank" rel="noopener">收卡表</a>` : ''}${x.ig ? `<a class="btn" href="${esc(safe(x.ig))}" target="_blank" rel="noopener">Instagram</a>` : ''}${[x.phone, ...x.places.map((p) => p.phone)].filter(Boolean).map(tel).join('')}</div></article>`).join('');
   $('#shopInfo').textContent = T('地址同營業時間由卡舖自己嘅網站同 Instagram 抄低，核對日期 {d}，去之前最好再問清楚。「款」係本站見到嗰間舖有報價嘅單卡款數。', { d: s.checkedAt });
 }
@@ -111,9 +111,11 @@ function show() {
   const t = VIEW[location.hash.slice(1)] ? location.hash.slice(1) : 'movers';
   $('#title').textContent = TITLE[t];
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
-  for (const k of Object.keys(VIEW)) $('#' + k).hidden = k !== t;
+  for (const k of Object.keys(VIEW)) $('#s-' + k).hidden = k !== t;
   VIEW[t]();
 }
+// 手機左上角返回：由本站其他頁嚟就返去嗰頁，否則去主頁
+$('#back').addEventListener('click', () => { if (document.referrer.startsWith(location.origin + '/') && history.length > 1) history.back(); else location.href = '/'; });
 $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) location.replace('#' + b.dataset.t); });
 $('#mvGame').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { mvG = b.dataset.g; movers(); } });
 $('#calGame').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { calG = b.dataset.g; calendar(); } });

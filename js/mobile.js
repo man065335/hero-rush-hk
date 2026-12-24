@@ -1,5 +1,5 @@
 'use strict';
-// App 版面（手機）：底部導航、右上角選單、篩選彈出、返回鍵；「我的」頁（電腦都有）。主頁（index.html）同遊戲頁（app.html）共用。
+// 手機版面（同 App 一樣）：底部導航、右上角選單、篩選彈出、返回鍵；「我的」頁（電腦都有）。主頁、行情頁同遊戲頁共用。
 (() => {
   const inGame = typeof S !== 'undefined';
   const mq = matchMedia('(max-width: 860px)');
@@ -10,24 +10,11 @@
   const saved = localStorage.getItem('hr_last_game');
   const game = Object.hasOwn(GAMES, saved || '') ? saved : MY_GAMES[0] || 'hero-rush';
 
-  const ICON = {
-    home: '<path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/>',
-    market: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
-    trade: '<path d="M4 8h15l-4-4M20 16H5l4 4"/>',
-    deck: '<rect x="8" y="3" width="12" height="16" rx="2"/><path d="M5 7l-1.6.6a1.5 1.5 0 0 0-.8 2L7 20.5"/>',
-    me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4.5-7 8-7s7 2 8 7"/>',
-  };
-  const TABS = [['home', '主頁'], ['market', '比價'], ['trade', '交易'], ['deck', '牌組'], ['me', '我的']];
+  const TABS = [['home', '主頁', 'home'], ['market', '比價', 'bar-chart'], ['trade', '交易', 'swap-horizontal'], ['deck', '牌組', 'albums'], ['me', '我的', 'person']];
   const nav = document.createElement('nav');
   nav.className = 'appNav';
-  nav.innerHTML = TABS.map(([v, label]) => `<a href="${v === 'home' ? '/' : `/${game}/#view=${v}`}" data-view="${v}"${v === (inGame ? 'market' : 'home') ? ' class="active"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[v]}</svg><span>${tr(label)}</span>${v === 'deck' || v === 'me' ? '<span class="n"></span>' : ''}</a>`).join('');
+  nav.innerHTML = TABS.map(([v, label, icon]) => `<a href="${v === 'home' ? '/' : `/${game}/#view=${v}`}" data-view="${v}"${v === (inGame ? 'market' : 'home') ? ' class="active"' : ''}>${ico(icon + '-outline')}${ico(icon)}<span>${tr(label)}</span>${v === 'deck' || v === 'me' ? '<span class="n"></span>' : ''}</a>`).join('');
   document.body.append(nav);
-  // 去「我的」：設定視窗入面嗰行、主頁右上角
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#setMe')) return;
-    if (!inGame) { location.href = `/${game}/#view=me`; return; }
-    q('#setDlg').close(); switchView('me');
-  });
   if (!inGame) return;
 
   nav.addEventListener('click', (e) => {
@@ -45,6 +32,7 @@
     switchView(want);
   }
 
+  document.body.dataset.view ||= 'market';
   // 牌組張數、登入名：跟住原本嗰兩個元件更新
   const follow = (el, fn) => { fn(); new MutationObserver(fn).observe(el, { childList: true, characterData: true, subtree: true, attributes: true }); };
   follow(q('#deckCountBadge'), () => { const n = q('#deckCountBadge').textContent.trim(); nav.querySelector('[data-view=deck] .n').textContent = n === '0' ? '' : n; });
@@ -52,9 +40,9 @@
   follow(q('#authBtn'), () => {
     const b = q('#authBtn'), on = b.classList.contains('on');
     q('#meAuth').hidden = b.hidden;
-    q('#meAv').textContent = on ? b.textContent.trim().slice(0, 1).toUpperCase() : '?';
+    q('#meAv').textContent = on ? b.textContent.trim().slice(0, 1).toUpperCase() : ''; // 未登入就顯示人像圖示
     q('#meName').textContent = on ? b.title : tr('登入／註冊');
-    q('#meSub').textContent = on ? Me.line() : tr('登入之後先可以放帖');
+    q('#meSub').textContent = on ? Me.line() : tr('登入之後先可以放帖同私訊');
   });
   follow(q('#updated'), () => { q('#meUpdated').textContent = q('#updated').textContent; });
 
@@ -66,20 +54,20 @@
   q('#meDeck').addEventListener('click', () => switchView('deck'));
   document.querySelectorAll('[data-me-post]').forEach((b) => b.addEventListener('click', () => Market.openPost(null, b.dataset.mePost)));
   document.querySelectorAll('[data-me-trade]').forEach((b) => b.addEventListener('click', () => { switchView('trade'); q(`[data-mk-tab="${b.dataset.meTrade}"]`).click(); }));
-  addEventListener('DOMContentLoaded', () => { q('#meGames').innerHTML = [...document.querySelectorAll('#gameMenu .gmItem')].map((a) => a.outerHTML).join(''); });
 
-  // ---------- 篩選：撳外面或「完成」就收起 ----------
+  // ---------- 篩選：撳外面、× 或「睇 N 張卡」就收起 ----------
   document.addEventListener('click', (e) => {
-    const f = q('#filters');
-    if (!mq.matches || !f.classList.contains('open')) return;
-    if (e.target.closest('#filterDone') || !e.target.closest('#filters')) { f.classList.remove('open'); e.preventDefault(); e.stopPropagation(); }
+    const f = q('.filters.open'); // 比價同交易區各有一個
+    if (!mq.matches || !f) return;
+    if (e.target.closest('[data-sheet-x]') || !e.target.closest('.filters')) { f.classList.remove('open'); e.preventDefault(); e.stopPropagation(); }
   }, true);
   q('#dlgBack').addEventListener('click', () => q('#cardDlg').close());
 
   // ---------- 返回鍵：有視窗開住就先關視窗，唔會離開網頁 ----------
   const stack = []; // 開住嘅視窗，最後開嗰個喺尾
-  let pushed = false, ignore = false;
-  const sync = () => {
+  let pushed = false, ignore = false, due = 0;
+  const sync = () => { clearTimeout(due); due = setTimeout(settle, 0); }; // 等埋同一下撳掣嘅所有變化：關咗視窗跟住轉頁，就唔使郁瀏覽紀錄
+  const settle = () => {
     if (stack.length && !pushed && mq.matches) { history.pushState({ ...history.state, dlg: 1 }, ''); pushed = true; }
     else if (!stack.length && pushed) { pushed = false; ignore = true; history.back(); }
   };
@@ -92,8 +80,12 @@
     sync();
   });
   document.querySelectorAll('dialog').forEach((d) => ob.observe(d, { attributes: true, attributeFilter: ['open'] }));
+  // 「我的卡冊」喺手機係「我的」入面一頁：撳返回就返去「我的」
+  const own = { close: () => switchView('me') };
+  const ownPage = () => { const on = q('#view-own').classList.contains('active') && mq.matches, i = stack.indexOf(own); if (on && i < 0) stack.unshift(own); else if (!on && i >= 0) stack.splice(i, 1); sync(); };
+  new MutationObserver(ownPage).observe(q('#view-own'), { attributes: true, attributeFilter: ['class'] }); ownPage();
   addEventListener('popstate', () => {
-    if (ignore) { ignore = false; return; }
+    if (ignore) { ignore = false; history.replaceState({ ...history.state, view: document.body.dataset.view }, ''); return; } // 重新整理之後要留喺而家呢頁
     if (!pushed) return;
     pushed = false;
     stack.at(-1)?.close();
@@ -105,25 +97,14 @@
   const btn = $('#menuBtn'), box = document.createElement('div');
   box.id = 'topMenu'; box.className = 'topMenu'; box.hidden = true;
   btn.after(box);
-  const ICON = {
-    me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4.500-7 8-7s7 2 8 7"/>',
-    msg: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.500 7l8.500 6 8.500-6"/>',
-    set: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/>',
-    lang: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
-    up: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
-    cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 2.500v4M16 2.500v4"/>',
-    shop: '<path d="M12 21.500s7-6.300 7-12a7 7 0 0 0-14 0c0 5.700 7 12 7 12z"/><circle cx="12" cy="9.500" r="2.500"/>',
-    fb: '<path d="M4 5h16v11H10l-5 4v-4H4zM12 8v3.500M12 13.500v.2"/>',
-    lock: '<rect x="5" y="10.500" width="14" height="10" rx="2"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/>',
-  };
-  const item = (tag, attr, icon, text, n = '') => `<${tag} ${attr}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg><span>${esc(text)}</span>${n ? `<span class="badge">${esc(n)}</span>` : ''}</${tag}>`;
+  const item = (tag, attr, icon, text, n = '') => `<${tag} ${attr}>${ico(icon)}<span>${esc(text)}</span>${n ? `<b class="cnt">${esc(n)}</b>` : ''}</${tag}>`;
   const click = (id, icon, text, n) => ($(id).hidden ? '' : item('button', `type="button" data-click="${id}"`, icon, text, n));
   const link = (href, icon, text) => item('a', `href="${href}"`, icon, T(text));
   const show = (on) => {
-    if (on) box.innerHTML = click('#authBtn', 'me', $('#authBtn').classList.contains('on') ? $('#authBtn').title : T('登入／註冊'))
-      + click('#msgBtn', 'msg', T('信箱'), $('#msgN').textContent) + click('#setBtn', 'set', T('設定')) + click('#uiLang', 'lang', UI === 'en' ? '中文' : 'English')
-      + '<hr>' + link('/info/#movers', 'up', '升跌榜') + link('/info/#calendar', 'cal', '發售日曆') + link('/info/#shops', 'shop', '香港卡舖')
-      + '<hr>' + ($('#setBtn').hidden ? '' : item('button', 'type="button" data-report', 'fb', T('回報問題'))) + link('/privacy/', 'lock', '私隱政策');
+    if (on) box.innerHTML = click('#authBtn', 'person-outline', $('#authBtn').classList.contains('on') ? $('#authBtn').title : T('登入／註冊'))
+      + click('#msgBtn', 'mail-outline', T('信箱'), $('#msgN').textContent) + click('#setBtn', 'settings-outline', T('設定')) + click('#uiLang', 'globe-outline', UI === 'en' ? '中文' : 'English')
+      + '<hr>' + link('/info/#movers', 'trending-up', '升跌榜') + link('/info/#calendar', 'calendar-outline', '發售日曆') + link('/info/#shops', 'location-outline', '香港卡舖')
+      + '<hr>' + ($('#setBtn').hidden ? '' : item('button', 'type="button" data-report', 'chatbox-ellipses-outline', T('回報問題'))) + link('/privacy/', 'shield-checkmark-outline', '私隱政策');
     box.hidden = !on; btn.setAttribute('aria-expanded', on);
   };
   btn.addEventListener('click', () => show(box.hidden));

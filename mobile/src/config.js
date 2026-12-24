@@ -56,10 +56,15 @@ export const GAMES = {
     copyright: 'Pokémon / Nintendo / Creatures / GAME FREAK',
   },
   // ---- 以下遊戲嘅卡表已經排好次序（sorted），走勢分 64 份（shards）----
-  riftbound: {
-    title: 'Riftbound', logo: 'RIFTBOUND', short: 'Riftbound', zh: '符文戰場', color: '#14202b', data: '/data/riftbound/',
-    langs: { en: '英文版' }, setOrder: [], sorted: true, shards: true, overseasFallback: true, rarOrder: ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'], effectsFile: false,
-    copyright: 'Riot Games',
+  yugioh: {
+    title: 'Yu-Gi-Oh! OCG', logo: 'YU-GI-OH! OCG', short: '遊戲王', zh: '遊戲王 OCG', color: '#a8322a', data: '/data/yugioh/', yuyu: 'ygo',
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['N', 'NR', 'NPR', 'R', 'SR', 'SPR', 'UR', 'UPR', 'UL', 'SE', 'SEPR', 'EXSE', 'CR', 'PSE', '20SE', 'QSE', 'HR', 'GR', 'GSE', 'MIL', 'KCUR'], effectsFile: false,
+    copyright: '高橋和希 スタジオ・ダイス／集英社 / KONAMI',
+  },
+  'weiss-schwarz': {
+    title: 'Weiß Schwarz', logo: 'WEIẞ SCHWARZ', short: 'WS 黑白雙翼', zh: '黑白雙翼', color: '#5b6f8f', data: '/data/weiss-schwarz/', yuyu: 'ws',
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['N', 'C', 'CC', 'CR', 'U', 'R', 'RR', 'RR+', 'RRR', 'RRR+', 'SR', 'OFR', 'SP', 'SSP', 'SSP+', 'SEC', 'SEC+', 'TD', 'RE', 'PR', 'PR+'], effectsFile: false,
+    copyright: '各作品版權持有人 / bushiroad',
   },
   digimon: {
     title: 'Digimon Card Game', logo: 'DIGIMON CARD GAME', short: 'Digimon', zh: '數碼暴龍卡牌遊戲', color: '#1766b5', data: '/data/digimon/', yuyu: 'digi',
@@ -67,45 +72,40 @@ export const GAMES = {
     copyright: '本郷あきよし・東映アニメーション / BANDAI',
   },
   'union-arena': {
-    title: 'UNION ARENA', logo: 'UNION ARENA', short: 'Union Arena', zh: 'Union Arena 動漫對戰卡牌', color: '#e60012', data: '/data/union-arena/', yuyu: 'ua',
+    title: 'UNION ARENA', logo: 'UNION ARENA', short: 'Union Arena', zh: 'Union Arena', color: '#e60012', data: '/data/union-arena/', yuyu: 'ua',
     langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['C', 'U', 'R', 'SR', 'UR', 'SP', 'OBC', 'AP', 'PcC', 'PcR', 'PcSR', 'PR'], effectsFile: false,
     copyright: '各作品版權持有人 / BANDAI',
   },
-  'weiss-schwarz': {
-    title: 'Weiß Schwarz', logo: 'WEIẞ SCHWARZ', short: 'WS 黑白雙翼', zh: '黑白雙翼', color: '#5b6f8f', data: '/data/weiss-schwarz/', yuyu: 'ws',
-    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['N', 'C', 'CC', 'CR', 'U', 'R', 'RR', 'RR+', 'RRR', 'RRR+', 'SR', 'OFR', 'SP', 'SSP', 'SSP+', 'SEC', 'SEC+', 'TD', 'RE', 'PR', 'PR+'], effectsFile: false,
-    copyright: '各作品版權持有人 / bushiroad',
+  'fusion-world': {
+    title: 'Dragon Ball Super Card Game Fusion World', logo: 'DRAGON BALL FUSION WORLD', short: 'Dragon Ball', zh: '龍珠超 Fusion World', color: '#e8731a', data: '/data/fusion-world/', yuyu: 'dbf',
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SCR', 'PR'], effectsFile: false,
+    copyright: 'バードスタジオ／集英社・東映アニメーション / BANDAI',
   },
-  yugioh: {
-    title: 'Yu-Gi-Oh! OCG', logo: 'YU-GI-OH! OCG', short: '遊戲王', zh: '遊戲王 OCG', color: '#a8322a', data: '/data/yugioh/', yuyu: 'ygo',
-    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['N', 'NR', 'NPR', 'R', 'SR', 'SPR', 'UR', 'UPR', 'UL', 'SE', 'SEPR', 'EXSE', 'CR', 'PSE', '20SE', 'QSE', 'HR', 'GR', 'GSE', 'MIL', 'KCUR'], effectsFile: false,
-    copyright: '高橋和希 スタジオ・ダイス／集英社 / KONAMI',
+  riftbound: {
+    title: 'Riftbound', logo: 'RIFTBOUND', short: 'Riftbound', zh: '符文戰場', color: '#14202b', data: '/data/riftbound/',
+    langs: { en: '英文版' }, setOrder: [], sorted: true, shards: true, overseasFallback: true, rarOrder: ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'], effectsFile: false,
+    copyright: 'Riot Games',
   },
   lorcana: {
     title: 'Disney Lorcana TCG', logo: 'DISNEY LORCANA', short: 'Lorcana', zh: '迪士尼 Lorcana', color: '#1d1440', data: '/data/lorcana/',
     langs: { en: '英文版' }, setOrder: [], sorted: true, shards: true, overseasFallback: true, rarOrder: ['Common', 'Uncommon', 'Rare', 'Super rare', 'Legendary', 'Epic', 'Enchanted', 'Iconic', 'Promo'], effectsFile: false,
     copyright: 'Disney / Ravensburger',
   },
-  ultraman: {
-    title: 'ULTRAMAN CARD GAME', logo: 'ULTRAMAN CARD GAME', short: 'Ultraman', zh: '超人 Ultraman 卡牌遊戲', color: '#d8272c', data: '/data/ultraman/',
-    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'RRRR', 'SP', 'SSSP', 'UR', 'AP', 'ExP'], effectsFile: false,
-    copyright: '円谷プロ',
-  },
   nikke: {
     title: 'NIKKE × NIVEL ARENA', logo: 'NIKKE NIVEL ARENA', short: 'NIKKE', zh: '勝利女神：妮姬', color: '#3a3a3a', data: '/data/nikke/',
     langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, noShops: true, rarOrder: ['C', 'R', 'SR', 'SPR', 'UR', 'L', 'SPL', 'SBR', 'SBL', 'SSL', 'ANL', 'P'], effectsFile: false,
     copyright: 'SHIFT UP / Mint Games',
+  },
+  ultraman: {
+    title: 'ULTRAMAN CARD GAME', logo: 'ULTRAMAN CARD GAME', short: 'Ultraman', zh: '超人 Ultraman 卡牌遊戲', color: '#d8272c', data: '/data/ultraman/',
+    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['C', 'U', 'R', 'RR', 'RRR', 'RRRR', 'SP', 'SSSP', 'UR', 'AP', 'ExP'], effectsFile: false,
+    copyright: '円谷プロ',
   },
   godzilla: {
     title: 'GODZILLA CARD GAME', logo: 'GODZILLA CARD GAME', short: 'Godzilla', zh: '哥斯拉卡牌遊戲', color: '#1c1c1c', data: '/data/godzilla/',
     langs: { ja: '日文版', en: '英文版' }, setOrder: [], byLang: true, sorted: true, shards: true, overseasFallback: true, noShops: true, effectsFile: false,
     rarOrder: ['C', 'UC', 'R', 'SR', 'GR', 'SD', 'T', 'FC', 'P', 'RP', 'PP', 'SP', 'ReSP', 'SSP', 'SSPT', 'SSSP', 'GSSP', 'GSSSP', 'ACSP', 'ACSSP', 'CGP', 'PR', 'PRP', 'PRPP', 'PRSP', 'PRSSP', 'PRSSSP'],
     copyright: 'TOHO / BUSHIROAD',
-  },
-  'fusion-world': {
-    title: 'Dragon Ball Super Card Game Fusion World', logo: 'DRAGON BALL FUSION WORLD', short: 'Dragon Ball', zh: '龍珠超 Fusion World', color: '#e8731a', data: '/data/fusion-world/', yuyu: 'dbf',
-    langs: { ja: '日文版' }, setOrder: [], sorted: true, shards: true, rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SCR', 'PR'], effectsFile: false,
-    copyright: 'バードスタジオ／集英社・東映アニメーション / BANDAI',
   },
 };
 // 未推出嘅遊戲：淨係喺主頁同發售日曆出現（同網站 js/games.js 一致）

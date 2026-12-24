@@ -34,12 +34,9 @@ h2 small{font-size:calc(12px * var(--fs, 1));color:var(--muted);font-weight:400}
 .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
 .quick a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-decoration:none;font-weight:700;font-size:calc(15px * var(--fs, 1))}
 .quick a:hover,.quick a:focus-visible{border-color:var(--accent2)}
-.quick svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--price);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.quick svg{flex:none;width:23px;height:23px;color:var(--price)}
 /* 熱門 */
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.seg{display:inline-flex;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px}
-.seg button{background:none;border:0;color:var(--muted);font:inherit;font-size:calc(13px * var(--fs, 1));padding:6px 12px;border-radius:6px;cursor:pointer}
-.seg button.on{background:var(--accent);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .hc{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;text-decoration:none;transition:border-color .15s}
 .hc:hover,.hc:focus-visible{border-color:var(--accent2)}
@@ -56,6 +53,7 @@ h2 small{font-size:calc(12px * var(--fs, 1));color:var(--muted);font-weight:400}
 .empty{grid-column:1/-1;color:var(--muted);padding:24px 0;text-align:center}
 footer{color:var(--muted);font-size:calc(12px * var(--fs, 1));text-align:center;padding:28px 16px}
 /* 電腦版：揀遊戲放左邊（跟住捲），行情同熱門單卡喺右邊最頂 */
+@media (min-width:861px){.seg{flex-wrap:wrap}.seg button{flex:0 0 auto}}
 @media (min-width:1000px){
 .wrap{max-width:1600px}.hd{max-width:1568px}
 main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 24px;align-items:start}
@@ -66,7 +64,7 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 24px;align-ite
 .game .art{flex:none;width:80px}
 .game p{display:none}
 }
-@media (max-width:520px){.quick{gap:8px}.quick a{flex-direction:column;gap:4px;min-height:66px;font-size:calc(13px * var(--fs, 1))}h1{font-size:calc(20px * var(--fs, 1))}.games{grid-template-columns:repeat(2,1fr);gap:10px}.grid{grid-template-columns:repeat(2,1fr)}.seg button{padding:6px 9px}}
+@media (max-width:520px){.quick{gap:8px}.quick a{flex-direction:column;gap:4px;min-height:66px;font-size:calc(13px * var(--fs, 1))}h1{font-size:calc(20px * var(--fs, 1))}.games{grid-template-columns:repeat(2,1fr);gap:10px}.grid{grid-template-columns:repeat(2,1fr)}}
 </style>
 <link rel="stylesheet" href="/css/theme.css">
 <link rel="stylesheet" href="/css/app.css">
@@ -77,14 +75,14 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 24px;align-ite
   <div class="wrap hd">
     <a class="homeLogo" href="/" title="返主頁" aria-label="返主頁"><img src="/img/icon-192.png" width="40" height="40" alt=""></a>
     <div><h1>卡牌單卡格價網</h1>
-    <p class="sub">香港卡舖單卡價一次睇晒 · 價格走勢 · 玩家交易區 · 每日更新</p></div>
+    <p class="sub">香港卡舖單卡價 · 價格走勢 · 玩家交易區</p></div>
     <div class="acts">
       <button id="msgBtn" class="uiLang" type="button">信箱<span class="badge" id="msgN" data-noi18n></span></button>
       <button id="setBtn" class="uiLang" type="button">設定</button>
       <button id="uiLang" class="uiLang" type="button">EN</button>
       <button id="authBtn" class="authBtn" type="button">登入</button>
     </div>
-    <button id="menuBtn" class="menuBtn" type="button" title="選單" aria-label="選單" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button id="menuBtn" class="menuBtn" type="button" title="選單" aria-label="選單" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#menu"/></svg></button>
   </div>
 </header>
 <main class="wrap">
@@ -92,11 +90,11 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 24px;align-ite
   <h2>揀卡牌遊戲</h2>
   <div class="games">
     <a class="game" href="/hero-rush/"><img class="art" src="/img/games/hero-rush.webp" width="752" height="400" alt="Marvel Hero Rush"><div><b>漫威超英擊戰</b><p>英文／簡中版</p><div class="stats" data-stats="hero-rush"></div></div></a>
-    <a class="game" href="/gundam/"><img class="art" src="/img/games/gundam.webp" width="752" height="400" alt="GUNDAM CARD GAME"><div><b>高達卡牌遊戲</b><p>日文／英文版</p><div class="stats" data-stats="gundam"></div></div></a>
     <a class="game" href="/one-piece/"><img class="art" src="/img/games/one-piece.webp" width="752" height="400" alt="One Piece Card Game"><div><b>航海王卡牌遊戲</b><p>日文版</p><div class="stats" data-stats="one-piece"></div></div></a>
+    <a class="game" href="/gundam/"><img class="art" src="/img/games/gundam.webp" width="752" height="400" alt="GUNDAM CARD GAME"><div><b>高達卡牌遊戲</b><p>日文／英文版</p><div class="stats" data-stats="gundam"></div></div></a>
     <a class="game" href="/pokemon/"><img class="art" src="/img/games/pokemon.webp" width="752" height="400" alt="Pokémon TCG"><div><b>寶可夢集換式卡牌</b><p>日文／英文版</p><div class="stats" data-stats="pokemon"></div></div></a>
     <a class="game" href="/yugioh/"><img class="art" src="/img/games/yugioh.webp" width="752" height="400" loading="lazy" alt="Yu-Gi-Oh! OCG"><div><b>遊戲王 OCG</b><p>日文版</p><div class="stats" data-stats="yugioh"></div></div></a>
-    <a class="game" href="/weiss-schwarz/"><img class="art" src="/img/games/weiss-schwarz.webp" width="752" height="400" loading="lazy" alt="Weiß Schwarz"><div><b>黑白雙翼 WS</b><p>日文版</p><div class="stats" data-stats="weiss-schwarz"></div></div></a>
+    <a class="game" href="/weiss-schwarz/"><img class="art" src="/img/games/weiss-schwarz.webp" width="752" height="400" loading="lazy" alt="Weiß Schwarz"><div><b>黑白雙翼</b><p>日文版</p><div class="stats" data-stats="weiss-schwarz"></div></div></a>
     <a class="game" href="/digimon/"><img class="art" src="/img/games/digimon.webp" width="752" height="400" loading="lazy" alt="Digimon Card Game"><div><b>數碼暴龍卡牌遊戲</b><p>日文版</p><div class="stats" data-stats="digimon"></div></div></a>
     <a class="game" href="/union-arena/"><img class="art" src="/img/games/union-arena.webp" width="752" height="400" loading="lazy" alt="UNION ARENA"><div><b>Union Arena</b><p>日文版</p><div class="stats" data-stats="union-arena"></div></div></a>
     <a class="game" href="/fusion-world/"><img class="art" src="/img/games/fusion-world.webp" width="752" height="400" loading="lazy" alt="Dragon Ball Super Card Game Fusion World"><div><b>龍珠超 Fusion World</b><p>日文版</p><div class="stats" data-stats="fusion-world"></div></div></a>
@@ -105,15 +103,15 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 24px;align-ite
     <a class="game" href="/nikke/"><img class="art" src="/img/games/nikke.webp" width="752" height="400" loading="lazy" alt="NIKKE Nivel Arena"><div><b>勝利女神：妮姬</b><p>日文版</p><div class="stats" data-stats="nikke"></div></div></a>
     <a class="game" href="/ultraman/"><img class="art" src="/img/games/ultraman.webp" width="752" height="400" loading="lazy" alt="Ultraman Card Game"><div><b>超人 Ultraman 卡牌遊戲</b><p>日文版</p><div class="stats" data-stats="ultraman"></div></div></a>
     <a class="game" href="/godzilla/"><img class="art" src="/img/games/godzilla.webp" width="752" height="400" loading="lazy" alt="GODZILLA CARD GAME"><div><b>哥斯拉卡牌遊戲</b><p>日文／英文版</p><div class="stats" data-stats="godzilla"></div></div></a>
-    <a class="game" href="/info/?g=naruto#calendar"><img class="art" src="/img/games/naruto.webp" width="752" height="400" loading="lazy" alt="NARUTO CARD GAME"><div><b>火影忍者卡牌遊戲</b><p>即將推出（2027 年）</p><div class="stats">睇發售日</div></div></a>
+    <a class="game" href="/info/?g=naruto#calendar"><img class="art" src="/img/games/naruto.webp" width="752" height="400" loading="lazy" alt="NARUTO CARD GAME"><div><b>火影忍者卡牌遊戲</b><p>即將推出（2027 年）</p><div class="stats">即將推出 · 睇發售日</div></div></a>
   </div>
   </section>
 
   <div>
   <nav class="quick" aria-label="行情">
-    <a href="/info/#movers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>升跌榜</a>
-    <a href="/info/#calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.500v4M16 2.500v4"/></svg>發售日曆</a>
-    <a href="/info/#shops"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.500s7-6.300 7-12a7 7 0 0 0-14 0c0 5.700 7 12 7 12z"/><circle cx="12" cy="9.500" r="2.500"/></svg>香港卡舖</a>
+    <a href="/info/#movers"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#trending-up"/></svg>升跌榜</a>
+    <a href="/info/#calendar"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#calendar-outline"/></svg>發售日曆</a>
+    <a href="/info/#shops"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#location-outline"/></svg>香港卡舖</a>
   </nav>
 
   <h2>熱門單卡 <small id="upd"></small></h2>
@@ -121,7 +119,7 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 24px;align-ite
     <div class="seg" id="kind">
       <button data-k="top" class="on">最高價</button>
       <button data-k="up">升幅最大</button>
-      <button data-k="mk">玩家最新放售</button>
+      <button data-k="mk">玩家放售</button>
     </div>
     <div class="seg" id="game">
     </div>

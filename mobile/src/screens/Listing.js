@@ -49,7 +49,7 @@ export default function Listing({ l, focus, nav }) {
   const pick = (ids, small) => {
     if (!sell || own) return null;
     const on = picked(l, ids), t = on ? '✓ 已喺購物車' : ids.length > 1 ? '全部加入購物車' : '加入購物車';
-    return small ? <Btn icon={on ? 'checkmark' : 'cart-outline'} label={t} disabled={on} onPress={() => pickSeller(l, ids)} style={{ width: 44, paddingHorizontal: 0 }} /> : <Btn icon={on ? undefined : 'cart-outline'} t={t} disabled={on} onPress={() => pickSeller(l, ids)} />;
+    return small ? <Btn icon={on ? 'checkmark' : 'cart-outline'} label={t} kind={on ? undefined : 'cart'} disabled={on} onPress={() => pickSeller(l, ids)} style={{ width: 44, paddingHorizontal: 0 }} /> : <Btn icon={on ? undefined : 'cart-outline'} t={t} kind={on ? undefined : 'cart'} disabled={on} onPress={() => pickSeller(l, ids)} />;
   };
   const line = (it) => {
     const x = card(it.c);
@@ -63,14 +63,14 @@ export default function Listing({ l, focus, nav }) {
     );
   };
   return (
-    <View style={[st.panel, { borderLeftWidth: 4, borderLeftColor: sell ? C.accent : '#338ced' }, focus && { backgroundColor: C.panel2 }]}>
+    <View style={[st.panel, { borderLeftWidth: 4, borderLeftColor: sell ? C.ok : '#4a90e2' }, focus && { backgroundColor: C.panel2 }]}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {!focus && !multi ? <Pressable onPress={() => nav.push('Card', { id: c.id })} accessibilityRole="button" accessibilityLabel={nameOf(c)}><CardImg c={c} lang={l.lang} style={{ width: 72 }} /></Pressable> : null}
         <View style={{ flex: 1, gap: 4 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
-            <View style={[st.tag, { backgroundColor: sell ? C.accent : '#2468b0' }]}><T s={11} b c="#fff">{sell ? '出售' : '徵求'}</T></View>
+            <View style={[st.tag, { backgroundColor: sell ? C.ok : '#2468b0' }]}><T s={11} b c={sell && C.dark ? '#000' : '#fff'}>{sell ? '出售' : '徵求'}</T></View>
             {!focus && !multi ? <><Hint>{c.number}</Hint><Rar r={c.rarity} /></> : null}
-            <Tag t={langLabel(l.lang)} />{multi ? <Tag t={`多卡帖（${its.length} 款）`} /> : null}
+            <Tag t={langLabel(l.lang)} />{multi ? <Tag t={`多卡帖（共 ${its.length} 款）`} /> : null}
           </View>
           {!focus && !multi ? <T b numberOfLines={1}>{nameOf(c)}</T> : null}
           {one ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7 }}><T s={18} b c={C.price}>{one.p ? money(one.p) : '價錢可議'} <Hint>× {one.q} 張</Hint></T>{deal1(one)}</View> : <T s={18} b c={C.price}>{total ? `合共 ${money(total)}` : '價錢可議'}</T>}

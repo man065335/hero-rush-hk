@@ -11,6 +11,7 @@ const Me = (() => {
   function draw() {
     const on = ON && !!Auth.user();
     if (on) $('#meSub').textContent = line();
+    $('#meDealN').textContent = (on && todo.ask + todo.rate) || '';
     const chips = on ? [
       [todo.ask, 'deals', '{n} 單成交等你確認'], [todo.rate, 'deals', '{n} 單成交未評價'], [Chat.unread(), 'msg', '{n} 個未讀訊息'],
       ...Object.entries(todo.soon).filter(([g]) => GAMES[g]).map(([g, n]) => [n, 'soon:' + g, '{g}：{n} 個帖 7 日內過期', GAMES[g].short]),
@@ -21,7 +22,7 @@ const Me = (() => {
       el.innerHTML = chips.map(([n, go, t, g]) => `<button type="button" data-todo="${esc(go)}">${esc(T(t, { n, g }))}</button>`).join('');
     });
     $('#chatFollow').hidden = !on;
-    $('#chatFollow').innerHTML = `<span>${T('追蹤緊 {n} 個賣家', { n: todo.follow.length })}</span>${todo.news ? `<span class="badge">${T('{n} 個新帖', { n: todo.news })}</span>` : ''}`;
+    $('#chatFollow').innerHTML = `${ico('people-outline')}<span>${T('追蹤緊 {n} 個賣家', { n: todo.follow.length })}</span>${todo.news ? `<b class="cnt">${T('{n} 個新帖', { n: todo.news })}</b>` : ''}`;
     document.querySelectorAll('[data-follow]').forEach(mark);
   }
   // 60 秒內唔會重複問（force = 啱啱改完嘢，即刻要新數）
@@ -77,10 +78,10 @@ const Me = (() => {
       const x = Market.gameInfo(p.g), c = x?.byId.get(p.c);
       if (!GAMES[p.g] || (x && !c)) return '';
       return `<button type="button" data-mine="${esc(`${p.g}|${p.c}|${p.l}`)}">${c ? `<img loading="lazy" src="${esc(HR_IMG((p.l === 'zh' && c.imageUrlZh) || c.imageUrl))}" alt="">` : '<span class="noImg"></span>'}
-        <span class="n" data-noi18n><small>${esc(c?.number || p.c)} ${c ? rarTag(c.rarity) : ''}${p.new ? ` <span class="badge">${T('新')}</span>` : ''}</small><b>${esc(c ? (p.l === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || p.c : T('載入緊…'))}</b><small>${esc(GAMES[p.g].title)}</small></span>
+        <span class="n" data-noi18n><small>${esc(c?.number || p.c)} ${c ? rarTag(c.rarity) : ''}${p.new ? ` <span class="tag new">${T('新')}</span>` : ''}</small><b>${esc(c ? (p.l === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || p.c : T('載入緊…'))}</b><small>${esc(T(GAMES[p.g].short))}</small></span>
         <span class="r">${p.k > 1 ? `<b>${T('共 {k} 款', { k: p.k })}</b>` : p.p ? `<b>${money(p.p)}</b>` : ''}<small>${Mine.day(p.at)}</small></span></button>`;
     };
-    $('#followList').innerHTML = list.map((f) => `<li class="fw"><div><b data-noi18n>${esc(f.name)}${f.no && f.name !== 'M' + f.no ? ` <small>M${esc(f.no)}</small>` : ''}</b><small>${T('{n} 個放售帖', { n: f.n })}</small>
+    $('#followList').innerHTML = list.map((f) => `<li class="box fw"><div><span><b data-noi18n>${esc(f.name)}${f.no && f.name !== 'M' + f.no ? ` <small>M${esc(f.no)}</small>` : ''}</b><small>${T('{n} 個放售帖', { n: f.n })}</small></span>
       <button type="button" class="ghost" data-unfollow="${esc(f.s)}">${T('取消追蹤')}</button></div>${f.posts.map(post).join('')}</li>`).join('')
       || `<li class="empty">${T('未有追蹤賣家。喺放售帖撳「＋ 追蹤賣家」，佢放新帖就會喺信箱提你。')}</li>`;
   }

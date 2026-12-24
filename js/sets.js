@@ -33,7 +33,8 @@ const Sets = (() => {
   let one = null; // 開住嘅系列：{ g, l, set }
   function show(o) {
     one = o;
-    $('#setsMain').hidden = !!o; $('#setsOne').hidden = !o;
+    $('#setsMain').hidden = !!o; $('#setsOne').hidden = $('#setsBack').hidden = !o; $('#setsClose').classList.toggle('sub', !!o);
+    $('#setsTitle').textContent = T(o ? '仲欠嘅卡' : '齊卡進度');
     (o ? renderOne : renderList)();
     if (!$('#setsDlg').open) $('#setsDlg').showModal();
   }
@@ -43,10 +44,10 @@ const Sets = (() => {
     const seen = new Map();
     for (const r of own) { const c = Market.gameInfo(r.g)?.byId.get(r.c); if (c) seen.set(`${r.g}|${r.l}|${c.set}`, { g: r.g, l: r.l, set: c.set, c }); }
     const l = [...seen.values()].map((s) => ({ ...s, ...progress(s.g, s.l, s.set) })).sort((a, b) => b.got / b.all - a.got / a.all || b.got - a.got);
-    $('#setsFull').checked = isFull();
-    $('#setsList').innerHTML = l.map((s) => `<li><button type="button" data-set-go="${esc(`${s.g}|${s.l}|${s.set}`)}"><span class="n"><b data-noi18n>${esc(title(s.c))}</b><small data-noi18n>${esc(GAMES[s.g].title)} · ${esc(T(GAMES[s.g].langs[s.l]))}</small><span class="bar" aria-hidden="true"><i style="width:${pct(s)}%"></i></span></span>
-      <span class="r"><b>${s.got === s.all ? T('✓ 齊晒') : pct(s) + '%'}</b><small>${s.got} / ${s.all}</small></span></button></li>`).join('')
-      || `<li class="empty">${T(wait.length ? '載入緊…' : own.length ? '卡冊入面嘅卡搵唔到系列。' : '卡冊未有卡。打開任何一張卡撳「＋ 我有呢張」，就會計到每個系列儲咗幾多。')}</li>`;
+    $('#setsFull').checked = isFull(); $('#setsFullBox').hidden = !own.length;
+    $('#setsList').innerHTML = l.map((s) => `<li><button type="button" class="box" data-set-go="${esc(`${s.g}|${s.l}|${s.set}`)}"><span class="n"><b data-noi18n>${esc(title(s.c))}</b><small data-noi18n>${esc(T(GAMES[s.g].short))} · ${esc(T(GAMES[s.g].langs[s.l]))}</small></span>
+      <span class="r"><b${s.got === s.all ? ' class="ok"' : ''}>${s.got === s.all ? T('✓ 齊晒') : pct(s) + '%'}</b><small>${s.got} / ${s.all}</small></span><span class="bar" aria-hidden="true"><i style="width:${pct(s)}%"></i></span></button></li>`).join('')
+      || `<li class="empty">${T(wait.length ? '載入緊…' : own.length ? '卡冊入面嘅卡搵唔到系列。' : '卡冊未有卡。打開任何一張卡撳「我有呢張」，就會計到每個系列儲咗幾多。')}</li>`;
   }
   // 欠嘅卡：有幾個版本就揀最平嗰個
   const cheapest = (u) => u.map((c) => ({ c, p: Own.value(one.g, c.id, one.l) })).sort((a, b) => (a.p ?? Infinity) - (b.p ?? Infinity))[0];
@@ -54,13 +55,12 @@ const Sets = (() => {
     const cards = setsOf(one.g, one.l)?.get(one.set) || [], p = progress(one.g, one.l, one.set);
     one.miss = p.miss.map(cheapest);
     const priced = one.miss.filter((x) => x.p), none = one.miss.length - priced.length;
-    $('#setsName').textContent = cards[0] ? title(cards[0]) : one.set;
-    $('#setsSum').innerHTML = `<p><b>${p.got} / ${p.all}</b>（${pct(p)}%）${one.miss.length ? ` · ${T('仲欠 {n} 款', { n: one.miss.length })}` : ''}</p>
+    $('#setsSum').innerHTML = `<h4 data-noi18n>${esc(cards[0] ? title(cards[0]) : one.set)}</h4><p><b>${p.got} / ${p.all}</b>（${pct(p)}%）${one.miss.length ? ` · ${T('仲欠 {n} 款', { n: one.miss.length })}` : ''}</p><span class="bar" aria-hidden="true"><i style="width:${pct(p)}%"></i></span>
       ${priced.length ? `<p class="hint">${T('補齊大約要 {p}', { p: money(priced.reduce((a, x) => a + x.p, 0)) })}${none ? T('（{n} 款未有價，冇計入）', { n: none }) : ''}</p>` : ''}
-      ${one.miss.length ? `<button type="button" class="primary" id="setsWant">${T('一鍵徵求欠嘅卡')}</button>` : `<p>${T('恭喜，呢個系列齊晒！')}</p>`}`;
+      ${one.miss.length ? `<button type="button" class="primary wide" id="setsWant">${T('一鍵徵求欠嘅卡')}</button>` : `<p>${T('恭喜，呢個系列齊晒！')}</p>`}`;
     $('#setsMiss').innerHTML = one.miss.map(({ c, p: v }) => `<li><button type="button" data-mine="${esc(`${one.g}|${c.id}|${one.l}`)}"><img loading="lazy" src="${esc(HR_IMG((one.l === 'zh' && c.imageUrlZh) || c.imageUrl || '') || '/img/no-card.svg')}" alt="">
       <span class="n" data-noi18n><small>${esc(c.number)} ${rarTag(c.rarity)}</small><b>${esc((one.l === 'en' ? c.nameEn || c.nameZh : c.nameZh || c.nameEn) || c.id)}</b></span><span class="r">${v ? `<b>${money(v)}</b>` : `<small>${T('未有價')}</small>`}</span></button></li>`).join('');
-    $('#setsMiss').scrollTop = 0;
+    $('#setsOne').scrollTop = 0;
   }
   function want() {
     const { g, l, set, miss } = one;

@@ -128,11 +128,9 @@ const Scan = (() => {
     for (const b of ['#scanOpen', '#meScan', '#scanQ']) $(b).addEventListener('click', open);
     $('#scanClose').addEventListener('click', () => $('#scanDlg').close());
     $('#scanQ').hidden = !GAME.scan;
-    if (!GAME.scan) {
-      $('#scanDlg .scanCols').hidden = true; $('#scanGo').hidden = false;
-      $('#scanGo div').innerHTML = Object.entries(GAMES).filter(([, x]) => x.scan).map(([g, x]) => `<a class="btnLike" href="/${g}/#view=scan">${esc(x.short)}</a>`).join('');
-      return;
-    }
+    $('#scanGames').innerHTML = Object.entries(GAMES).filter(([, x]) => x.scan).map(([g, x]) => `<a href="/${g}/#view=scan"${g === GAME_ID ? ' class="on"' : ''}>${esc(x.short)}</a>`).join('');
+    if (!GAME.scan) { $('#scanDlg .scanCols').hidden = $('#scanFoot').hidden = true; $('#scanGo').hidden = false; return; }
+    $('#scanGames .on').addEventListener('click', (e) => e.preventDefault());
     $('#scanDlg').addEventListener('close', stop); // 收埋就即刻熄鏡頭；未加入嘅卡留住，再開都仲喺度
     document.addEventListener('visibilitychange', () => { if (document.hidden && camOn) { stop(); say(T('鏡頭已熄。撳「開鏡頭」繼續。')); } });
     $('#scanCam').addEventListener('click', camera);

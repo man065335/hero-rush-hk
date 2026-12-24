@@ -1,6 +1,8 @@
 'use strict';
 // 主頁、行情頁同遊戲頁共用：顯示貨幣、轉走 HTML 特別字、底部提示（toast）、出錯視窗（oops）。視窗嘅 HTML 喺 app.html。
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+// 圖示：同 App 用同一套（img/icons.svg，scripts/icons.mjs）
+const ico = (n) => `<svg class="i" aria-hidden="true"><use href="/img/icons.svg#${n}"/></svg>`;
 let toastT;
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg;

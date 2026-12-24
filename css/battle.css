@@ -3,9 +3,8 @@ body.bt { --safeB: env(safe-area-inset-bottom, 0px); --top: 48px; min-height: 10
 .bt button { touch-action: manipulation; }
 .btTop { flex: none; display: flex; align-items: center; gap: 8px; height: var(--top); padding: 0 8px; color: #fff; background: linear-gradient(100deg, #7d0d10, #b31217 40%, #d62f2f); }
 .btTop h1 { flex: 1; min-width: 0; margin: 0; font-size: calc(16px * var(--fs, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.btTop .tag { color: #fff; border-color: #fff9; vertical-align: 2px; }
 .btTop svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.btBack, .btIco { flex: none; display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; color: #fff; background: none; border: 0; border-radius: 8px; }
+.btBack, .btIco { flex: none; display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; color: inherit; background: none; border: 0; border-radius: 8px; }
 .btBack:hover, .btIco:hover { background: #0003; }
 
 /* 開始之前 */
@@ -15,13 +14,14 @@ body.bt { --safeB: env(safe-area-inset-bottom, 0px); --top: 48px; min-height: 10
 .btDecks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
 .btDecks > .hint { grid-column: 1 / -1; margin: 0; font-size: calc(13px * var(--fs, 1)); }
 .btDecks button { display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 6px 10px 6px 6px; text-align: left; border-radius: 8px; }
-.btDecks button[aria-checked=true], .btSeg button[aria-checked=true] { border-color: var(--price); box-shadow: inset 0 0 0 1px var(--price); }
+.btDecks button[aria-checked=true] { border-color: var(--price); box-shadow: inset 0 0 0 1px var(--price); }
 .btDecks button:disabled { opacity: .6; cursor: not-allowed; }
 .btDecks img, .btDecks .q { flex: none; width: 36px; height: 50px; border-radius: 4px; object-fit: cover; background: var(--line); }
 .btDecks .q { display: grid; place-items: center; font-size: 22px; font-weight: 800; color: var(--muted); }
 .btDecks span { min-width: 0; } .btDecks b { display: block; font-size: calc(14px * var(--fs, 1)); overflow-wrap: anywhere; } .btDecks small { color: var(--muted); font-size: calc(12px * var(--fs, 1)); }
 .btDecks button:disabled small { color: var(--bad); }
-.btSeg { display: flex; gap: 8px; } .btSeg button { flex: 1; min-height: 44px; max-width: 200px; font-weight: 700; }
+.btSeg { display: flex; padding: 3px; border-radius: 10px; background: var(--panel2); } .btSeg button { flex: 1; min-height: 36px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: calc(13px * var(--fs, 1)); } .btSeg button[aria-checked=true] { background: var(--accent); color: #fff; font-weight: 700; }
+@media (max-width: 860px) { .btTop { color: var(--text); background: var(--bar); } .btTop h1 { font-size: calc(18px * var(--fs, 1)); } }
 .btGo { display: block; width: 100%; min-height: 50px; margin: 4px 0 14px; font-size: calc(17px * var(--fs, 1)); }
 .btWarn { margin: 0 0 10px; color: var(--bad); font-size: calc(13px * var(--fs, 1)); }
 .btRules summary { cursor: pointer; font-weight: 700; } .bt ul { margin: 10px 0; padding-left: 20px; line-height: 1.6; font-size: calc(14px * var(--fs, 1)); } .bt li { margin: 4px 0; }

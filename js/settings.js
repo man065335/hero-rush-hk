@@ -26,11 +26,12 @@ const Settings = (() => {
   function renderThemes() {
     $('#themes').innerHTML = Theme.LIST.map(([v, t]) => `<button type="button" data-pick-theme="${v}" aria-pressed="${v === Theme.get()}"><i data-theme="${Theme.real(v)}" data-noi18n>Aa<b>$</b></i>${T(t)}</button>`).join('');
   }
-  const pick = (el, list, on) => { $(el).innerHTML = list.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${on(v)}">${esc(T(t))}</button>`).join(''); };
+  const pick = (el, list, on) => { $(el).innerHTML = list.map(([v, t]) => `<button type="button" data-v="${v}" class="${on(v) ? 'on' : ''}" aria-pressed="${on(v)}">${esc(T(t))}</button>`).join(''); };
+  const CUR_NAME = { HKD: '港幣', SGD: '新加坡元', MYR: '馬來西亞令吉', TWD: '新台幣', PHP: '菲律賓披索', USD: '美元', JPY: '日圓', CNY: '人民幣' };
   let games = [...MY_GAMES];
   function renderShow() {
-    document.querySelectorAll('#setLang button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === UI));
-    $('#setCur').innerHTML = Object.entries(CURRENCIES).map(([k, c]) => `<option value="${k}"${k === Cur.get() ? ' selected' : ''}>${k} ${c}</option>`).join('');
+    document.querySelectorAll('#setLang button').forEach((b) => { b.classList.toggle('on', b.dataset.v === UI); b.setAttribute('aria-pressed', b.dataset.v === UI); });
+    $('#setCur').innerHTML = Object.entries(CURRENCIES).map(([k, c]) => `<option value="${k}"${k === Cur.get() ? ' selected' : ''}>${T(CUR_NAME[k])} ${c}</option>`).join('');
     pick('#setSize', Theme.SIZES, (v) => v === Theme.size());
     pick('#setGames', Object.entries(GAMES).map(([k, g]) => [k, g.short]), (v) => games.includes(v));
   }
@@ -44,13 +45,13 @@ const Settings = (() => {
   function render() {
     const u = Auth.user();
     $('#setIn').hidden = !!u;
-    $('#setOut').hidden = !u;
-    $('#setMember').hidden = $('#fbBox').hidden = !Auth.on;
+    document.querySelectorAll('#setDlg .inOnly').forEach((x) => { x.hidden = !u; });
+    $('#setMember').hidden = $('#setFb').hidden = !Auth.on;
     if (u) { $('#authEmailShow').textContent = u.name; $('#setEmail').textContent = u.email || ''; }
     fill();
     showPaused();
     renderThemes(); renderShow();
-    $('#blockBox').open = false;
+    document.querySelectorAll('#setDlg details').forEach((d) => { d.open = false; });
   }
   // 相片水印用。攞唔到就唔准上載，唔可以印錯或者漏印
   async function memberNo() {
@@ -61,17 +62,16 @@ const Settings = (() => {
   const showNo = () => { $('#setNo').textContent = info.no ? 'M' + info.no : '…'; };
   function open() {
     render(); showNo();
-    $('#setDlg').showModal();
+    $('#setDlg').showModal(); $('#setDlg').scrollTop = 0;
     load().then(() => { fill(); showNo(); }).catch(() => toast(T('載入唔到會員資料，請再試')));
   }
-  // 由出錯視窗撳「回報問題」入嚟：幫手填埋錯誤內容
-  function report(text) {
-    if (!$('#setDlg').open) open();
-    $('#fbBox').open = true; $('#fbText').value = text; $('#fbText').focus();
-  }
+  // 回報問題。由出錯視窗入嚟：幫手填埋錯誤內容
+  function report(text) { $('#fbText').value = text; $('#fbDlg').showModal(); if (!text) $('#fbText').focus(); }
   function init() {
     $('#setBtn').addEventListener('click', open);
     $('#setClose').addEventListener('click', () => $('#setDlg').close());
+    $('#setFb').addEventListener('click', () => report(''));
+    $('#fbClose').addEventListener('click', () => $('#fbDlg').close());
     $('#setLogin').addEventListener('click', () => { $('#setDlg').close(); Auth.open(); });
     $('#themes').addEventListener('click', (e) => { const b = e.target.closest('[data-pick-theme]'); if (b) { Theme.set(b.dataset.pickTheme); renderThemes(); } });
     const on = (el, fn) => $(el).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) fn(b); });
@@ -80,7 +80,7 @@ const Settings = (() => {
     on('#setSize', (b) => { Theme.setSize(b.dataset.v); renderShow(); });
     on('#setGames', (b) => {
       const g = b.dataset.v; games = games.includes(g) ? games.filter((x) => x !== g) : [...games, g];
-      localStorage.setItem('hr_games', JSON.stringify(games)); b.setAttribute('aria-pressed', games.includes(g));
+      localStorage.setItem('hr_games', JSON.stringify(games)); b.setAttribute('aria-pressed', games.includes(g)); b.classList.toggle('on', games.includes(g));
     });
     // 改咗遊戲：收起設定先重新整理，咁樣可以一次過揀幾隻
     $('#setDlg').addEventListener('close', () => { if (games.join() !== MY_GAMES.join()) setTimeout(() => location.reload(), 80); });
@@ -111,7 +111,7 @@ const Settings = (() => {
       const b = $('#fbSend'); b.disabled = true;
       try {
         await Chat.rpc('send_feedback', { p_body: $('#fbText').value, p_page: location.pathname, p_device: `${innerWidth}×${innerHeight} ${UI} ${navigator.userAgent}` }, true);
-        $('#fbForm').reset(); $('#fbBox').open = false; toast(T('多謝回報，我哋收到喇'));
+        $('#fbForm').reset(); $('#fbDlg').close(); toast(T('多謝回報，我哋收到喇'));
       } catch (err) { oops(T('傳送唔到'), err); } finally { b.disabled = false; }
     });
     $('#infoForm').addEventListener('submit', async (e) => {

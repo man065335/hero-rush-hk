@@ -29,7 +29,7 @@ const Chat = (() => {
     $('#chatList').innerHTML = list.map((c) => `<li><button type="button" data-chat="${esc(c.id)}" data-noi18n>
       <span class="av">${esc(c.name.slice(0, 1).toUpperCase())}</span>
       <span class="n"><b>${esc(c.name)}</b><small>${c.blocked ? T('已封鎖') : (c.mine ? T('你：') : '') + esc(c.last)}</small></span>
-      <span class="r"><small>${when(c.at)}</small>${c.n && !c.blocked ? `<span class="badge">${c.n}</span>` : ''}</span></button></li>`).join('')
+      <span class="r"><small>${when(c.at)}</small>${c.n && !c.blocked ? `<b class="cnt">${c.n}</b>` : ''}</span></button></li>`).join('')
       || `<li class="empty">${T('未有訊息。喺交易帖撳「私訊賣家」就可以開始傾。')}</li>`;
     if (me) me.draw();
   }
@@ -42,10 +42,12 @@ const Chat = (() => {
 
   // ---------- 一個對話 ----------
   function show(view) {
-    $('#chatListView').hidden = view !== 'list';
-    $('#chatView').hidden = view !== 'chat';
+    const chat = view === 'chat';
+    $('#chatListView').hidden = chat; $('#chatView').hidden = $('#chatBack').hidden = !chat; $('#chatClose').classList.toggle('sub', chat);
+    if (!chat) { $('#chatName').textContent = T('信箱'); $('#chatMore').hidden = true; } menu(false);
     if (!$('#chatDlg').open) $('#chatDlg').showModal();
   }
+  const menu = (on) => { $('#chatMenu').hidden = !on; $('#chatMore').setAttribute('aria-expanded', on); };
   function renderMsgs(msgs, blocked) {
     const s = `${msgs.length}|${msgs.at(-1)?.id}|${blocked}`;
     if (s === sig) return;
@@ -68,15 +70,13 @@ const Chat = (() => {
     renderMsgs(r.msgs, r.blocked);
   }
   // 名可以改，編號唔可以：等大家認到係咪同一個人
-  function title(c) { $('#chatName').innerHTML = esc(c.name) + (c.no && c.name !== 'M' + c.no ? ` <small>M${esc(c.no)}</small>` : ''); }
+  function title(c) { $('#chatName').textContent = c.name + (c.no && c.name !== 'M' + c.no ? ` · M${c.no}` : ''); }
   function openChat(c, draft = '') {
     cur = c; sig = '';
-    title(c);
-    $('#chatMenu').hidden = !c.id;
     $('#chatMsgs').innerHTML = `<p class="empty">${T('載入緊…')}</p>`;
     $('#chatForm').hidden = false;
     $('#chatText').value = draft;
-    show('chat');
+    show('chat'); title(c); $('#chatMore').hidden = !c.id;
     if (c.id) loadChat().then(loadList).catch((e) => oops(T('載入唔到私訊'), e)); else renderMsgs([], false);
     if (matchMedia('(pointer: fine)').matches) $('#chatText').focus();
     tick();
@@ -100,13 +100,13 @@ const Chat = (() => {
     try {
       c.id = await rpc('chat_send', { p_chat: c.id, p_listing: c.listing || null, p_body: body });
       if (cur !== c) return;
-      $('#chatText').value = ''; $('#chatMenu').hidden = false;
+      $('#chatText').value = ''; $('#chatMore').hidden = false;
       await loadChat(); loadList().catch(() => {});
     } catch (err) { oops(T('傳唔到訊息'), err); }
     finally { $('#chatSend').disabled = false; }
   }
   async function block(on, report) {
-    const c = cur;
+    const c = cur; menu(false);
     if (on && !confirm(T(report ? '檢舉並封鎖對方？我哋會睇返呢個對話。' : '封鎖對方？之後大家都傳唔到訊息，你可以隨時解除。'))) return;
     try {
       await rpc('chat_block', { p_chat: c.id, p_on: on, p_report: !!report });
@@ -132,6 +132,8 @@ const Chat = (() => {
     $('#chatClose').addEventListener('click', () => $('#chatDlg').close());
     $('#chatDlg').addEventListener('close', () => { cur = null; tick(); });
     $('#chatBack').addEventListener('click', openList);
+    $('#chatMore').addEventListener('click', () => menu($('#chatMenu').hidden));
+    $('#chatDlg').addEventListener('click', (e) => { if (!e.target.closest('#chatMore, #chatMenu')) menu(false); });
     $('#chatList').addEventListener('click', (e) => { const b = e.target.closest('[data-chat]'); if (b) { const c = list.find((x) => x.id === b.dataset.chat); openChat({ id: c.id, name: c.name }); } });
     $('#chatForm').addEventListener('submit', send);
     // Enter 傳送，Shift + Enter 換行；中文輸入法揀緊字唔好傳；手機 Enter 係換行

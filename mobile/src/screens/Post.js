@@ -25,14 +25,14 @@ const optLabel = (c) => {
   return [c.number, c.rarity, v ? `${v[1] === 'p' ? '異畫' : '再版'}${v[2]}` : c.variant > 1 ? `版本${c.variant}` : '', nameOf(c)].filter(Boolean).join(' ');
 };
 // 揀卡：遊戲 → 系列 → 卡，或者直接搜尋
-function PickCard({ visible, onClose, onPick, onGame }) {
+export function PickCard({ visible, onClose, onPick, onGame }) {
   const [q, setQ] = useState(''), [set, setSet] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => { if (visible) setQ(''); }, [visible]);
   const k = q.trim().toLowerCase(), hits = k ? S.g.cards.filter((c) => (!c.lang || c.lang === S.lang) && c._q.includes(k)).slice(0, 30) : [];
   const change = async (g) => { if (g === S.gameId) return; setBusy(true); if (await onGame(g)) { setSet(''); setQ(''); } setBusy(false); };
   return (
     <Sheet visible={visible} onClose={onClose} title="揀卡牌">
-      <Select label="遊戲" value={S.gameId} onChange={change} disabled={busy} opts={gameList().map(([g, x]) => [g, `${x.short}（${x.zh}）`])} />
+      <Select label="遊戲" value={S.gameId} onChange={change} disabled={busy} opts={gameList().map(([g, x]) => [g, x.short])} />
       {busy ? <Hint>載入緊…</Hint> : null}
       <Select label="系列" value={set} onChange={setSet} disabled={busy} placeholder="揀系列" opts={S.g.sets.map(([id, n]) => [id, n && n !== id ? `${setCode(id)} ${n}` : id])} />
       <Select label="卡牌" value="" disabled={busy || !set} placeholder={set ? '揀卡' : '先揀系列'} opts={S.g.cards.filter((c) => c.set === set && (!c.lang || c.lang === S.lang)).map((c) => [c.id, optLabel(c), c])} onChange={(id) => { onPick(id); afterSheet(onClose); }} />

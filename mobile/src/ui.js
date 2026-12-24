@@ -17,14 +17,38 @@ export const Icon = ({ n, s = 20, c = C.text }) => <Ionicons name={n} size={s} c
 export const Hint = (p) => <T s={12} c={C.muted} {...p} />;
 
 export function Btn({ t, icon, onPress, kind, busy, disabled, style, label, id }) {
-  const bg = kind === 'primary' ? C.accent : kind === 'ghost' ? 'transparent' : C.panel2;
-  const fg = kind === 'ghost' ? C.muted : kind === 'primary' ? '#fff' : C.text;
+  const bg = kind === 'primary' ? C.accent : kind === 'cart' ? '#2a7a4a' : kind === 'ghost' ? 'transparent' : C.panel2; // cart：加入購物車，同網站一樣用綠色
+  const fg = kind === 'ghost' ? C.muted : kind === 'primary' || kind === 'cart' ? '#fff' : C.text;
   return (
     <Pressable testID={id} onPress={onPress} disabled={busy || disabled} accessibilityRole="button" accessibilityLabel={label || t} android_ripple={{ color: '#80808044' }}
-      style={[st.btn, { backgroundColor: bg, borderColor: kind === 'primary' ? C.accent : kind === 'ghost' ? 'transparent' : C.line, opacity: disabled ? 0.45 : 1 }, style]}>
+      style={[st.btn, { backgroundColor: bg, borderColor: kind === 'primary' || kind === 'cart' ? bg : kind === 'ghost' ? 'transparent' : C.line, opacity: disabled ? 0.45 : 1 }, style]}>
       {busy ? <ActivityIndicator color={fg} size="small" /> : icon ? <Icon n={icon} s={18} c={fg} /> : null}
       {t ? <T b c={fg} numberOfLines={1}>{t}</T> : null}
     </Pressable>
+  );
+}
+// 成頁畫面嘅頂欄：左上角返回，右邊係標題（iPhone、Android 同網站手機版同一個位；高 56）
+export function PageBar({ navigation, options, back }) {
+  const ins = useSafeAreaInsets();
+  return (
+    <View style={{ paddingTop: ins.top, paddingLeft: 4, paddingRight: 8, backgroundColor: C.bar, borderBottomWidth: 1, borderColor: C.line }}>
+      <View style={{ height: 55, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        {back ? <Pressable onPress={navigation.goBack} testID="BackButton" accessibilityRole="button" accessibilityLabel="返回" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon n="chevron-back" s={25} /></Pressable> : null}
+        <T s={18} b numberOfLines={1} accessibilityRole="header" style={{ flex: 1 }}>{options.title}</T>
+        {options.headerRight?.({}) || null}
+      </View>
+    </View>
+  );
+}
+// 搜尋列（比價、交易區）：放大鏡喺左，清除同其他掣喺右
+export function SearchBox({ value, onChange, placeholder, label = placeholder, children }) {
+  return (
+    <View style={[st.input, { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 23 }]}>
+      <Icon n="search" s={17} c={C.muted} />
+      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={C.muted} accessibilityLabel={label} returnKeyType="search" autoCorrect={false} style={[{ flex: 1, color: C.text, fontSize: 15 * fs(), padding: 0, minWidth: 0 }, NO_OUTLINE]} />
+      {value ? <Pressable onPress={() => onChange('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="清除搜尋"><Icon n="close-circle" s={18} c={C.muted} /></Pressable> : null}
+      {children}
+    </View>
   );
 }
 // 分段掣：opts = [[值, 字]]

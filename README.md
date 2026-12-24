@@ -34,6 +34,7 @@ $1、$9,999 等佔位價會自動過濾；冇報價就顯示「暫無公開報�
 - **原盒／單包**：`scripts/sealed.mjs` 抓 ACard、BG、Champion Hall、Card Slash、Imaginarium、Spectre 嘅原盒同單包，寫入 `data/sealed.json`（連盒相連結，ACard 優先）。比價頁頂一列盒圖顯示最平原盒同每包平均價（BP／SP 一盒 20 包、LP 30 包），撳落去睇各舖。預組 SD01–06 以「一副」計。預訂／訂單、First Edition、Case、卡套、冇寫明邊副嘅預組唔收。單獨試：`node scripts/sealed.mjs`。
 - **每日檢查卡表**：每朝 07:00 嗰次自動抓價會行 `scripts/update-catalog.mjs`，重新攞官方卡表，有新卡就加入（卡頁同 sitemap 跟住重建）。官方出錯、卡數少咗 5% 以上、或者有舊卡消失，就保留舊卡表唔覆蓋，記錄喺 Actions log。
 - **交易帖相片**：放帖可以上載最多 4 張卡牌相（瀏覽器先縮細到長邊 1600px、清走 GPS 等資料）。要先喺 Supabase SQL Editor 行一次 `supabase/photos.sql`（開 Storage bucket `listing-photos`、加 `photos` 欄、更新 `create_listing`）。要刪相：Supabase → Storage → listing-photos。
+- **版面同步**：網站手機版同 App（`mobile/`）用同一套排版、次序同字眼，改其中一邊要兩邊一齊改。圖示由 App 嗰套抽出嚟：`node scripts/icons.mjs` → `img/icons.svg`。
 - **同電腦打（Hero Rush 試用）**：牌組頁入，用自己副牌同電腦對戰，全部喺本機計。網站同 App（0.22.0 起）用同一份規則。檔案、點加新卡效果、點熄，睇 [docs/battle.md](docs/battle.md)。
 - **分享預覽圖**：`img/og.jpg`。
 

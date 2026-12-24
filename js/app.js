@@ -2,7 +2,7 @@
 
 const $ = (s) => document.querySelector(s);
 const PAGE = 120;
-const KIND = { shop: T('卡店售價'), listing: T('玩家掛牌') };
+const PHONE = matchMedia('(max-width: 860px)'); // 手機版面（css/app.css）：同 App 一樣
 const LANG_LABEL = Object.fromEntries(Object.entries(GAME.langs).map(([k, v]) => [k, T(v)]));
 const K = (k) => GAME.store + k; // localStorage key（每款遊戲分開）
 
@@ -167,8 +167,8 @@ function fillFilters() {
     + group(T('海外'), shopsAll.filter((s) => s.region === 'overseas'))
     + group(T('玩家報價'), shopsAll.filter((s) => !s.region));
   const buyers = S.buy?.shops || [];
-  $('#fBuy').hidden = !buyers.length;
-  $('#fBuy').innerHTML = `<option value="">${T('卡舖收卡價')}</option><option value="*">${T('有卡舖收')}</option>` + buyers.map((s) => `<option value="${esc(s.id)}">${T('{s} 收緊', { s: esc(s.name) })}</option>`).join('');
+  $('#fBuyBox').hidden = !buyers.length;
+  $('#fBuy').innerHTML = `<option value="">${T('唔理有冇舖收')}</option><option value="*">${T('有卡舖收')}</option>` + buyers.map((s) => `<option value="${esc(s.id)}">${T('{s} 收緊', { s: esc(s.name) })}</option>`).join('');
 }
 // 收卡店篩選：揀咗邊間就用嗰間嘅收價，否則用最高嗰個
 const buyOf = (id) => { const b = $('#fBuy').value; return Own.buys(GAME_ID, id, S.lang).find((x) => !b || b === '*' || x.id === b)?.p ?? null; };
@@ -205,26 +205,27 @@ function chgTag(id) {
   const p = ((c[1] - c[0]) / c[0]) * 100;
   return `<span class="chg ${p > 0 ? 'up' : 'down'}" title="${T('較上次記錄 {p}', { p: money(c[0]) })}">${p > 0 ? '▲' : '▼'}${Math.abs(p).toFixed(0)}%</span>`;
 }
-const rarTag = (r) => `<span class="rar r-${esc((r || 'x').replace(/★+$/, ''))}">${esc(r || '')}</span>`;
+const rarTag = (r) => `<span class="rar r-${esc((r || 'x').replace(/[+★]+$/, ''))}">${esc(r || '')}</span>`;
 // 同一卡號同罕貴度但係異圖版（官方冇用 ★ 分開）：加個標記，唔使估點解貴咁多
 const altTag = (c) => (/_p\d+$/i.test(c.id) && !/★/.test(c.rarity) ? ` <span class="tag">${T('異畫')}</span>` : '');
 const diversity = (n) => T(n > 2 ? '多源' : n === 2 ? '雙源' : '單一來源');
 
 const buyTag = (id) => { const p = ($('#fBuy').value || $('#sort').value === 'buy') && buyOf(id); return p ? `<span class="buyTag">${T('卡舖收 {p}', { p: money(p) })}</span>` : ''; };
 
-function cardHTML(c) {
-  const r = range(c.id);
-  const q = qtyOf(c.id);
-  const cheap = r && offers(c.id)[0];
-  const price = r
+function priceHTML(c) {
+  const r = range(c.id), cheap = r && offers(c.id)[0];
+  return r
     ? `<span class="price">${r.min === r.max ? money(r.min) : `${money(r.min)} <small>~ ${money(r.max)}</small>`} ${chgTag(c.id)} ${watchTag(c.id)}</span>
        <span class="cheap">${T('最平：{s}', { s: esc(shopName(cheap.shop)) })}</span>
        <span class="src">${T('{n} 個報價 · {d}', { n: r.n, d: diversity(r.shops) })}</span>`
-    : '<span class="price none">暫無公開報價</span>';
+    : `<span class="price none">${T('暫無報價')}</span>`;
+}
+function cardHTML(c) {
+  const q = qtyOf(c.id), price = priceHTML(c);
   return `<div class="card ${q ? 'has' : ''}" data-id="${esc(c.id)}">
     ${q ? `<span class="inDeck">×${q}</span>` : ''}
-    <button class="add" title="加入牌組" data-add="${esc(c.id)}">＋</button>
-    ${typeof Market !== 'undefined' ? `<button class="slAddBtn" title="${T('加入購物車')}" aria-label="${T('加入購物車')}" data-sl-add="${esc(c.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11h10.3l2.2-8H6.3"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg></button>` : ''}
+    <button class="add" title="${T('加入牌組')}" aria-label="${T('加入牌組')}" data-add="${esc(c.id)}">${ico('add')}</button>
+    ${typeof Market !== 'undefined' ? `<button class="slAddBtn" title="${T('加入購物車')}" aria-label="${T('加入購物車')}" data-sl-add="${esc(c.id)}">${ico('cart-outline')}</button>` : ''}
     <div class="imgWrap" data-open="${esc(c.id)}"><img loading="lazy" src="${esc(img(c))}" alt="${esc(name(c))}"></div>
     <div class="body">
       <span class="num">${esc(c.number)}${rarTag(c.rarity)}${altTag(c)}</span>
@@ -233,7 +234,14 @@ function cardHTML(c) {
     </div></div>`;
 }
 
-// list mode: one row per card, one column per shop
+// 手機列表：一張卡一行（同 App 一樣）
+function lineHTML(c) {
+  const q = qtyOf(c.id);
+  return `<div class="lrow" data-id="${esc(c.id)}"><button type="button" class="go" data-open="${esc(c.id)}"><img loading="lazy" src="${esc(img(c))}" alt="">
+    <span class="body"><span class="num">${esc(c.number)}${rarTag(c.rarity)}${altTag(c)}${q ? ` <b>×${q}</b>` : ''}</span><span class="name">${esc(name(c))}</span>${priceHTML(c)}${buyTag(c.id)}</span></button>
+    <button type="button" class="primary" data-add="${esc(c.id)}" aria-label="${T('加入牌組')}">${ico('add')}</button></div>`;
+}
+// 電腦列表：one row per card, one column per shop
 let shopCols = [];
 function rowHTML(c) {
   const all = offers(c.id);
@@ -257,8 +265,9 @@ function renderGrid(reset = true) {
   if (reset) { S.shown = PAGE; lastList = filtered(); }
   const page = lastList.slice(0, S.shown);
   const grid = $('#grid');
-  grid.className = S.mode === 'list' ? 'listWrap' : 'grid';
-  if (S.mode === 'list') {
+  grid.className = S.mode !== 'list' ? 'grid' : PHONE.matches ? 'lines' : 'listWrap';
+  if (S.mode === 'list' && PHONE.matches) grid.innerHTML = page.map(lineHTML).join('');
+  else if (S.mode === 'list') {
     const used = new Set();
     lastList.forEach((c) => offers(c.id).forEach((o) => used.add(o.shop)));
     shopCols = Object.values(S.shops).filter((s) => used.has(s.id));
@@ -267,18 +276,26 @@ function renderGrid(reset = true) {
   } else {
     grid.innerHTML = page.map(cardHTML).join('');
   }
+  if (S.cards.length && !lastList.length) grid.innerHTML = `<p class="empty">${T('搵唔到符合條件嘅卡')}</p>`;
   const withPrice = lastList.filter((c) => range(c.id)).length;
   $('#resultInfo').textContent = T('{n} 張卡（{w} 張有{l}報價）', { n: lastList.length, w: withPrice, l: LANG_LABEL[S.lang] }) + (GAME.noShops && !withPrice ? ' · ' + T('香港暫時未見有卡舖喺網上賣呢隻遊戲嘅單卡，可以參考原盒價同玩家放售。') : '');
   $('#more').hidden = S.shown >= lastList.length;
+  // 手機篩選：掣上面有幾多個條件，視窗底有幾多張卡
+  const on = ['#fSet', '#fRarity', '#fShop', '#fBuy'].filter((s) => $(s).value).length + ($('#sort').selectedIndex > 0) + ['#fPriced', '#fStock', '#fWatch', '#fOverseas'].filter((s) => $(s).checked).length;
+  $('#filterN').textContent = on || ''; $('#filterToggle').classList.toggle('primary', on > 0);
+  $('#filterDone').textContent = T('睇 {n} 張卡', { n: lastList.length });
 }
 function refreshCardBadge(id) {
-  const el = document.querySelector(`[data-id="${CSS.escape(id)}"]:is(.card,.row)`);
-  if (el) el.outerHTML = el.classList.contains('row') ? rowHTML(S.byId.get(id)) : cardHTML(S.byId.get(id));
+  const el = document.querySelector(`[data-id="${CSS.escape(id)}"]:is(.card,.row,.lrow)`);
+  if (el) el.outerHTML = (el.matches('.row') ? rowHTML : el.matches('.lrow') ? lineHTML : cardHTML)(S.byId.get(id));
 }
 function setMode(m) {
   S.mode = m; localStorage.setItem(K('mode'), m);
-  document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
-  renderGrid(false);
+  showMode(); renderGrid(false);
+}
+function showMode() {
+  document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === S.mode));
+  $('#modeBtn').classList.toggle('list', S.mode === 'list'); $('#modeBtn').setAttribute('aria-label', T(S.mode === 'list' ? '格仔顯示' : '列表顯示'));
 }
 
 // ---------- card dialog ----------
@@ -288,8 +305,8 @@ function openCard(id) {
   Mine.seen(id);
   $('#dlgImg').src = img(c);
   $('#dlgTitle').textContent = name(c);
-  $('#dlgMeta').textContent = [c.number, c.rarity, c.setName || c.set, ...(S.lang === 'zh' ? [c.nameEn] : [c.zh, c.nameZh, c.nameJa, c.nameEn])].filter((n, i, l) => n && n !== name(c) && l.indexOf(n) === i).join(' · ');
-  if (c.unofficial) $('#dlgMeta').textContent += ' · ' + T('官方卡表未收錄此版本，圖片暫用普通版');
+  const more = [UI === 'zh' ? c.setNameZh || c.setName || c.set : c.setName || c.set, ...(S.lang === 'zh' ? [c.nameEn] : [c.zh, c.nameZh, c.nameJa, c.nameEn])].filter((n, i, l) => n && n !== name(c) && l.indexOf(n) === i);
+  $('#dlgMeta').innerHTML = `<span>${esc(c.number)} ${rarTag(c.rarity)}</span><small>${esc(more.join(' · '))}</small>${c.unofficial ? `<small class="warn">${T('官方卡表未收錄此版本，圖片暫用普通版')}</small>` : ''}`;
   $('#dlgPage').parentElement.hidden = !GAME.cardPages;
   $('#dlgPage').href = `/${GAME_ID}/card/` + encodeURIComponent(id);
   const showEffect = (e) => { if (S.dlgCard === id) $('#dlgEffect').textContent = (S.lang === 'en' ? e.en || e.zh : e.zh || e.en) || ''; };
@@ -297,13 +314,13 @@ function openCard(id) {
   else showEffect({ zh: c.effectZh, en: c.effectEn });
   $('#dlgQty').textContent = qtyOf(id);
   const wd = watchDrop(id), wv = S.watch[wKey(id)];
-  $('#dlgWatch').textContent = isWatched(id) ? T('★ 已收藏') : T('☆ 收藏此卡');
+  $('#dlgWatch').innerHTML = ico(isWatched(id) ? 'star' : 'star-outline') + (wd ? T('平咗 {p}', { p: money(wd.was - wd.now) }) : T(isWatched(id) ? '已收藏' : '收藏'));
   $('#dlgWatch').classList.toggle('on', isWatched(id));
   $('#dlgWatchInfo').textContent = wd ? T('收藏時 {p}，而家平咗 {d}', { p: money(wd.was), d: money(wd.was - wd.now) })
     : wv && wv.p != null ? T('收藏時 {p}', { p: money(wv.p) }) : '';
   const all = offers(id, false, true);
   const b = best(id);
-  $('#dlgBest').innerHTML = b ? `<b>${money(b.price)}</b> <span class="hint">${T('最平')}：${esc(shopName(b.shop))}${b.inStock ? '' : ' (' + T('缺貨') + ')'}</span>` : `<b>—</b> <span class="hint">${T('暫無{l}公開報價', { l: LANG_LABEL[S.lang] })}</span>`;
+  $('#dlgBest').innerHTML = b ? `<b>${money(b.price)}</b> <span class="hint">${T('最平：{s}', { s: esc(shopName(b.shop)) })}${b.inStock ? '' : T('（缺貨）')}</span>` : `<b>—</b> <span class="hint">${T('暫無{l}公開報價', { l: LANG_LABEL[S.lang] })}</span>`;
   // 同卡號其他版本（異畫、SP、再版、唔同稀有度）
   const vers = S.cards.filter((v) => v.number === c.number);
   $('#dlgVers').innerHTML = vers.length > 1 ? `<h4>${T('全部 {n} 個版本', { n: vers.length })}</h4><div class="verList">${vers.map((v) => {
@@ -311,21 +328,22 @@ function openCard(id) {
     return `<button type="button" class="ver${v.id === id ? ' on' : ''}" data-ver="${esc(v.id)}"><img loading="lazy" src="${esc(img(v))}" alt="">
       <span>${esc(verLabel(v, vers[0]))}</span><b>${vb ? money(vb.price) : '—'}</b></button>`;
   }).join('')}</div>` : '';
-  $('#dlgPrices').innerHTML = all.length
-    ? all.map((o) => `<tr class="${o === b ? 'best' : ''}">
-        <td>${o.region === 'overseas' ? `<span class="tag os">${esc(T(S.shops[o.shop]?.country || '海外'))}</span> ` : ''}${esc(shopName(o.shop))}${o.seller ? `<br><span class="hint">${esc(o.seller)}</span>` : ''}</td>
-        <td class="p">${o.region === 'overseas' ? '≈' : ''}${money(o.price)}${o.cur && o.cur !== 'HKD' ? `<br><span class="hint">${esc(o.cur)} ${o.orig}</span>` : ''}</td>
-        <td class="${o.inStock ? 'ok' : 'no'}">${o.inStock ? '有貨' : '缺貨'}</td>
-        <td><span class="tag">${KIND[o.kind] || T('卡店售價')}</span></td>
-        <td>${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener">連結</a>` : ''}</td></tr>`).join('')
-    : `<tr><td colspan="5" class="no">${T('暫無{l}公開報價', { l: LANG_LABEL[S.lang] })}</td></tr>`;
+  $('#dlgPrices').innerHTML = all.map((o) => offerHTML(o, { url: o.url || S.shops[o.shop]?.url, best: o === b, tags: o.kind === 'listing' ? `<span class="tag">${T('玩家 {s}', { s: esc(o.seller || T('匿名')) })}</span>` : '' })).join('')
+    || `<p class="hint">${T('暫無{l}公開報價', { l: LANG_LABEL[S.lang] })}</p>`;
   // 遊遊亭：條款唔准轉載，所以唔抄佢啲價，只係直接連過去嗰張卡嘅搜尋頁
   const yy = GAME.yuyu && S.lang === 'ja' && encodeURIComponent(GAME_ID === 'pokemon' ? `${c.localId}/${c.total}` : c.number), yen = S.fx?.JPY;
   $('#dlgYuyu').innerHTML = yy ? `<b>${T('日本遊遊亭')}</b> ${[['sell', '睇售價'], ['buy', '睇買取價']].map(([k, t]) => `<a href="https://yuyu-tei.jp/${k}/${GAME.yuyu}/s/search?search_word=${yy}" target="_blank" rel="noopener">${T(t)} ↗</a>`).join('')}<span class="hint">${T('喺佢網站直接睇今日價')}${yen ? T('（¥1,000 ≈ {p}）', { p: money(1000 * yen) }) : ''}</span>` : '';
   if (typeof Market !== 'undefined') Market.renderCard(id); else $('#dlgPM').hidden = true;
   Own.button(id); Deals.card(id);
   History.render(id, $('#dlgHist'));
-  $('#cardDlg').showModal();
+  if (!$('#cardDlg').open) { $('#cardDlg').showModal(); $('#cardDlg').scrollTop = 0; }
+}
+// 一行報價（卡牌詳情同盒價共用，同 App 一樣）：左邊舖名、國家、有冇貨，右邊價錢。撳成行就去嗰間舖
+function offerHTML(o, { url, tags = '', best = false }) {
+  const s = S.sealed?.shops?.[o.shop] || S.shops[o.shop], os = o.region === 'overseas';
+  return `<${url ? `a href="${esc(url)}" target="_blank" rel="noopener"` : 'div'} class="offer${best ? ' best' : ''}"><span class="n"><span>${esc(T(s?.name || o.shop))}</span>
+    <small>${os ? `<span class="tag os">${esc(T(s?.country || '海外'))}</span>` : ''}${tags}<span class="${o.inStock ? 'ok' : 'no'}">${T(o.inStock ? '有貨' : '缺貨')}</span></small></span>
+    <span class="r"><b>${os ? '≈' : ''}${money(o.price)}</b>${o.cur && o.cur !== 'HKD' ? `<small>${esc(o.cur)} ${o.orig}</small>` : ''}</span></${url ? 'a' : 'div'}>`;
 }
 
 // 版本標籤：稀有度 + 唔同彈就寫彈號 + 異畫／再版
@@ -351,22 +369,21 @@ function renderDeckAll() {
       <button data-dec="${esc(r.c.id)}">−</button><button data-inc="${esc(r.c.id)}">＋</button></li>`).join('') || '<li class="hint">未有卡牌</li>';
   // deck page
   $('#deckSelect').innerHTML = S.decks.map((x) => `<option value="${x.id}" ${x.id === d.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
-  if (document.activeElement !== $('#deckName')) $('#deckName').value = d.name;
-  $('#deckCount').textContent = T('共 {n} 張 / {k} 款', { n: count, k: rows.length });
+  $('#deckCount').textContent = T('共 {n} 張／{k} 款', { n: count, k: rows.length });
   $('#deckEmpty').hidden = rows.length > 0;
-  $('#deckPreviewHead').hidden = $('#deckPreview').hidden = !rows.length;
+  for (const s of ['#deckPreviewHead', '#deckPreview', '#deckListHead', '.deckTable', '#deckHint', '#deckTrade', '#deckShare']) $(s).hidden = !rows.length;
   $('#deckBody').innerHTML = rows.map((r) => `<tr>
       <td><img src="${esc(img(r.c))}" alt="" data-open="${esc(r.c.id)}"></td>
       <td>${esc(r.c.number)}${rarTag(r.c.rarity)}</td>
       <td>${esc(name(r.c))}</td>
-      <td><span class="qty"><button data-dec="${esc(r.c.id)}">−</button>${r.q}<button data-inc="${esc(r.c.id)}">＋</button></span></td>
+      <td><span class="qty"><button type="button" data-dec="${esc(r.c.id)}" aria-label="${T('減一張')}">−</button><b>${r.q}</b><button type="button" data-inc="${esc(r.c.id)}" aria-label="${T('加一張')}">＋</button></span></td>
       <td>${r.b ? money(r.b.price) + (r.b.inStock ? '' : ' <span class="hint">(缺貨)</span>') + `<br><span class="hint">${esc(shopName(r.b.shop))}</span>` : '<span class="no">暫無報價</span>'}</td>
       <td><input type="number" class="myPrice${r.custom ? ' set' : ''}" data-price="${esc(r.c.id)}" min="0" max="100000" step="0.5"
         value="${r.custom ? r.p : ''}" placeholder="${r.b ? r.b.price : T('自訂')}" aria-label="你的單價"></td>
       <td>${r.p != null ? money(r.p * r.q) : '—'}</td></tr>`).join('');
   $('#deckTotal').textContent = money(total);
   const missing = rows.filter((r) => r.p == null).length;
-  $('#deckMissing').textContent = missing ? T('（{n} 款未有價錢）', { n: missing }) : '';
+  $('#deckMissing').textContent = missing ? T('{n} 款未有價錢', { n: missing }) : '';
   $('#deckResetPrices').hidden = !rows.some((r) => r.custom);
   // one-stop shop totals
   const per = {};
@@ -379,15 +396,15 @@ function renderDeckAll() {
     });
   });
   const st = Object.entries(per).sort((a, b) => b[1].have - a[1].have || a[1].total - b[1].total);
-  $('#shopTotals').innerHTML = st.map(([s, v]) => `<li><span>${esc(shopName(s))}</span><span>${T('{h}/{n} 款 · {m}', { h: v.have, n: rows.length, m: money(v.total) })}</span></li>`).join('')
-    || '<li class="hint">未有資料</li>';
+  $('#shopTotals').innerHTML = st.map(([s, v]) => `<li><span>${esc(shopName(s))}</span><span>${T('{h}/{n} 款 · {m}', { h: v.have, n: rows.length, m: money(v.total) })}</span></li>`).join('');
+  $('#shopBox').hidden = !st.length;
   if (typeof Market !== 'undefined') {
     const m = Market.deckMatches();
     $('#deckMatch').innerHTML = m.sell || m.want
-      ? T('交易區有 <b>{s}</b> 個出售帖、<b>{w}</b> 個徵求帖涉及你牌組嘅卡。<a href="#" id="deckMatchGo">去睇</a>', { s: m.sell, w: m.want })
-      : '交易區暫時未有涉及你牌組嘅帖子。';
+      ? T('有 <b>{s}</b> 個出售帖、<b>{w}</b> 個徵求帖涉及你牌組嘅卡。<a href="#" id="deckMatchGo">去睇</a>', { s: m.sell, w: m.want })
+      : T('暫時未有涉及你牌組嘅帖子');
   }
-  $('#deckPreview').innerHTML =rows.map((r) => `<div class="pv"><img loading="lazy" src="${esc(img(r.c))}" alt="${esc(name(r.c))}" data-open="${esc(r.c.id)}"><span class="q">×${r.q}</span></div>`).join('');
+  $('#deckPreview').innerHTML = rows.map((r) => `<div class="pv"><img loading="lazy" src="${esc(img(r.c))}" alt="${esc(name(r.c))}" data-open="${esc(r.c.id)}"><span class="q">×${r.q}</span></div>`).join('');
 }
 
 // ---------- export ----------
@@ -713,11 +730,13 @@ function importText() {
 }
 
 // ---------- misc ----------
-function fmtTime(t) { return new Date(t).toLocaleString(UI === 'en' ? 'en-GB' : 'zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+function fmtTime(t) { return new Date(t).toLocaleString(UI === 'en' ? 'en-GB' : 'zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); }
 async function copy(text, msg) {
   try { await navigator.clipboard.writeText(text); toast(msg); }
   catch { prompt(T('請手動複製：'), text); }
 }
+// 手機開分享選單，電腦就複製
+const share = (o, msg) => (PHONE.matches && navigator.share ? navigator.share(o).catch(() => {}) : copy(o.url || o.text, msg));
 // ---------- 原盒／單包 ----------
 // 比價頁頂一列盒圖：最平有貨原盒（香港舖優先）同每包平均價；撳落去睇各舖詳細
 // 有 byLang 嘅（寶可夢、One Piece）：盒價跟住揀咗嘅語言轉
@@ -753,23 +772,17 @@ function renderBoxStrip() {
   }).join('');
 }
 function openBox(id) {
-  const s = boxSets()[id];
-  const row = (o) => `<tr${o.inStock ? '' : ' class="oos"'}>
-    <td>${o.region === 'overseas' ? `<span class="tag os">${esc(T((S.shops[o.shop] || S.sealed.shops?.[o.shop])?.country || '海外'))}</span> ` : ''}<a href="${esc((S.sealed.shops?.[o.shop] || S.shops[o.shop])?.url || '#')}" target="_blank" rel="noopener">${esc(T(S.sealed.shops?.[o.shop]?.name || shopName(o.shop)))}</a>
-      ${o.lang ? `<span class="tag">${LANG_LABEL[o.lang] || T('英文版')}</span>` : ''}</td>
-    <td class="p">${money(o.price)}${o.region === 'overseas' ? `<br><span class="hint">${o.cur} ${o.orig}</span>` : ''}</td>
-    <td>${o.inStock ? T('有貨') : T('缺貨')}</td></tr>`;
-  const table = (title, list) => list.length ? `<h4>${title}</h4><table class="priceTable"><tbody>${list.map(row).join('')}</tbody></table>` : '';
-  const b = cheapestBox(s);
-  const per = s.packsPerBox ? `<p class="bsSum">${T('每盒 {n} 包，最平有貨原盒每包約 {p}', { n: s.packsPerBox, p: money(b.price / s.packsPerBox) })}</p>` : '';
+  const s = boxSets()[id], b = cheapestBox(s);
+  const part = (title, list) => (list?.length ? `<h4 class="ofHead">${title}</h4><div class="offers">${list.map((o) => offerHTML(o, { url: (S.sealed.shops?.[o.shop] || S.shops[o.shop])?.url, tags: o.lang ? `<span class="tag">${LANG_LABEL[o.lang] || T('英文版')}</span>` : '' })).join('')}</div>` : '');
   $('#sealedList').innerHTML = `<div class="bsHead">${s.img ? `<img src="${esc(HR_IMG(s.img))}" alt="" referrerpolicy="no-referrer">` : ''}
-    <div><h3>${esc(setCode(id))} <span data-noi18n>${esc(setTitle(id))}</span></h3>${per}</div></div>
-    ${table(T('原盒'), s.box)}${table(T('預組（一副）'), s.deck || [])}${table(T('單包'), s.pack)}${!GAME.byLang && [...s.box, ...(s.deck || []), ...s.pack].some((o) => !o.lang && o.region !== 'overseas') ? `<p class="hint">${T('有啲卡店冇寫明係邊個語言版本，買之前記得問清楚。')}</p>` : ''}`;
-  $('#boxDlg').showModal();
+    <div><h2 data-noi18n>${esc(setCode(id))}</h2><p data-noi18n>${esc(setTitle(id))}</p><b>${money(b.price)}</b>${s.packsPerBox ? `<p class="hint">${T('每盒 {n} 包，每包約 {p}', { n: s.packsPerBox, p: money(b.price / s.packsPerBox) })}</p>` : ''}</div></div>
+    ${part(T('原盒'), s.box)}${part(T('預組（一副）'), s.deck)}${part(T('單包'), s.pack)}${!GAME.byLang && [...s.box, ...(s.deck || []), ...s.pack].some((o) => !o.lang && o.region !== 'overseas') ? `<p class="hint">${T('有啲卡店冇寫明係邊個語言版本，買之前記得問清楚。')}</p>` : ''}`;
+  $('#boxDlg').showModal(); $('#boxDlg').scrollTop = 0;
 }
 function switchView(v) {
   document.querySelectorAll('.tab, .appNav a').forEach((t) => t.classList.toggle('active', t.dataset.view === v || (v === 'own' && t.dataset.view === 'me')));
   document.querySelectorAll('.view').forEach((x) => x.classList.toggle('active', x.id === 'view-' + v));
+  document.body.dataset.view = v;
   history.replaceState({ ...history.state, view: v }, ''); // 重新整理之後留喺呢頁（mobile.js 讀返）
   window.scrollTo(0, 0);
   if (v === 'own') Own.render();
@@ -802,14 +815,14 @@ function bind() {
   $('#gameLogo').src = `/img/games/${GAME_ID}-bar.webp`; $('#gameLogo').alt = GAME.title;
   document.documentElement.dataset.game = GAME_ID;
   // 撳 logo 切換遊戲
-  const gmList = (l) => l.map(([k, g]) => `<a href="/${k}/" class="gmItem g-${k}${k === GAME_ID ? ' on' : ''}"><img class="gameLogo" src="/img/games/${k}-bar.webp" alt="${esc(g.title)}" height="40"><span class="hint">${T(g.zh)}</span>${k === GAME_ID ? '<span class="gmNow">✓</span>' : ''}</a>`).join('');
+  const gmList = (l) => l.map(([k, g]) => `<a href="/${k}/" class="gmItem g-${k}${k === GAME_ID ? ' on' : ''}"><img class="gameLogo" src="/img/games/${k}-bar.webp" alt="${esc(g.title)}" height="40"><span class="hint">${T(g.zh)}</span></a>`).join('');
   const gmMine = GAME_LIST.filter(([k]) => MY_GAMES.includes(k)), gmRest = GAME_LIST.slice(gmMine.length);
-  $('#gameMenu').innerHTML = `<div class="gmHead">${T(gmMine.length ? '我玩開嘅遊戲' : '切換遊戲')}</div>` + gmList(gmMine)
+  $('#gameMenu').innerHTML = `<div class="sheetHead"><b>${T('切換遊戲')}</b><button type="button" class="x" id="gmX" aria-label="${T('關閉')}">${ico('close')}</button></div><div class="gmHead">${T(gmMine.length ? '我玩開嘅遊戲' : '切換遊戲')}</div>` + gmList(gmMine)
     + (gmMine.length && gmRest.length ? `<div class="gmHead">${T('其他遊戲')}</div>` : '') + gmList(gmRest)
-    + `<a href="/" class="gmHome">🏠 ${T('主頁：熱門單卡')}</a>`;
+;
   const gm = (open) => { $('#gameMenu').hidden = !open; $('#gamePick').setAttribute('aria-expanded', open); };
-  $('#gamePick').addEventListener('click', (e) => { e.stopPropagation(); gm($('#gameMenu').hidden); });
-  document.addEventListener('click', (e) => { if (!e.target.closest('#gameMenu')) gm(false); });
+  for (const s of ['#gamePick', '#meGame']) $(s).addEventListener('click', (e) => { e.stopPropagation(); gm($('#gameMenu').hidden); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#gameMenu') || e.target.closest('#gmX')) gm(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') gm(false); });
   document.title = T('{g} 單卡格價網 & 組牌工具', { g: GAME.title });
   $('#copyright').textContent = GAME.copyright;
@@ -820,6 +833,7 @@ function bind() {
   document.querySelectorAll('.edition button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
   let qt;
   $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(renderGrid, 150); });
+  document.querySelectorAll('.qX').forEach((b) => b.addEventListener('click', () => { const i = b.parentElement.querySelector('input'); i.value = ''; i.dispatchEvent(new Event('input')); i.focus(); }));
   $('#fCur').innerHTML = Object.entries(CURRENCIES).map(([k, c]) => `<option value="${k}">${k} ${c}</option>`).join('');
   $('#fCur').value = S.cur;
   $('#boxStrip').addEventListener('click', (e) => { const t = e.target.closest('[data-set]'); if (t) openBox(t.dataset.set); });
@@ -840,8 +854,14 @@ function bind() {
   ['#fSet', '#fRarity', '#fShop', '#fBuy', '#sort', '#fPriced', '#fStock', '#fOverseas', '#fWatch'].forEach((s) => $(s).addEventListener('change', () => { renderGrid(); renderDeckAll(); }));
   $('#more').addEventListener('click', () => { S.shown += PAGE; renderGrid(false); });
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  $('#modeBtn').addEventListener('click', () => setMode(S.mode === 'list' ? 'grid' : 'list'));
+  PHONE.addEventListener('change', () => { if (S.mode === 'list') renderGrid(false); }); // 列表：手機一行行，電腦係逐間舖比較嘅表
   $('#filterToggle').addEventListener('click', () => $('#filters').classList.toggle('open'));
-  $('#deckSideHead').addEventListener('click', () => $('#deckSide').classList.toggle('open'));
+  $('#filterReset').addEventListener('click', () => {
+    for (const s of ['#fSet', '#fRarity', '#fShop', '#fBuy']) $(s).value = '';
+    $('#sort').selectedIndex = 0; for (const s of ['#fPriced', '#fStock', '#fWatch', '#fOverseas']) $(s).checked = false;
+    renderGrid(); renderDeckAll();
+  });
 
   document.body.addEventListener('click', (e) => {
     const t = e.target.closest('[data-add],[data-open],[data-inc],[data-dec]');
@@ -859,9 +879,11 @@ function bind() {
   $('#dlgMinus').addEventListener('click', () => { setQty(S.dlgCard, qtyOf(S.dlgCard) - 1); $('#dlgQty').textContent = qtyOf(S.dlgCard); });
 
   $('#deckSelect').addEventListener('change', (e) => { S.activeId = e.target.value; saveDecks(); renderDeckAll(); renderGrid(false); });
-  $('#deckName').addEventListener('input', (e) => { deck().name = e.target.value || T('未命名'); saveDecks(); renderDeckAll(); });
+  $('#deckRen').addEventListener('click', () => { $('#renName').value = deck().name; $('#renDlg').showModal(); $('#renName').select(); });
+  $('#renCancel').addEventListener('click', () => $('#renDlg').close());
+  $('#renForm').addEventListener('submit', (e) => { e.preventDefault(); const n = $('#renName').value.trim(); if (n) { deck().name = n; saveDecks(); renderDeckAll(); } $('#renDlg').close(); });
   $('#deckNew').addEventListener('click', () => { newDeck(); renderDeckAll(); renderGrid(false); });
-  $('#deckDup').addEventListener('click', () => { newDeck(deck().name + T(' (複製)'), { ...deck().cards }); renderDeckAll(); });
+  $('#deckDup').addEventListener('click', () => { const { name: n, cards, prices } = deck(); newDeck(n + T(' (複製)'), { ...cards }).prices = { ...prices }; saveDecks(); renderDeckAll(); });
   $('#deckDel').addEventListener('click', () => {
     if (!confirm(T('刪除牌組「{d}」？', { d: deck().name }))) return;
     S.decks = S.decks.filter((d) => d.id !== S.activeId);
@@ -879,10 +901,10 @@ function bind() {
   });
 
   $('#exImage').addEventListener('click', exportImage);
-  $('#exText').addEventListener('click', () => copy(deckText(), T('已複製文字清單')));
+  $('#exText').addEventListener('click', () => share({ text: deckText() }, T('已複製文字清單')));
   $('#exTxt').addEventListener('click', () => download(fileBase() + '.txt', new Blob([deckText()], { type: 'text/plain' })));
   $('#exCsv').addEventListener('click', exportCsv);
-  $('#exLink').addEventListener('click', async () => copy(await shortLink(), T('已複製分享連結')));
+  $('#exLink').addEventListener('click', async () => share({ title: deck().name, url: await shortLink() }, T('已複製分享連結')));
   $('#importBtn').addEventListener('click', importText);
   $('#importImage').addEventListener('change', (e) => importImage(e.target.files[0]));
 }
@@ -904,8 +926,7 @@ function bind() {
   Scan.init();
   readShareLink();
   fillFilters();
-  document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === S.mode));
-  setLang(S.lang);
+  showMode(); setLang(S.lang);
   if (typeof Market !== 'undefined') { await Market.init(); renderGrid(false); renderDeckAll(); }
   followAccount();
   // 開網站時提示收藏咗嘅卡有冇減價
