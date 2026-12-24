@@ -7,8 +7,10 @@ swipe(); shot('home-hot')
 sh('input swipe 540 700 540 1700 300'); time.sleep(1); tap('^升跌榜$'); find('^升得最多'); tap('^Gundam$'); time.sleep(4); shot('movers'); tap('^出圖分享$'); time.sleep(4); shot('share-preview'); tap('^分享$', last=True); time.sleep(6); shot('share-sheet'); back(); tap('^關閉$', last=True); back()
 tap('^發售日曆$'); find('年 .*月'); time.sleep(5); shot('calendar'); swipe(); shot('calendar-2'); back()
 tap('^香港卡舖$'); find('皇巢'); shot('shops'); swipe(); shot('shops-2'); back()
+tap('^選單'); find('^私隱政策$'); shot('menu-home'); tap('^回報問題$', last=True); find('^傳送$'); shot('menu-report'); back()
 tab('比價'); find('張卡（', 60); time.sleep(5); shot('market')
 tap('^篩選$'); shot('filter'); tap('^關閉$', last=True)
+tap('^選單'); shot('menu-market'); tap('^發售日曆$', last=True); find('年 .*月'); tap('^香港卡舖$'); find('皇巢'); tap('^返回$'); find('張卡（')
 tap('^搜尋卡名、編號或系列$'); sh('input text BP01-001'); time.sleep(3); shot('search-keyboard'); back()
 tap('^加入牌組$'); tap('^加入購物車$'); shot('added')
 tap('^BP01-001 '); time.sleep(4); shot('card')
@@ -18,12 +20,12 @@ tap('^我有呢張$'); tap('^每張買入價', last=True); sh('input text 100');
 alert(999, 'alert-sheet'); back(); time.sleep(5); sh('cmd statusbar expand-notifications'); time.sleep(3); shot('alert-notification'); tap('跌到 HK', wait=5); find('^卡牌詳情$'); find('BP01-001'); shot('alert-opened'); swipe(); shot('card-chart'); swipe(); swipe(); shot('card-offers')
 shot('watched'); back()  # 設咗減價通知會自動收藏
 tap('盒價$'); time.sleep(3); shot('box'); back()
-tab('交易'); time.sleep(2); shot('trade'); tap('^購物車 '); shot('cart')
+tab('交易'); time.sleep(2); shot('trade'); tap('^篩選$'); find('^地區$'); shot('trade-filter'); tap('^關閉$', last=True); tap('^購物車 '); shot('cart')
 tap('^結算$'); shot('post-needs-login'); tap('^登入／註冊$', last=True); shot('login')
 tap('^註冊$'); shot('sign-up'); back(); back()
 # 揀賣家：由最新帖子加一張賣家嘅卡，再去結算頁
 tab('交易'); tap('^最新帖子 '); time.sleep(2); tap('^加入購物車$'); shot('picked-seller'); tap('^購物車 '); shot('cart-seller'); tap('^結算$'); find('^賣家：'); shot('checkout'); tap('^私訊賣家$'); find('^登入 ID 或電郵$'); shot('message-needs-login'); back(); back()
-tab('牌組'); shot('deck')
+tab('牌組'); shot('deck'); swipe(); shot('deck-2'); swipe(); shot('deck-3'); top()
 tab('我的'); shot('me'); tap('^我的卡冊'); find('^總值'); time.sleep(4); shot('collection'); tap('^修改 '); shot('collection-edit'); tap('^關閉$', last=True); back(); tap('^收藏'); shot('watch-list'); back(); tap('^瀏覽紀錄$'); time.sleep(2); shot('seen'); back()
 # 齊卡進度：卡冊有一張 BP01，要計到；未登入撳一鍵徵求要叫人登入
 tap('^齊卡進度$'); find('^每個版本都要'); shot('sets'); tap(r'^BP01 .*\d+ / \d+$'); find(r'仲欠 \d+ 款'); time.sleep(4); shot('set-missing'); tap('^一鍵徵求欠嘅卡$', wait=3); shot('set-want'); back(); back(); back()
@@ -37,14 +39,14 @@ top(); seek('^特大$'); tap('^特大$'); shot('settings-xl'); seek('^Gundam$');
 tab('我的'); shot('me-xl'); tap('^設定'); seek('^標準$'); tap('^標準$'); seek('^Gundam$'); tap('^Gundam$'); top()
 for t in ['米色', '深綠', '深藍', '純黑']: tap(f'^背景色 {t}$'); shot('theme')
 back(); tab('比價'); time.sleep(2); shot('black-market'); tab('我的'); tap('^設定'); tap('^背景色 跟手機設定$'); time.sleep(2); shot('theme-auto'); back()
-tap('^轉遊戲'); shot('games')
+tap('^切換遊戲'); shot('games')
 # 寶可夢：日文、英文卡表同盒價各自分開
 tap('^Pokémon TCG$', last=True); tab('比價'); find('張卡（', 60); time.sleep(6); shot('pokemon-ja')
 tap(r'^M\S+ 盒價$'); time.sleep(3); shot('pokemon-box'); back(); tap(r'^M\S+-\d+ '); time.sleep(4); shot('pokemon-card'); back()
 tap('^英文'); time.sleep(6); shot('pokemon-en')
 # 新遊戲：逐隻開，最大嗰隻（WS 六萬幾張）都要開到、搵到、睇到詳情
 def game(pat):
-    tap('^轉遊戲')
+    tap('^切換遊戲')
     for _ in range(3):
         if [1 for t, d, b in nodes() if re.search(pat, d)]: break
         swipe()
@@ -54,7 +56,7 @@ for g, name in [('^UNION ARENA$', 'union-arena'), ('^Riftbound$', 'riftbound'), 
     if name == 'godzilla': tap('^英文'); time.sleep(4); shot('godzilla-en'); tap(r'^EBP\d+-\d+ '); time.sleep(5); shot('godzilla-card'); back()
 tap('^搜尋卡名、編號或系列$'); sh('input text S139-001'); time.sleep(3); shot('ws-search'); back(); tap('^AZL/S139-001 '); time.sleep(6); shot('ws-card'); back()
 print(sh(f'dumpsys meminfo {PKG} | grep -m1 "TOTAL PSS"').strip(), 'after opening every game')
-tap('^轉遊戲'); tap('^GUNDAM CARD GAME$', last=True); tab('比價'); find('張卡（', 60); time.sleep(5); shot('gundam')
+tap('^切換遊戲'); tap('^GUNDAM CARD GAME$', last=True); tab('比價'); find('張卡（', 60); time.sleep(5); shot('gundam')
 tab('交易'); tap('^購物車 [1-9]'); time.sleep(2); find('Hero Rush'); shot('cart-from-gundam'); tab('比價')
 tap(r'^GD\d+-\d+ '); time.sleep(4); shot('gundam-card'); swipe(); shot('gundam-card-2'); swipe(); shot('gundam-card-3'); back()  # 賣俾卡舖定賣俾玩家
 # 開住 App 即場轉暗黑模式，要即刻變色（之前全部係明亮模式）

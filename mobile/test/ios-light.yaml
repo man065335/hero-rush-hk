@@ -83,6 +83,21 @@ appId: hk.cardprice.native.test
 - tapOn:
     id: "BackButton"
 - tapOn:
+    text: "選單.*"
+- extendedWaitUntil:
+    visible: "私隱政策"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "02i-menu-home"
+- tapOn:
+    text: "回報問題"
+- extendedWaitUntil:
+    visible: "傳送"
+    timeout: 20000
+- tapOn:
+    id: "BackButton"
+- tapOn:
     text: "比價, tab.*"
 - extendedWaitUntil:
     visible: ".*張卡（.*"
@@ -97,6 +112,21 @@ appId: hk.cardprice.native.test
 - takeScreenshot: "04-filter"
 - tapOn:
     point: "50%,8%"
+- tapOn:
+    text: "選單.*"
+- extendedWaitUntil:
+    visible: "私隱政策"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "04b-menu-market"
+- tapOn:
+    text: "發售日曆"
+- extendedWaitUntil:
+    visible: ".*年 .*月"
+    timeout: 30000
+- tapOn:
+    id: "BackButton"
 - tapOn:
     text: "搜尋卡名、編號或系列"
 - inputText: "BP01-001"
@@ -210,6 +240,16 @@ appId: hk.cardprice.native.test
     timeout: 4000
 - takeScreenshot: "10-trade"
 - tapOn:
+    text: "篩選"
+- extendedWaitUntil:
+    visible: "地區.*"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "10b-trade-filter"
+- tapOn:
+    point: "50%,8%"
+- tapOn:
     text: "加入購物車"
     index: 0
 - tapOn:
@@ -274,6 +314,13 @@ appId: hk.cardprice.native.test
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "15-deck"
+- swipe:
+    start: 50%, 78%
+    end: 50%, 25%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "15b-deck-2"
 - tapOn:
     text: "我的, tab.*"
 - waitForAnimationToEnd:
@@ -439,7 +486,7 @@ appId: hk.cardprice.native.test
 - tapOn:
     id: "BackButton"
 - tapOn:
-    text: ".*轉遊戲.*"
+    text: "切換遊戲.*"
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "24-games"
@@ -469,7 +516,7 @@ appId: hk.cardprice.native.test
 - takeScreenshot: "24d-pokemon-en"
 # 新遊戲：連最大嗰隻（WS 六萬幾張）都要開到
 - tapOn:
-    text: "轉遊戲.*"
+    text: "切換遊戲.*"
 - waitForAnimationToEnd:
     timeout: 4000
 - tapOn:
@@ -481,7 +528,7 @@ appId: hk.cardprice.native.test
     timeout: 6000
 - takeScreenshot: "24e-union-arena"
 - tapOn:
-    text: "轉遊戲.*"
+    text: "切換遊戲.*"
 - waitForAnimationToEnd:
     timeout: 4000
 - tapOn:
@@ -493,7 +540,7 @@ appId: hk.cardprice.native.test
     timeout: 6000
 - takeScreenshot: "24f-lorcana"
 - tapOn:
-    text: "轉遊戲.*"
+    text: "切換遊戲.*"
 - waitForAnimationToEnd:
     timeout: 4000
 - scrollUntilVisible:
@@ -513,7 +560,7 @@ appId: hk.cardprice.native.test
     timeout: 6000
 - takeScreenshot: "24f2-godzilla-en"
 - tapOn:
-    text: "轉遊戲.*"
+    text: "切換遊戲.*"
 - waitForAnimationToEnd:
     timeout: 4000
 - tapOn:
@@ -525,7 +572,7 @@ appId: hk.cardprice.native.test
     timeout: 6000
 - takeScreenshot: "24g-yugioh"
 - tapOn:
-    text: "轉遊戲.*"
+    text: "切換遊戲.*"
 - waitForAnimationToEnd:
     timeout: 4000
 - tapOn:
@@ -548,7 +595,7 @@ appId: hk.cardprice.native.test
 - tapOn:
     id: "BackButton"
 - tapOn:
-    text: "轉遊戲.*"
+    text: "切換遊戲.*"
 - tapOn:
     text: "GUNDAM CARD GAME"
 - tapOn:

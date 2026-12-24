@@ -92,6 +92,7 @@ function Trading() {
       <Check t="暫停交易" value={!!CH.info.paused} onChange={async (v) => { if (busy) return; setBusy(true); await setPaused(v); setBusy(false); }} />
       <Hint style={{ lineHeight: 18 }}>去旅行或者冇時間交收嗰陣用：其他人即刻睇唔到你所有帖，亦開唔到新私訊；已經傾緊嘅對話照用。帖子嘅到期日照計。</Hint>
       <Btn icon="ban-outline" t="封鎖名單" onPress={show} />
+      <StampDemo />
       <Sheet visible={on} onClose={() => setOn(false)} title="封鎖名單">
         {list.map((c) => <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><T b numberOfLines={1} style={{ flex: 1 }}>{c.name}</T><Btn t="解除封鎖" label={`解除封鎖 ${c.name}`} disabled={busy} onPress={() => free(c)} /></View>)}
         {list.length ? null : <Empty busy={load} t={load ? '載入緊…' : err ? `載入唔到：${err}` : '冇封鎖任何人。喺私訊入面撳「封鎖」就會加入呢度。'} retry={err ? show : null} />}
@@ -230,7 +231,6 @@ export default function Settings({ navigation }) {
             })}
           </View>
         </Panel>
-        <StampDemo />
         <Btn icon="chatbox-ellipses-outline" t="回報問題" onPress={() => navigation.navigate('Report')} />
         {u ? <MyData /> : null}
         {u ? <Btn icon="log-out-outline" t="登出" onPress={() => confirm('登出呢部手機？', '登出', () => signOut().then(() => toast('已登出')))} /> : null}

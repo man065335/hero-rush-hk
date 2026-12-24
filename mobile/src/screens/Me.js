@@ -13,23 +13,30 @@ import { nowOf } from '../mine';
 import { ME, refreshMe } from '../me';
 import { Btn, Empty, Field, Hint, Icon, open, Seg, st, T } from '../ui';
 import { toast } from '../toast';
-import { GameSheet } from './Header';
+import Header, { GameSheet } from './Header';
 import { confirm } from './Listing';
 import { CardRow, day, useGames } from './Mine';
 
-export default function Me({ navigation }) {
-  useS();
-  const ins = useSafeAreaInsets();
-  const [games, setGames] = useState(false);
-  const u = user(), mine = (S.g?.listings || []).filter((l) => isMine(l) && itemsOf(l).length).length;
-  const go = (...a) => () => navigation.navigate(...a), todo = u ? ME.todo : { good: 0, bad: 0, ask: 0, rate: 0, soon: {}, news: 0 }, no = CH.info.no;
-  useFocusEffect(useCallback(() => { refreshMe(); }, []));
-  // 等你處理嘅嘢：[數目, 字, 撳落去]，冇就唔顯示
-  const chips = !u ? [] : [
+// 等你處理嘅嘢（「我的」同「交易 → 我的帖子」都有）：[數目, 字, 撳落去]，冇就唔顯示
+export function Todo({ nav }) {
+  if (!user()) return null;
+  const { todo } = ME, go = (...a) => () => nav.navigate(...a);
+  const chips = [
     [todo.ask, `${todo.ask} 單成交等你確認`, go('Deals')], [todo.rate, `${todo.rate} 單成交未評價`, go('Deals')], [CH.n, `${CH.n} 個未讀訊息`, go('Chats')],
-    ...Object.entries(todo.soon).filter(([g]) => GAMES[g]).map(([g, n]) => [n, `${GAMES[g].short}：${n} 個帖 7 日內過期`, () => { if (g !== S.gameId) switchGame(g); navigation.navigate('Trade', { tab: 'mine' }); }]),
+    ...Object.entries(todo.soon).filter(([g]) => GAMES[g]).map(([g, n]) => [n, `${GAMES[g].short}：${n} 個帖 7 日內過期`, () => { if (g !== S.gameId) switchGame(g); nav.navigate('Trade', { tab: 'mine' }); }]),
     [todo.news, `追蹤嘅賣家有 ${todo.news} 個新帖`, go('Follows')],
   ].filter(([n]) => n);
+  return chips.length ? (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {chips.map(([, t, onPress]) => <Pressable key={t} onPress={onPress} accessibilityRole="button" style={{ minHeight: 38, justifyContent: 'center', borderRadius: 20, borderWidth: 1, borderColor: C.gold, backgroundColor: C.panel, paddingHorizontal: 14 }}><T s={13} b>{t} ›</T></Pressable>)}
+    </View>) : null;
+}
+export default function Me({ navigation }) {
+  useS();
+  const [games, setGames] = useState(false);
+  const u = user(), mine = (S.g?.listings || []).filter((l) => isMine(l) && itemsOf(l).length).length;
+  const go = (...a) => () => navigation.navigate(...a), todo = u ? ME.todo : { good: 0, bad: 0, ask: 0, rate: 0, news: 0 }, no = CH.info.no;
+  useFocusEffect(useCallback(() => { refreshMe(); }, []));
   // 上面四格：圖示＋名＋數目
   const quad = (icon, t, n, onPress, red) => (
     <Pressable key={t} onPress={onPress} accessibilityRole="button" accessibilityLabel={n ? `${t} ${n}` : t} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 58, paddingHorizontal: 12 }}>
@@ -54,16 +61,15 @@ export default function Me({ navigation }) {
     </View>
   );
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 14, paddingTop: ins.top + 14, gap: 14 }}>
-      <Pressable onPress={go(u ? 'Settings' : 'Login')} accessibilityRole="button" style={{ backgroundColor: '#b31217', borderRadius: 16, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <Header />
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 12, paddingTop: 10, gap: 14 }}>
+      <Pressable onPress={go(u ? 'Settings' : 'Login')} accessibilityRole="button" style={{ backgroundColor: '#b31217', borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#0004', alignItems: 'center', justifyContent: 'center' }}>{u ? <T s={22} b c="#fff">{u.name[0].toUpperCase()}</T> : <Icon n="person" s={26} c="#fff" />}</View>
         <View style={{ flex: 1 }}><T s={18} b c="#fff" numberOfLines={1}>{u ? u.name : '登入／註冊'}</T><T s={13} c="#ffdcdc">{!u ? '登入之後先可以放帖同私訊' : no ? [`會員編號 M${no}`, todo.good ? `👍 ${todo.good}` : '未有評價', todo.bad && `👎 ${todo.bad}`].filter(Boolean).join(' · ') : '會員資料、更改密碼、登出'}</T></View>
         <Icon n="chevron-forward" c="#fff" />
       </Pressable>
-      {chips.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {chips.map(([, t, onPress]) => <Pressable key={t} onPress={onPress} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center', borderRadius: 20, borderWidth: 1, borderColor: C.gold, backgroundColor: C.panel, paddingHorizontal: 14 }}><T s={13} b>{t} ›</T></Pressable>)}
-        </View>) : null}
+      <Todo nav={navigation} />
       <View style={[st.panel, { padding: 0, gap: 0 }]}><View style={{ flexDirection: 'row' }}>{quad('book-outline', '我的卡冊', ownRows().length, go('Own'))}{V}{quad('camera-outline', '影相加卡', 0, go('Scan'))}</View></View>
       <View style={[st.panel, { padding: 0, gap: 0 }]}>
         <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: C.line }}>{quad('time-outline', '瀏覽紀錄', 0, go('Seen'))}{V}{quad('albums-outline', '我的牌組', 0, go('Deck'))}</View>
@@ -71,10 +77,11 @@ export default function Me({ navigation }) {
       </View>
       {panel('收卡', [['cart-outline', '購物車', cartRows().length, go('Trade', { tab: 'list' })], ['search-outline', '搵卡買', 0, go('Trade', { tab: 'feed' })], ['heart-outline', '徵求卡', 0, go('Post', { type: 'want' })], ['checkbox-outline', '齊卡進度', 0, go('Sets')]])}
       {panel('放卡', [['pricetag-outline', '放售', 0, go('Post', { type: 'sell' })], ['reader-outline', '我的帖子', mine, go('Trade', { tab: 'mine' })], ['receipt-outline', '成交紀錄', todo.ask + todo.rate, go('Deals')]])}
-      {panel('', [['swap-horizontal', '轉遊戲', 0, () => setGames(true)], ['settings-outline', '設定', 0, go('Settings')], ['globe-outline', '開網站版', 0, () => open(SITE)]])}
+      {panel('', [['swap-horizontal', '切換遊戲', 0, () => setGames(true)], ['settings-outline', '設定', 0, go('Settings')], ['globe-outline', '開網站版', 0, () => open(SITE)]])}
       <Hint style={{ lineHeight: 19 }}>測試版，連去測試場資料庫。{'\n'}價格只供參考，海外價以每日匯率換算，未計運費。{'\n'}卡圖及卡名版權屬 {game().copyright}。本 App 與任何卡店或遊戲公司無關。</Hint>
       <GameSheet visible={games} onClose={() => setGames(false)} />
     </ScrollView>
+    </View>
   );
 }
 
@@ -136,13 +143,14 @@ export function Login({ navigation }) {
   };
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding" keyboardVerticalOffset={ins.top + 56}>
-      <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 14, gap: 14 }} keyboardShouldPersistTaps="handled">
         <Seg value={mode} onChange={(m) => { setMode(m); setErr(''); }} opts={[['in', '登入'], ['up', '註冊']]} />
         {msg ? <View style={[st.panel, { borderColor: C.ok }]}><T style={{ lineHeight: 21 }}>{msg}</T></View> : null}
         <Field label={up ? '登入 ID（3–20 個細楷英文、數字或 _）' : '登入 ID 或電郵'} value={id} onChangeText={setId} autoCapitalize="none" autoCorrect={false} autoComplete="username" />
+        {up ? <Hint style={{ lineHeight: 18 }}>其他人唔會見到你嘅登入 ID，只會見到暱稱或者會員編號。</Hint> : null}
         <Field label="密碼" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete={up ? 'new-password' : 'current-password'} />
-        {up ? <Field label="再輸入密碼" value={pw2} onChangeText={setPw2} secureTextEntry autoCapitalize="none" autoComplete="new-password" /> : null}
-        {up ? <Field label="電郵（用嚟收確認信）" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" /> : null}
+        {up ? <Field label="再輸入一次密碼" value={pw2} onChangeText={setPw2} secureTextEntry autoCapitalize="none" autoComplete="new-password" /> : null}
+        {up ? <Field label="電郵（用嚟確認註冊，唔會公開）" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" /> : null}
         {up ? <Pressable onPress={() => open(`${SITE}/privacy/`)} accessibilityRole="link"><Hint>註冊即表示你同意<Hint c={C.info}>私隱政策</Hint>。</Hint></Pressable> : null}
         {err ? <T c={C.up} accessibilityLiveRegion="polite">{err}</T> : null}
         <Btn kind="primary" t={up ? '註冊' : '登入'} busy={busy} onPress={go} />

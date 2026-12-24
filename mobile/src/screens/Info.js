@@ -1,5 +1,5 @@
 // 行情：升跌榜（可以出圖分享）、發售日曆、香港卡舖。資料同網站 /info/ 一樣：home.json、releases.json、shops.json
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Image as RNImage, PixelRatio, Pressable, ScrollView, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
@@ -15,7 +15,7 @@ function useJson(name) {
   useEffect(load, []);
   return [d, err && !d, load];
 }
-const Wait = ({ err, load }) => (err ? <Empty t="載入唔到資料，請檢查網絡" retry={load} /> : <Empty busy t="載入緊…" />);
+const Loading = ({ head, err, load }) => <View style={{ flex: 1, backgroundColor: C.bg, padding: 14 }}>{head}{err ? <Empty t="載入唔到資料，請檢查網絡" retry={load} /> : <Empty busy t="載入緊…" />}</View>;
 const page = { padding: 14, gap: 12, paddingBottom: 30 };
 const md = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const gameOpts = () => gameList().map(([k, g]) => [k, g.short]);
@@ -51,11 +51,11 @@ const ShareCard = ({ innerRef, game, w }) => (
   </View>
 );
 
-export function Movers({ navigation }) {
+function Movers({ navigation, head }) {
   useS();
   const [h, err, load] = useJson('home'), [g, setG] = useState(S.gameId), [share, setShare] = useState(false), [busy, setBusy] = useState(false);
   const pic = useRef(null), w = h?.games[g]?.wk;
-  if (!h) return <View style={{ flex: 1, backgroundColor: C.bg }}><Wait err={err} load={load} /></View>;
+  if (!h) return <Loading head={head} err={err} load={load} />;
   const days = w?.from ? Math.round((new Date(w.to) - new Date(w.from)) / 864e5) : 0, any = w && w.up.length + w.down.length > 0;
   const go = (x) => { if (g !== S.gameId) switchGame(g); if (x.lang !== S.lang) setLang(x.lang); navigation.navigate('Card', { id: x.id }); };
   const send = async () => {
@@ -83,13 +83,14 @@ export function Movers({ navigation }) {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={page}>
+        {head}
         <Seg value={g} onChange={setG} opts={gameOpts()} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Hint style={{ flex: 1, lineHeight: 18 }}>{days ? `${md(w.from)} 至 ${md(w.to)}（${days} 日）${days < 7 ? '，記錄夠 7 日就會變成每週榜' : ''}` : '啱啱開始記錄，聽日就有得比較。'}</Hint>
           {any ? <Btn t="出圖分享" icon="share-social" kind="primary" onPress={() => setShare(true)} /> : null}
         </View>
         {w ? list('升得最多', w.up) : null}{w ? list('跌得最多', w.down) : null}
-        <Hint style={{ lineHeight: 18 }}>只計 HK$20 或以上、兩日都有貨嘅卡，而且只用同一間香港卡舖前後嘅價錢比較。</Hint>
+        <Hint style={{ lineHeight: 18 }}>只計 HK$20 或以上、兩日都有貨嘅卡，而且只用同一間香港卡舖前後嘅價錢比較。撳卡睇走勢同各舖報價。</Hint>
       </ScrollView>
       {any ? <Sheet visible={share} onClose={() => setShare(false)} title="分享升跌榜" footer={<Btn t="分享" icon="share-social" kind="primary" busy={busy} onPress={send} />}><ShareCard innerRef={pic} game={g} w={w} /></Sheet> : null}
     </View>
@@ -113,10 +114,10 @@ function Release({ x, soon }) {
     </Pressable>
   );
 }
-export function Calendar({ route }) {
+function Calendar({ route, head }) {
   useS();
   const [r, err, load] = useJson('releases'), [g, setG] = useState(route.params?.g || '');
-  if (!r) return <View style={{ flex: 1, backgroundColor: C.bg }}><Wait err={err} load={load} /></View>;
+  if (!r) return <Loading head={head} err={err} load={load} />;
   const t = hk(), all = r.items.filter((x) => CAL[x.g] && (!g || x.g === g));
   const soon = all.filter((x) => (x.d.length > 7 ? x.d >= t : x.d >= t.slice(0, 7))), past = all.filter((x) => !soon.includes(x)).reverse();
   const by = new Map();
@@ -125,6 +126,7 @@ export function Calendar({ route }) {
   const group = (title, l, s) => <View key={title} style={[st.panel, { gap: 4 }]}><T s={16} b style={{ marginBottom: 4 }}>{title}</T>{l.map((x) => <Release key={x.g + x.l + x.d + x.n} x={x} soon={s} />)}</View>;
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={page}>
+      {head}
       <Seg value={g} onChange={setG} opts={[['', '全部'], ...gameOpts(), ...Object.entries(COMING).map(([k, v]) => [k, v.short])]} />
       {[...by].map(([m, l]) => group(`${+m.slice(0, 4)} 年 ${+m.slice(5)} 月`, l, true))}
       {none.length ? <Hint style={{ lineHeight: 18 }}>暫時未查到下一彈嘅發售日：{none.join('、')}</Hint> : null}
@@ -135,16 +137,17 @@ export function Calendar({ route }) {
 }
 
 // ---------- 香港卡舖 ----------
-export function Shops() {
+function Shops({ head }) {
   useS();
   const [s, err, load] = useJson('shops'), [h] = useJson('home');
-  if (!s) return <View style={{ flex: 1, backgroundColor: C.bg }}><Wait err={err} load={load} /></View>;
+  if (!s) return <Loading head={head} err={err} load={load} />;
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={page}>
+      {head}
       {s.shops.map((x) => (
         <View key={x.id} style={st.panel}>
           <T s={17} b>{x.name}</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{Object.entries(h?.shops?.[x.id] || {}).map(([g, n]) => <Tag key={g} t={`${GAMES[g]?.short || g} ${n} 款`} />)}</View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{Object.entries(h?.shops?.[x.id] || {}).map(([g, n]) => <Tag key={g} t={`${GAMES[g]?.short || g} ${String(n).replace(/\B(?=(\d{3})+$)/g, ',')} 款`} />)}</View>
           {x.places.map((p) => (
             <View key={p.addr} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderColor: C.line, paddingTop: 9 }}>
               <View style={{ flex: 1, gap: 3 }}><T selectable><T b>{p.area}</T> {p.addr}</T>{p.mtr ? <Hint>{p.mtr}</Hint> : null}<Hint>{p.hours}</Hint></View>
@@ -160,4 +163,13 @@ export function Shops() {
       <Hint style={{ lineHeight: 18 }}>地址同營業時間由卡舖自己嘅網站同 Instagram 抄低，核對日期 {s.checkedAt}，去之前最好再問清楚。「款」係本站見到嗰間舖有報價嘅單卡款數。</Hint>
     </ScrollView>
   );
+}
+
+// 三頁共用一個畫面：上面分段掣直接轉（同網站 /info/ 一樣）。由邊頁入嚟就先顯示嗰頁
+const VIEW = { Movers: ['升跌榜', Movers], Calendar: ['發售日曆', Calendar], Shops: ['香港卡舖', Shops] };
+export default function Info(p) {
+  useS();
+  const [t, setT] = useState(p.route.name), Page = VIEW[t][1];
+  useLayoutEffect(() => { p.navigation.setOptions({ title: VIEW[t][0] }); }, [t]);
+  return <Page {...p} head={<Seg value={t} onChange={setT} opts={Object.entries(VIEW).map(([k, [n]]) => [k, n])} />} />;
 }

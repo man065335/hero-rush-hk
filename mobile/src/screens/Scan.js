@@ -64,7 +64,7 @@ export default function Scan({ navigation }) {
   const done = () => { if (!addOwn(list.map((x) => ({ g: x.g, c: x.id, l: langBy(x), q: x.q })))) return; toast(`已加入卡冊：${total} 張`); list = []; navigation.popTo('Own'); };
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 24 }}>
+      <ScrollView contentContainerStyle={{ padding: 14, gap: 14, paddingBottom: 24 }}>
         <Seg value={g} onChange={(v) => { if (!busy) { setG(v); setPic(null); setSay(''); } }} opts={GM.map((k) => [k, GAMES[k].short])} />
         {langs.length > 1 && g !== 'hero-rush' ? <Seg value={l0} onChange={setLang} opts={langs} /> : null}
         <View style={{ flexDirection: 'row', gap: 10 }}><Btn icon="camera" t="影相" kind="primary" busy={busy} style={{ flex: 1, minHeight: 52 }} onPress={() => take(true)} /><Btn icon="images" t="揀相" disabled={busy} style={{ flex: 1, minHeight: 52 }} onPress={() => take(false)} /></View>
@@ -83,7 +83,7 @@ export default function Scan({ navigation }) {
             </View>);
         })}
       </ScrollView>
-      <View style={{ padding: 12, paddingBottom: ins.bottom + 12, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bar }}><Btn kind="primary" t={total ? `加入卡冊（${total} 張）` : '加入卡冊'} disabled={!total || busy} style={{ minHeight: 50 }} onPress={done} /></View>
+      <View style={{ padding: 12, paddingBottom: ins.bottom + 12, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bar }}><Btn kind="primary" t={total ? `加入卡冊（${total} 張）` : '加入卡冊'} disabled={!total || busy} onPress={done} /></View>
     </View>
   );
 }

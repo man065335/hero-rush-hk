@@ -18,7 +18,7 @@ import './src/mine';
 import { onReport, Toast } from './src/toast';
 import { StampHost } from './src/stamp';
 import { EngineHost } from './src/engine';
-import { afterSheet, applyTheme, closeSheets } from './src/ui';
+import { afterSheet, applyTheme, closeSheets, PageBar } from './src/ui';
 import Home from './src/screens/Home';
 import Market from './src/screens/Market';
 import Trade from './src/screens/Trade';
@@ -32,7 +32,7 @@ import Settings, { Report } from './src/screens/Settings';
 import Own from './src/screens/Own';
 import Sets, { SetOne } from './src/screens/Sets';
 import { Deals, Follows } from './src/screens/Mine';
-import { Calendar, Movers, Shops } from './src/screens/Info';
+import Info from './src/screens/Info';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -86,7 +86,7 @@ export default function App() {
       <StampHost />
       <EngineHost />
       <NavigationContainer ref={nav} theme={theme} documentTitle={{ enabled: false }}>
-        <Stack.Navigator screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
+        <Stack.Navigator screenOptions={{ header: PageBar }}>
           <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
           <Stack.Screen name="Card" component={Card} options={{ title: '卡牌詳情' }} />
           <Stack.Screen name="Box" component={Box} options={{ title: '盒價' }} />
@@ -97,9 +97,9 @@ export default function App() {
           <Stack.Screen name="Chat" component={Chat} options={{ title: '訊息' }} />
           <Stack.Screen name="Settings" component={Settings} options={{ title: '設定' }} />
           <Stack.Screen name="Report" component={Report} options={{ title: '回報問題' }} />
-          <Stack.Screen name="Movers" component={Movers} options={{ title: '升跌榜' }} />
-          <Stack.Screen name="Calendar" component={Calendar} options={{ title: '發售日曆' }} />
-          <Stack.Screen name="Shops" component={Shops} options={{ title: '香港卡舖' }} />
+          <Stack.Screen name="Movers" component={Info} options={{ title: '升跌榜' }} />
+          <Stack.Screen name="Calendar" component={Info} options={{ title: '發售日曆' }} />
+          <Stack.Screen name="Shops" component={Info} options={{ title: '香港卡舖' }} />
           <Stack.Screen name="Own" component={Own} options={{ title: '我的卡冊' }} />
           {/* 呢兩頁用到先載入，開 App 唔會慢咗 */}
           <Stack.Screen name="Scan" getComponent={() => require('./src/screens/Scan').default} options={{ title: '影相加卡（試用）' }} />

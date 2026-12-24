@@ -18,9 +18,9 @@ import { countViews } from '../me';
 const verLabel = (v, first) => [v.rarity, v.set !== first.set ? v.set : '', /_p\d+$/i.test(v.id) ? '異畫' : /_r\d+$/.test(v.id) ? '再版' : ''].filter(Boolean).join(' ');
 
 // 一行報價（卡牌詳情同盒價共用）
-function Offer({ o, url, tags }) {
+function Offer({ o, url, tags, best: top }) {
   return (
-    <Pressable onPress={() => open(url)} disabled={!url} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.line }}>
+    <Pressable onPress={() => open(url)} disabled={!url} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.line, backgroundColor: top ? '#f5c51814' : 'transparent' }}>
       <View style={{ flex: 1, gap: 3 }}>
         <T numberOfLines={1}>{shopName(o.shop)}</T>
         <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
@@ -140,7 +140,7 @@ export default function Card({ route, navigation }) {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={{ padding: 14, gap: 18, paddingBottom: 30 }} scrollEventThrottle={100} onLayout={(e) => { box.h = e.nativeEvent.layout.height; look(); }} onScroll={(e) => { box.y = e.nativeEvent.contentOffset.y; look(); }}>
         <View style={{ flexDirection: 'row', gap: 14 }}>
-          <CardImg c={c} style={{ width: 132, borderRadius: 8 }} />
+          <CardImg c={c} style={{ width: 132, borderRadius: 8, alignSelf: 'flex-start' }} />
           <View style={{ flex: 1, gap: 6 }}>
             <T s={19} b accessibilityRole="header">{nameOf(c)}</T>
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Hint>{c.number}</Hint><Rar r={c.rarity} /></View>
@@ -170,7 +170,7 @@ export default function Card({ route, navigation }) {
         ) : null}
         <Chart id={id} />
         <View style={st.panel} onLayout={(e) => { box.top = e.nativeEvent.layout.y; look(); }}>
-          <T s={16} b>玩家放售{ls.length ? <Hint>（{ls.length} 個帖）</Hint> : null}</T>
+          <T s={16} b>玩家放售{ls.length ? <Hint>  {ls.filter((l) => l.type === 'sell').length} 個出售 · {ls.filter((l) => l.type === 'want').length} 個徵求</Hint> : null}</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn t="出售" kind="primary" style={{ flex: 1 }} onPress={() => navigation.navigate('Post', { card: id, type: 'sell' })} />
             <Btn t="＋購物車" style={{ flex: 1.4 }} onPress={() => addCart(id)} />
@@ -183,7 +183,7 @@ export default function Card({ route, navigation }) {
         <SellBox id={id} want={want} />
         <View style={{ gap: 2 }}>
           <T s={16} b style={{ marginBottom: 4 }}>各卡店報價</T>
-          {all.map((o, i) => <Offer key={i} o={o} url={o.url || S.g.shops[o.shop]?.url} tags={o.kind === 'listing' ? <Tag t={`玩家 ${o.seller || '匿名'}`} /> : null} />)}
+          {all.map((o, i) => <Offer key={i} o={o} best={!!b && o.shop === b.shop && o.price === b.price && o.inStock === b.inStock} url={o.url || S.g.shops[o.shop]?.url} tags={o.kind === 'listing' ? <Tag t={`玩家 ${o.seller || '匿名'}`} /> : null} />)}
           {all.length ? null : <Hint>暫無{langLabel(S.lang)}公開報價</Hint>}
           <Yuyu c={c} />
           <Hint style={{ marginTop: 8, lineHeight: 18 }}>價格只供參考，交易前請向賣家確認。海外價以當日匯率換算港幣，未計運費及關稅。</Hint>
@@ -209,7 +209,7 @@ export function Box({ route }) {
     <View><T s={16} b style={{ marginBottom: 4 }}>{title}</T>{list.map((o, i) => <Offer key={i} o={o} url={(S.g.sealed.shops?.[o.shop] || S.g.shops[o.shop])?.url} tags={o.lang ? <Tag t={langLabel(o.lang)} /> : null} />)}</View>
   ) : null);
   return (
-    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 40 }}>
+    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 14, gap: 20, paddingBottom: 40 }}>
       <View style={{ flexDirection: 'row', gap: 14 }}>
         {s.img ? <Pic u={s.img} style={{ width: 120, height: 130, borderRadius: 8, backgroundColor: '#fff' }} contentFit="contain" /> : null}
         <View style={{ flex: 1, gap: 5 }}>
@@ -218,7 +218,7 @@ export function Box({ route }) {
         </View>
       </View>
       {part('原盒', s.box)}{part('預組（一副）', s.deck)}{part('單包', s.pack)}
-      <Hint>海外價已換算，未計運費。</Hint>
+      <Hint>海外價已換算，未計運費。「每包約」= 盒價 ÷ 每盒包數。</Hint>
     </ScrollView>
   );
 }

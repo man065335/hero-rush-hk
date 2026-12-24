@@ -74,13 +74,14 @@ export default function Chart({ id }) {
   const start = Math.max(0, h.days.length - n), days = h.days.slice(start);
   const ser = SERIES.map((name, k) => ({ name, color: C.series[k], data: days.map((_, i) => raw[k]?.[start + i] ?? null) })).filter((s) => s.data.some((v) => v != null));
   const lo = raw[0], cur = lastOf(lo), prev = cur > 0 ? lastOf(lo.slice(0, cur)) : -1;
-  const rows = h.days.map((d, i) => ({ d, i })).filter(({ i }) => raw.some((a) => a[i] != null)).reverse();
+  const rows = h.days.map((d, i) => ({ d, i })).filter(({ i }) => raw.some((a) => a[i] != null)).reverse(), vis = (lo || []).slice(start).filter((v) => v != null);
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>{head}<Seg scroll value={n} onChange={setN} opts={[[30, '30日'], [90, '90日'], [180, '180日']]} /></View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>{head}<Seg scroll value={n} onChange={setN} opts={[[30, '30 日'], [90, '90 日'], [180, '180 日']]} /></View>
       {cur >= 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'baseline' }}>
           <T s={13}>香港最低價</T><T b c={C.price}>{money(lo[cur])}</T><Hint>（{day(h.days[cur])}）</Hint><Diff prev={prev >= 0 ? lo[prev] : null} cur={lo[cur]} />
+          {vis.length > 1 ? <Hint>{n} 日內最低 {money(Math.min(...vis))}／最高 {money(Math.max(...vis))}</Hint> : null}
         </View>
       ) : <Hint>香港暫無報價</Hint>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4 }}>

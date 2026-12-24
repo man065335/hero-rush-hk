@@ -243,6 +243,7 @@ export function setDecks(g, l) {
   else if (!deck()) { S.activeId = next[0].id; save(K('active'), S.activeId); }
 }
 export const deck = () => S.decks.find((d) => d.id === S.activeId);
+export function clearPrices() { deck().prices = {}; saveDecks(); }
 export function newDeck(name = '新牌組', cards = {}, prices = {}) {
   const d = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, cards: { ...cards }, prices: { ...prices } };
   S.decks = [...S.decks, d]; S.activeId = d.id;
@@ -275,6 +276,27 @@ export function deckRows() {
 }
 export const deckText = () => [`# ${deck().name}（${langLabel(S.lang)}）— 共 ${deckRows().reduce((a, r) => a + r.q, 0)} 張`,
   ...deckRows().map((r) => `${r.q} ${r.c.id} ${nameOf(r.c)}`)].join('\n');
+// 分享連結：網站打開就會匯入呢副牌（base64url 嘅 JSON，同網站 deckCode 一樣）
+export function deckLink() {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', d = deck(), b = [];
+  for (const m of encodeURIComponent(JSON.stringify({ n: d.name, c: Object.entries(d.cards), p: d.prices || {} })).matchAll(/%(..)|./g)) b.push(m[1] ? parseInt(m[1], 16) : m[0].charCodeAt(0));
+  let s = '';
+  for (let i = 0; i < b.length; i += 3) { const n = (b[i] << 16) | ((b[i + 1] || 0) << 8) | (b[i + 2] || 0); s += A[n >> 18] + A[(n >> 12) & 63] + (i + 1 < b.length ? A[(n >> 6) & 63] : '') + (i + 2 < b.length ? A[n & 63] : ''); }
+  return `${SITE}/${S.gameId}/#deck=${s}`;
+}
+// 每行一張：「4 BP01-001_UR」或者「BP01-001 x4」。回傳認唔到嘅行
+export function importDeck(text) {
+  const d = deck(), bad = []; let n = 0;
+  const find = (t) => { const up = t.toUpperCase(), l = S.g.cards.filter((c) => !c.lang || c.lang === S.lang); return card(t) || l.find((c) => c.id.toUpperCase() === up) || l.find((c) => c.number.toUpperCase() === up); };
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim(); if (!line || line.startsWith('#')) continue;
+    const a = line.match(/^(\d+)\s*[x×]?\s+(\S+)/i), b = !a && line.match(/^(\S+)\s+[x×]?\s*(\d+)$/i), c = a ? find(a[2]) : b ? find(b[1]) : null;
+    if (!c) { bad.push(line); continue; }
+    d.cards[c.id] = Math.min(99, (d.cards[c.id] || 0) + Number(a ? a[1] : b[2])); n++;
+  }
+  saveDecks();
+  return { n, bad };
+}
 
 // ---------- 效果、走勢 ----------
 export async function loadEffect(c) {
