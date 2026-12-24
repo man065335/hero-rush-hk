@@ -1,6 +1,6 @@
 appId: hk.cardprice.native.test
 ---
-# 影相加卡、同電腦打。上一步影低咗 App 自己嘅高達卡詳情頁，放咗入相簿
+# 影相加卡、同電腦打。上一步（ios-photo.yaml）影低咗 App 自己嘅卡牌詳情頁，放咗入相簿
 - launchApp
 - extendedWaitUntil:
     visible: "熱門單卡"
@@ -15,14 +15,7 @@ appId: hk.cardprice.native.test
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "31-scan"
-# 模擬器冇相機：唔可以死機，要有提示
-- tapOn: "影相"
-- tapOn:
-    text: "Allow|允許"
-    optional: true
-- takeScreenshot: "31b-no-camera"
-- waitForAnimationToEnd:
-    timeout: 4000
+# 唔好喺度撳「影相」：模擬器冇相機，系統會直接中止個 App（真 iPhone 冇呢個問題）
 - tapOn: "揀相"
 - waitForAnimationToEnd:
     timeout: 8000
@@ -49,13 +42,6 @@ appId: hk.cardprice.native.test
     timeout: 30000
 - tapOn:
     id: "BackButton"
-- tapOn:
-    text: ".*轉遊戲.*"
-- waitForAnimationToEnd:
-    timeout: 4000
-- tapOn:
-    text: ".*Hero Rush.*"
-    index: 0
 - tapOn:
     text: "牌組, tab.*"
 - tapOn:

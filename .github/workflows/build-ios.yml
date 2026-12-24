@@ -62,7 +62,17 @@ jobs:
           name: cardprice-ios-unsigned-ipa
           path: mobile/out/cardprice-ios-unsigned.ipa
           overwrite: true
+      # 新功能先試，影咗嘅相即刻上載，唔使等成個巡查做完
+      - name: Try the new features
+        run: bash test/ios.sh play
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-screenshots-play
+          path: mobile/shots/
+          overwrite: true
       - name: Walk through the app
+        if: ${{ !cancelled() }}
         run: bash test/ios.sh
       - uses: actions/upload-artifact@v4
         if: always()

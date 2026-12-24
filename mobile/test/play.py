@@ -76,9 +76,15 @@ def scan():  # 影低 App 自己嘅卡牌詳情當相，再由相簿揀返
     # 冇網絡都認到（索引存咗喺手機）
     sh('svc wifi disable'); sh('svc data disable'); time.sleep(3); tap('^影相加卡', wait=3); pick('offline')
 
+def fresh(): sh('svc wifi enable'); sh('svc data enable'); sh('cmd uimode night no'); sh(f'am force-stop {PKG}'); time.sleep(3); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(10)
 start(); bad = []
 for f in (battle, scan):  # 一樣唔得都試埋另一樣
-    try: f()
-    except SystemExit: bad.append(f.__name__); print('FAILED', f.__name__); sh('svc wifi enable'); sh('svc data enable'); sh('cmd uimode night no'); sh(f'am force-stop {PKG}'); time.sleep(3); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(10)
+    for go in (1, 2):
+        try: f(); break
+        except SystemExit:
+            # 模擬器嘅 Google Play 服務自己更新，會順手收走開緊嘅 App：唔關 App 事，由頭再試一次
+            gms = go == 1 and 'depends on provider com.google.android.gms' in sh('logcat -d -b events'); print('PLAY SERVICES RESTARTED, again' if gms else 'FAILED', f.__name__); fresh(); once.clear()
+            if gms: sh('logcat -b events -c'); continue
+            bad.append(f.__name__); break
 if bad: why(); sys.exit('唔得：' + '、'.join(bad))
 finish()

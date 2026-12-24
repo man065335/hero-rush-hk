@@ -1,0 +1,21 @@
+appId: hk.cardprice.native.test
+---
+# 開一張卡嘅詳情頁，等 ios.sh 影低畫面當「相」
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "熱門單卡"
+    timeout: 60000
+- tapOn:
+    text: "比價, tab.*"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 60000
+- tapOn:
+    text: "BP01-001 .*"
+    index: 0
+- extendedWaitUntil:
+    visible: "收藏"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 6000
