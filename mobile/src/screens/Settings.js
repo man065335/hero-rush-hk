@@ -9,7 +9,7 @@ import { C, GAMES, SITE, THEME_NAME, THEMES } from '../config';
 import { CURRENCIES, fs, imgOf, pickGame, r2, S, save, setCur, setSize, setTheme, SIZES, useS } from '../store';
 import { setEmail, setPassword, signOut, signOutOthers, user } from '../auth';
 import { blockChat, CH, loadChats, loadInfo, saveInfo, setPaused } from '../chat';
-import { Btn, Check, Empty, Field, Hint, Icon, open, Seg, Select, Sheet, st, T } from '../ui';
+import { Btn, Check, Field, Hint, Icon, open, Seg, Select, Sheet, st, T } from '../ui';
 import { api, deleteAccount } from '../market';
 import { stampPhoto } from '../stamp';
 import { forgetAll } from '../sync';
@@ -91,12 +91,10 @@ function Trading() {
     <>
       <Check t="暫停交易" value={!!CH.info.paused} onChange={async (v) => { if (busy) return; setBusy(true); await setPaused(v); setBusy(false); }} />
       <Hint style={{ lineHeight: 18 }}>去旅行或者冇時間交收嗰陣用：其他人即刻睇唔到你所有帖，亦開唔到新私訊；已經傾緊嘅對話照用。帖子嘅到期日照計。</Hint>
-      <Btn icon="ban-outline" t="封鎖名單" onPress={show} />
+      <Btn icon="ban-outline" t="封鎖名單" onPress={() => (on ? setOn(false) : show())} />
+      {on ? list.map((c) => <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><T numberOfLines={1} style={{ flex: 1 }}>{c.name}</T><Btn t="解除封鎖" label={`解除封鎖 ${c.name}`} disabled={busy} onPress={() => free(c)} /></View>) : null}
+      {on && !list.length ? <Hint style={{ lineHeight: 18 }}>{load ? '載入緊…' : err ? `載入唔到：${err}` : '冇封鎖任何人。喺私訊入面撳「封鎖」就會加入呢度。'}</Hint> : null}
       <StampDemo />
-      <Sheet visible={on} onClose={() => setOn(false)} title="封鎖名單">
-        {list.map((c) => <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><T b numberOfLines={1} style={{ flex: 1 }}>{c.name}</T><Btn t="解除封鎖" label={`解除封鎖 ${c.name}`} disabled={busy} onPress={() => free(c)} /></View>)}
-        {list.length ? null : <Empty busy={load} t={load ? '載入緊…' : err ? `載入唔到：${err}` : '冇封鎖任何人。喺私訊入面撳「封鎖」就會加入呢度。'} retry={err ? show : null} />}
-      </Sheet>
     </>
   );
 }

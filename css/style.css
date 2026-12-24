@@ -565,7 +565,8 @@ a.who { font-weight: 700; } a.who::after { content: ' ›'; }
 #chatList .n small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: calc(13px * var(--fs, 1)); }
 #chatList .r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; color: var(--muted); }
 #chatMenu:not([hidden]) { position: absolute; top: 100%; right: 8px; z-index: 5; display: flex; flex-direction: column; min-width: 170px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 12px 32px #000a; }
-#chatMenu button { min-height: 44px; border: 0; background: none; text-align: left; }
+#chatMenu > button { min-height: 44px; border: 0; background: none; text-align: left; } #chatMenu .sheetHead { display: none; }
+.editOne { grid-template-columns: 1.6fr 1fr; }
 #chatView:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #chatDeals .deal { margin: 10px 10px 0; }
 #chatMsgs { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px; overflow: auto; overscroll-behavior: contain; }

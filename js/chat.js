@@ -70,7 +70,7 @@ const Chat = (() => {
     renderMsgs(r.msgs, r.blocked);
   }
   // 名可以改，編號唔可以：等大家認到係咪同一個人
-  function title(c) { $('#chatName').textContent = c.name + (c.no && c.name !== 'M' + c.no ? ` · M${c.no}` : ''); }
+  function title(c) { $('#chatMenu b').textContent = c.name; $('#chatName').textContent = c.name + (c.no && c.name !== 'M' + c.no ? ` · M${c.no}` : ''); }
   function openChat(c, draft = '') {
     cur = c; sig = '';
     $('#chatMsgs').innerHTML = `<p class="empty">${T('載入緊…')}</p>`;
@@ -133,7 +133,7 @@ const Chat = (() => {
     $('#chatDlg').addEventListener('close', () => { cur = null; tick(); });
     $('#chatBack').addEventListener('click', openList);
     $('#chatMore').addEventListener('click', () => menu($('#chatMenu').hidden));
-    $('#chatDlg').addEventListener('click', (e) => { if (!e.target.closest('#chatMore, #chatMenu')) menu(false); });
+    $('#chatDlg').addEventListener('click', (e) => { if (!$('#chatMenu').hidden && !e.target.closest('#chatMenu > button')) { menu(false); e.preventDefault(); e.stopPropagation(); } }, true); // 選單開住：撳外面或 × 淨係收起，唔會撳中後面嘅掣
     $('#chatList').addEventListener('click', (e) => { const b = e.target.closest('[data-chat]'); if (b) { const c = list.find((x) => x.id === b.dataset.chat); openChat({ id: c.id, name: c.name }); } });
     $('#chatForm').addEventListener('submit', send);
     // Enter 傳送，Shift + Enter 換行；中文輸入法揀緊字唔好傳；手機 Enter 係換行
