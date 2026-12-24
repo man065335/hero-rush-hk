@@ -33,19 +33,19 @@ export const GAMES = {
   'hero-rush': {
     title: 'Marvel Hero Rush', logo: 'MARVEL HERO RUSH', short: 'Hero Rush', zh: '漫威超英擊戰', color: '#e23636', data: '/data/',
     langs: { en: '英文版', zh: '簡中版' }, setOrder: ['BP', 'SP', 'LP', 'SD', 'CB', 'EB', 'TB', 'PB'],
-    rarOrder: ['C', 'R', 'SR', 'UR', 'GR', 'ER', 'CR', 'PR', 'TR', 'MR', 'SEC', 'HR'], effectsFile: false,
+    rarOrder: ['C', 'R', 'SR', 'UR', 'GR', 'ER', 'CR', 'PR', 'TR', 'MR', 'SEC', 'HR'], effectsFile: false, scan: true, battle: true, // battle：牌組頁有「同電腦打」，scan：影相加卡（同網站 js/games.js 一致）
     copyright: 'Marvel / Jason Entertainment',
   },
   'one-piece': {
     title: 'One Piece Card Game', logo: 'ONE PIECE CARD GAME', short: 'One Piece', zh: '航海王卡牌遊戲', color: '#1d5fc4', data: '/data/one-piece/', yuyu: 'opc',
     langs: { ja: '日文版' }, setOrder: ['OP', 'ST', 'EB', 'PRB', 'FAMILY', 'P', 'LTD'],
-    rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SEC', 'SP卡', 'TR', 'P'], effectsFile: true,
+    rarOrder: ['L', 'C', 'UC', 'R', 'SR', 'SEC', 'SP卡', 'TR', 'P'], effectsFile: true, scan: true,
     copyright: '尾田栄一郎／集英社・フジテレビ・東映アニメーション / BANDAI',
   },
   gundam: {
     title: 'GUNDAM CARD GAME', logo: 'GUNDAM CARD GAME', short: 'Gundam', zh: '高達卡牌遊戲', color: '#22335c', data: '/data/gundam/', yuyu: 'gcg',
     langs: { ja: '日文版', en: '英文版' }, setOrder: ['GD', 'ST', 'EB', 'SC', 'LTD', 'BETA', 'BASIC', 'P'],
-    rarOrder: ['C', 'U', 'R', 'LR', 'P'], effectsFile: true,
+    rarOrder: ['C', 'U', 'R', 'LR', 'P'], effectsFile: true, scan: true,
     copyright: '創通・サンライズ / BANDAI',
   },
   // 寶可夢：日文同英文係兩套唔同嘅卡（卡號、系列都唔同），每張卡有 lang，淨係顯示揀咗嗰個語言
