@@ -30,7 +30,8 @@ run() {
 if [ "$1" = play ]; then # 新功能：影低一張卡嘅詳情頁放入相簿，等陣揀返嚟認；再同電腦打
   run photo
   xcrun simctl io "$DEV" screenshot card.png; CW=$(sips -g pixelWidth card.png | awk '/pixelWidth/{print $2}'); CH=$(sips -g pixelHeight card.png | awk '/pixelHeight/{print $2}')
-  sips -c $((CH * 27 / 100)) $((CW * 46 / 100)) --cropOffset $((CH * 12 / 100)) 1 card.png > /dev/null; cp card.png shots/card-source.png; xcrun simctl addmedia "$DEV" card.png; sleep 3
+  sips -c $((CH * 27 / 100)) $((CW * 46 / 100)) --cropOffset $((CH * 12 / 100)) 1 card.png > /dev/null; sips -r 8 card.png > /dev/null; cp card.png shots/card-source.png; # 打斜 8 度，試剪相識唔識轉正
+  xcrun simctl addmedia "$DEV" card.png; sleep 3
   run play; crash; exit 0
 fi
 run light

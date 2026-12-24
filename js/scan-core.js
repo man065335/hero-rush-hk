@@ -230,7 +230,14 @@ const ScanCore = (() => {
     const o = best[0][0], ref = codes.slice(o * WORDS, (o + 1) * WORDS), pic = best.filter((x) => agree(dist(ref, codes, x[0])) > 0.9).sort((x, y) => x[0] - y[0]);
     const ids = [...pic, ...best.filter((x) => !pic.includes(x))].map((x) => x[0]), two = texts ? pair[ids[0]] : -1;
     if (two >= 0 && speaks(img, top.p, ids[0], two) === two) { ids.splice(ids.indexOf(two), 1); ids.unshift(two); }
-    return { pose: top.p, score: top.f, gap: top.f - rival, best: ids, others: next.slice(0, 5).map((x) => x.i) };
+    return { pose: top.p, box: cutBox(top.p), score: top.f, gap: top.f - rival, best: ids, others: next.slice(0, 5).map((x) => x.i) };
+  }
+  // 剪相用：張卡（連斜影）轉正之後嘅長方形，四邊留少少位，卡邊同卡角先睇得清楚。{ x, y } = 中心，a = 要轉返幾多
+  function cutBox(p, m = 0.045) {
+    const cs = p.h * RATIO * (1 + (p.s || 0)), rs = p.h * (p.r || 0), X = [], Y = [], c = Math.cos(p.a), s = Math.sin(p.a), e = 2 * m * p.h;
+    for (const u of [-0.5, 0.5]) for (const v of [-0.5, 0.5]) { const d = 1 / (1 + (p.k || 0) * v + (p.l || 0) * u); X.push((u * cs + v * rs) * d); Y.push(v * p.h * d); }
+    const x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), x = (x0 + x1) / 2, y = (y0 + y1) / 2;
+    return { x: p.x + x * c - y * s, y: p.y + x * s + y * c, w: x1 - x0 + e, h: y1 - y0 + e, a: p.a };
   }
 
   // 對準框影：只搵框附近。frame = { x, y, h }

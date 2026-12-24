@@ -292,6 +292,7 @@
     </div></section>
     <section class="mePanel"><h2>放卡</h2><div class="meGrid">
       <button type="button" data-me-post="sell"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#pricetag-outline"/></svg><span>放售</span></button>
+      <button type="button" id="meScanSell"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#camera-outline"/></svg><span>影相放售</span></button>
       <button type="button" data-me-trade="mine"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#reader-outline"/></svg><span>我的帖子</span><b class="cnt" id="meMineN" data-noi18n></b></button>
       <button type="button" id="meDeals"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#receipt-outline"/></svg><span>成交紀錄</span><b class="cnt" id="meDealN" data-noi18n></b></button>
     </div></section>
@@ -350,7 +351,8 @@
 <!-- ========== 影相加卡（js/scan.js） ========== -->
 <dialog id="scanDlg" class="page">
   <div class="reportForm">
-    <div class="pgBar"><button type="button" class="close" id="scanClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus>影相加卡（試用）</h3></div>
+    <div class="pgBar"><button type="button" class="close" id="scanClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus id="scanT">影相加卡（試用）</h3></div>
+    <p class="hint" id="scanFree" hidden>影低想放嘅卡，會自動填好係咩卡、張數、建議價同相片，你改價同寫交收地區就放得。試用期免費。</p>
     <div class="seg" id="scanGames" data-noi18n></div>
     <p class="hint" id="scanGo" hidden>暫時認到呢幾隻遊戲，揀一隻開始影。</p>
     <div class="scanCols">
@@ -358,7 +360,7 @@
         <div class="scanBtns"><button type="button" class="primary" id="scanCam"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#camera"/></svg>開鏡頭</button><label class="btnLike"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#images"/></svg>揀相<input type="file" id="scanFile" accept="image/*" multiple></label></div>
         <div id="scanStage"><video id="scanVideo" playsinline muted></video><canvas id="scanPic"></canvas><i></i></div>
         <p id="scanMsg" role="status" data-noi18n></p>
-        <p class="hint">一張相可以有幾張卡：影清楚、避開反光，每張卡都要入晒鏡。相只會喺你部機度計，唔會上傳。</p>
+        <p class="hint">一張相可以有幾張卡：影清楚、避開反光，每張卡都要入晒鏡。認卡喺你部機度計；撳「放售」先會將剪出嚟嘅卡相放上帖。</p>
       </div>
       <div>
         <select id="scanLang" aria-label="語言版本" hidden></select>
@@ -366,7 +368,7 @@
         <ul id="scanList"></ul>
       </div>
     </div>
-    <div class="stick" id="scanFoot"><button type="button" class="primary" id="scanAdd" disabled>加入卡冊</button></div>
+    <div class="stick" id="scanFoot"><button type="button" class="primary" id="scanAdd" disabled>加入卡冊</button><button type="button" id="scanSell" disabled>放售</button></div>
   </div>
 </dialog>
 
@@ -607,6 +609,7 @@
   <form class="reportForm" id="postForm">
     <div class="pgBar"><button type="button" class="close" id="pfCancel" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus>放帖</h3></div>
     <div class="seg" id="pfTypeSeg"><button type="button" data-pf-type="sell">出售</button><button type="button" data-pf-type="want">徵求</button></div>
+    <div class="pfScan" id="pfScanBox"><button type="button" id="pfScan"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#camera"/></svg>影相認卡，一次過放（試用）</button><p class="hint">影低想放嘅卡，自動認出係咩卡，建議價同相片都幫你填好。試用期免費。</p></div>
     <select id="pfType" hidden><option value="sell">出售</option><option value="want">徵求</option></select>
     <div class="filters pickBox" id="pickBox">
       <div class="sheetHead"><b>揀卡牌</b><button type="button" class="x" data-sheet-x aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button></div>
@@ -669,10 +672,10 @@
   <form class="reportForm" id="bulkForm">
     <div class="pgBar"><button type="button" class="close" id="bfCancel" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus id="bfTitle">由牌組一鍵放帖</h3></div>
     <input type="hidden" id="bfType">
-    <p class="hint">剔走已經有嘅卡、改數量同價錢，所有卡會合併成一個帖。</p>
+    <p class="hint" id="bfHint"></p>
     <div class="bfTableWrap">
       <table class="bfTable">
-        <thead><tr><th><input type="checkbox" id="bfAll" checked title="全選"></th><th></th><th>卡牌</th><th>數量</th><th id="bfPriceHead">售價</th></tr></thead>
+        <thead><tr><th><input type="checkbox" id="bfAll" checked title="全選"></th><th></th><th>卡牌</th><th>數量</th><th id="bfPriceHead">售價</th><th class="why">參考</th></tr></thead>
         <tbody id="bfRows"></tbody>
       </table>
     </div>
@@ -683,7 +686,7 @@
       <label class="chk"><input type="radio" name="bfSplit" value="one"> 合併做一個帖（例如成套一齊賣）</label>
     </div>
     <div class="row2">
-      <label>版本
+      <label id="bfLangWrap">版本
         <select id="bfLang"><option value="en">英文版</option><option value="zh">簡中版</option></select>
       </label>
       <label id="bfCondWrap">卡況
@@ -693,20 +696,22 @@
     <div class="photoField" data-photo="bf">
       <p class="hint" id="bfPhotoLabel">卡牌相片（可留空，最多 4 張）</p>
       <div class="photoPrev" id="bfPhotoPrev"></div>
+      <p class="hint" id="bfPhotoWait" role="status" hidden>由你張相剪緊每張卡出嚟…</p>
       <div class="btns"><label class="btnLike phoneOnly"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#camera"/></svg>影相<input id="bfPhotoCam" type="file" accept="image/*" capture="environment"></label><label class="btnLike"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#images"/></svg>揀相<input id="bfPhotoIn" type="file" accept="image/*" multiple></label></div>
       <p class="hint">會自動縮細、清走位置資料，並且印上你嘅會員編號做水印，防止俾人偷相。請只影卡牌，唔好影到人樣、地址等私人資料。</p>
     </div>
-    <div class="row2">
+    <div class="row2 opt">
       <label>聯絡方式
         <select id="bfContactType"><option value="dm">只用站內私訊</option><option value="whatsapp">WhatsApp</option><option value="ig">Instagram</option><option value="fb">Facebook</option><option value="telegram">Telegram</option><option value="other">其他</option></select>
       </label>
       <label>聯絡資料 <input id="bfContact" required maxlength="120" placeholder="電話／帳號名／連結"></label>
     </div>
     <div class="row2">
-      <label>交收地區（可留空） <input id="bfArea" maxlength="30" placeholder="例如 旺角"></label>
-      <label>暱稱（可留空） <input id="bfNick" maxlength="30"></label>
+      <label id="bfAreaWrap">交收地區（可留空） <input id="bfArea" maxlength="30" placeholder="例如 旺角"></label>
+      <label class="opt" id="bfNickWrap">暱稱（可留空） <input id="bfNick" maxlength="30"></label>
     </div>
-    <label>備註（可留空） <textarea id="bfNote" maxlength="200" rows="2" placeholder="例如 齊卡優先、可散買"></textarea></label>
+    <button type="button" class="ghost" id="bfMore">更多：聯絡方式、暱稱、備註</button>
+    <label class="opt">備註（可留空） <textarea id="bfNote" maxlength="200" rows="2" placeholder="例如 齊卡優先、可散買"></textarea></label>
     <div class="stick"><button type="submit" class="primary" id="bfSubmit">放帖</button></div>
   </form>
 </dialog>

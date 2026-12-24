@@ -808,7 +808,6 @@ const EN = {
   '張在牌組': 'in deck',
   '＋購物車': '+ Cart',
   '暫時認到呢幾隻遊戲，揀一隻開始影。': 'Scanning works for these games. Pick one to start.',
-  '一張相可以有幾張卡：影清楚、避開反光，每張卡都要入晒鏡。相只會喺你部機度計，唔會上傳。': 'One photo can hold several cards: keep it sharp, avoid glare and fit every card fully in the frame. Photos stay on your device and are never uploaded.',
   '追蹤賣家': 'Followed sellers',
   '盒價': 'Box prices',
   '揀卡牌': 'Pick a card',
@@ -844,6 +843,28 @@ const EN = {
   '未有收藏。喺卡牌詳情撳「收藏」，減價會標示俾你睇。': 'Nothing saved yet. Tap “Save” on a card and price drops will be highlighted.',
   '你未有帖子。登入之後撳「放帖」。': 'You have no posts yet. Log in and tap “Post”.',
   '返回': 'Back',
+
+  // ---- 影相放售 ----
+  '影相放售（試用）': 'Sell by photo (trial)',
+  '影相放售': 'Sell by photo',
+  '影相認卡，一次過放（試用）': 'Scan cards and list them all (trial)',
+  '影低想放嘅卡，自動認出係咩卡，建議價同相片都幫你填好。試用期免費。': 'Photograph the cards you want to sell. We recognise them and fill in suggested prices and photos. Free during the trial.',
+  '影低想放嘅卡，會自動填好係咩卡、張數、建議價同相片，你改價同寫交收地區就放得。試用期免費。': 'Photograph the cards you want to sell. The cards, quantities, suggested prices and photos are filled in for you; just adjust the prices and add where to meet. Free during the trial.',
+  '一張相可以有幾張卡：影清楚、避開反光，每張卡都要入晒鏡。認卡喺你部機度計；撳「放售」先會將剪出嚟嘅卡相放上帖。': 'One photo can hold several cards: keep it sharp, avoid glare and fit every card fully in the frame. Recognition runs on your device; the cropped card photos are only added to a post if you tap “Sell”.',
+  '放售（{n} 張）': 'Sell ({n})',
+  '寫低喺邊度交收，改好價錢，就放得。唔放嘅卡可以撳 × 移走。': 'Add where to meet, adjust the prices and post. Tap × to remove cards you do not want to sell.',
+  '卡牌相片：由你張相剪出嚟，每個帖用返自己嗰張': 'Card photos: cropped from your photo, each post uses its own',
+  '卡牌相片：由你張相剪出嚟，淨係得啲卡': 'Card photos: cropped from your photo, cards only',
+  '由你張相剪緊每張卡出嚟…': 'Cropping each card from your photo…',
+  '有啲相剪唔到，可以自己加相': 'Some photos could not be cropped. You can add photos yourself.',
+  '更多：聯絡方式、暱稱、備註': 'More: contact, nickname, note',
+  '暫時未有參考價，請自己填': 'No reference price yet, please fill it in',
+  '建議 {p}（已填）': 'Suggested {p} (filled in)',
+  '參考': 'Reference',
+  '準備緊相片…': 'Preparing photos…',
+  '放緊 {i}／{n}…': 'Posting {i} of {n}…',
+  '放咗 {n} 個帖，仲有 {m} 個未放': '{n} posted, {m} still to go',
+  '影相認卡': 'Scanning cards',
 };
 
 function T(s, vars) {
