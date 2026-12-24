@@ -53,7 +53,7 @@
 
   /* ---------- 由下面彈出：篩選、切換遊戲、細視窗 ---------- */
   .filters:not(.open) { display: none !important; }
-  .pickBox.open { display: grid !important; grid-template-columns: minmax(0, 1fr); }
+  .pickBox.open { display: grid !important; grid-template-columns: minmax(0, 1fr); } .filters.pickBox.open { padding-bottom: calc(29px + var(--safeB)); }
   .filters.open, .gameMenu:not([hidden]) { position: fixed; inset: auto 0 0; z-index: 40; width: auto; max-height: 82dvh; margin: 0; padding: 16px 16px calc(12px + var(--safeB)); overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 18px 18px 0 0; background: var(--panel); box-shadow: 0 0 0 100vmax #000a; animation: sheetUp .2s ease-out; }
   .filters.open { display: flex; align-items: center; gap: 12px 10px; }
   :is(.filters, .gameMenu) .sheetHead { display: flex; flex: 1 1 100%; grid-column: 1 / -1; }
@@ -169,6 +169,8 @@
   .bfTable td { padding: 0; border: 0; } .bfTable td:nth-child(1) { position: absolute; top: 12px; right: 12px; } .bfTable td:nth-child(1) input { width: 22px; height: 22px; accent-color: var(--accent); }
   .bfTable td:nth-child(2) { grid-row: 1 / 3; } .bfTable img { width: 58px; border-radius: 6px; } .bfTable td:nth-child(3) { grid-column: 2 / 4; padding-right: 34px; } .bfTable :is(.bfQ, .bfP) { width: 100%; padding: 0 10px; }
   .bfTable td:nth-child(3) { color: var(--muted); font-size: calc(12px * var(--fs, 1)); line-height: 1.6; } .bfTable td:nth-child(3) .hint { color: var(--text); font-size: calc(13px * var(--fs, 1)); font-weight: 700; }
+
+  #ownEmpty { padding-bottom: 15px; }
 
   /* ---------- 牌組 ---------- */
   .deckBar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 8px; margin-bottom: 10px; }
