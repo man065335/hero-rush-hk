@@ -211,7 +211,7 @@ export default function Battle({ navigation }) {
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 4 }}>
         <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="返回" hitSlop={6} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon n="chevron-back" s={24} /></Pressable>
-        <T b s={14} numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>{B.st.names.join(' vs ')}</T>
+        <T b s={18} numberOfLines={1} style={{ flex: 1, marginLeft: 6 }}>{B.st.names.join(' vs ')}</T>
         <Pressable testID="menu" onPress={() => dlg({ k: 'menu' })} accessibilityRole="button" accessibilityLabel="選單" hitSlop={6} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon n="menu" s={24} /></Pressable>
       </View>
       <View style={{ flex: 1, marginBottom: ins.bottom + 6 }} importantForAccessibility={ui.dlg ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!ui.dlg}><Board key={B.run} B={B} ui={ui} sheet={sheet} dlg={dlg} size={{ w: win.width, h: win.height - ins.top - ins.bottom - 50 }} /></View>

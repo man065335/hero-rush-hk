@@ -109,7 +109,7 @@ export default function Listing({ l, focus, nav }) {
       <Sheet visible={!!edit} onClose={() => setEdit(null)} title="修改帖子" footer={<Btn kind="primary" t="儲存" busy={busy} onPress={saveEdit} />}>
         {multi ? null : <View style={{ flexDirection: 'row', gap: 10 }}>
           <Field style={{ flex: 1.6 }} label={sell ? '售價 HK$' : '預算 HK$（可留空）'} value={edit?.p ?? ''} onChangeText={(p) => setEdit((x) => ({ ...x, p }))} keyboardType="decimal-pad" />
-          <Field style={{ flex: 1 }} label="張數" value={edit?.q ?? ''} onChangeText={(q) => setEdit((x) => ({ ...x, q }))} keyboardType="number-pad" maxLength={2} />
+          <Field style={{ flex: 1 }} label="數量" value={edit?.q ?? ''} onChangeText={(q) => setEdit((x) => ({ ...x, q }))} keyboardType="number-pad" maxLength={2} />
         </View>}
         <Field label="備註（可留空）" value={edit?.n ?? ''} onChangeText={(n) => setEdit((x) => ({ ...x, n }))} maxLength={200} multiline />
         <Hint>儲存之後，有效期會重新計 30 日。</Hint>
