@@ -69,7 +69,8 @@ export default function Own({ navigation }) {
 
   // 轉去嗰張卡嘅遊戲同語言，之後開畫面
   const go = (r, screen, params) => { if (r.g !== S.gameId) switchGame(r.g); if (r.l !== S.lang) setLang(r.l); navigation.navigate(screen, params); };
-  if (!all.length) return <View style={{ flex: 1, backgroundColor: C.bg }}><Empty t="卡冊未有卡。打開任何一張卡，撳「我有呢張」，就會計到成副身家值幾多。" /></View>;
+  const scan = <Btn kind="primary" icon="camera" t="影相加卡（試用）" onPress={() => navigation.navigate('Scan')} />;
+  if (!all.length) return <View style={{ flex: 1, backgroundColor: C.bg, paddingHorizontal: 24 }}><Empty t="卡冊未有卡。打開任何一張卡，撳「我有呢張」，就會計到成副身家值幾多。Hero Rush、One Piece 同高達可以直接影相加入。" />{scan}</View>;
   const y = chart?.key === key && chart.days.length > 1 ? [...chart.sum.slice(0, -1), total] : null; // 最後一點一定係而家總值
   const head = (
     <View style={{ gap: 12, paddingBottom: 6 }}>
@@ -85,6 +86,7 @@ export default function Own({ navigation }) {
         {games.length > 1 ? <Select style={{ flex: 1 }} label="遊戲" value={was} onChange={setPick} opts={[['', '全部遊戲'], ...games.map((g) => [g, GAMES[g].short])]} /> : null}
         <Select style={{ flex: 1 }} label="排序" value={sort} onChange={setSort} opts={SORT} />
       </View>
+      {scan}
       <Btn icon="checkbox-outline" t="齊卡進度" onPress={() => navigation.navigate('Sets')} />
     </View>
   );

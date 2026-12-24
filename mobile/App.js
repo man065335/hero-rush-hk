@@ -31,6 +31,7 @@ import Chats, { Chat } from './src/screens/Chat';
 import Settings, { Report } from './src/screens/Settings';
 import Own from './src/screens/Own';
 import Battle from './src/screens/Battle';
+import Scan from './src/screens/Scan';
 import Sets, { SetOne } from './src/screens/Sets';
 import { Deals, Follows } from './src/screens/Mine';
 import { Calendar, Movers, Shops } from './src/screens/Info';
@@ -102,6 +103,7 @@ export default function App() {
           <Stack.Screen name="Calendar" component={Calendar} options={{ title: '發售日曆' }} />
           <Stack.Screen name="Shops" component={Shops} options={{ title: '香港卡舖' }} />
           <Stack.Screen name="Own" component={Own} options={{ title: '我的卡冊' }} />
+          <Stack.Screen name="Scan" component={Scan} options={{ title: '影相加卡（試用）' }} />
           <Stack.Screen name="Battle" component={Battle} options={{ title: '同電腦打（試用）' }} />
           <Stack.Screen name="Sets" component={Sets} options={{ title: '齊卡進度' }} />
           <Stack.Screen name="SetOne" component={SetOne} options={{ title: '仲欠嘅卡' }} />

@@ -10,8 +10,8 @@ const glue = `
 const say = (k, m) => window.ReactNativeWebView ? ReactNativeWebView.postMessage(JSON.stringify([k, m])) : parent.postMessage(JSON.stringify([k, m]), '*');
 const bot = HR.ai.bot((m) => say('bot', m)); let codes = null, nums = [];
 async function scan({ id, b64 }) {
-  const im = new Image(); im.src = 'data:image/jpeg;base64,' + b64; await im.decode();
-  const cv = document.createElement('canvas'), w = (cv.width = im.naturalWidth), h = (cv.height = im.naturalHeight), g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('photo')); im.src = 'data:image/jpeg;base64,' + b64; }); // 唔用 decode()：畫面隱藏嗰陣可能一直等
+  const k = Math.min(1, 640 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas'), w = (cv.width = Math.round(im.naturalWidth * k)), h = (cv.height = Math.round(im.naturalHeight * k)), g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h); // 長邊 640，同網站一樣
   const found = ScanCore.all(ScanCore.toLab(g.getImageData(0, 0, w, h).data, w, h), codes, nums.length, nums, (p) => say('scan', { id, p })); say('scan', { id, w, h, found });
 }
 const bin = (s) => s && new Int32Array(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer);

@@ -57,8 +57,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "用嚟揀卡牌相片放帖",
-          "cameraPermission": "用嚟影卡牌相片放帖",
+          "photosPermission": "用嚟揀卡牌相片放帖，同埋認相入面係咩卡",
+          "cameraPermission": "用嚟影卡牌相片放帖，同埋認係咩卡",
           "microphonePermission": false
         }
       ],
