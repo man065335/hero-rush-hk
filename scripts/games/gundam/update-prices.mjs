@@ -6,6 +6,7 @@ import { shops as hkShops } from './shops.mjs';
 import { yuyutei, kyo } from '../../overseas-games.mjs';
 import { fetchFx } from '../../overseas.mjs';
 import { marketPrices } from '../../market-prices.mjs';
+import { sane } from '../../sane-prices.mjs';
 import { shopDays } from '../../shop-days.mjs';
 import { buyPrices } from '../../buy-prices.mjs';
 import { buildSealed } from './sealed.mjs';
@@ -28,7 +29,8 @@ for (const c of cards) (byNumber.get(c.number) || byNumber.set(c.number, []).get
 const NUM_RE = /\b(GD|ST|EB)\s*(\d{2})\s*-\s*(\d{3})\b/i;
 // 稀有度後面嘅「+」數目 = 第幾款異畫（官方：LR、LR+、LR++…）
 // 卡舖會將 LK 異畫（LKC+）寫成 C+，所以比較時唔理 LK；卡名後面括號都可能寫稀有度，例如「ガンダム(LR++)」
-const RAR_RE = /(?:^|[\s|【\]\(])(?:LK)?(LR|SR|R|U|C|P)(\+*)(?=[\s|】\)]|$)/g;
+// Card Slash 寫「LR + 2 卡名」，「+」前面有空格都要認到
+const RAR_RE = /(?:^|[\s|【\]\(])(?:LK)?(LR|SR|R|U|C|P)((?:\s?\++)?)(?=[\s|】\)]|$)/g;
 const normRar = (r) => r.replace(/^LK/, '');
 const PARALLEL = /異畫|異圖|异画|パラレル|parallel/i;
 // 活動贈品、特別收錄、鑑定卡、狀態卡等：同一卡號但係另一個版本，唔配
@@ -43,9 +45,9 @@ export function matchTitle(title) {
   if (!cands) return null;
   const rest = t.replace(m[0], ' ');
   // 標題有幾個稀有度就用「+」最多嗰個
-  const r = [...rest.matchAll(RAR_RE)].sort((a, b) => b[2].length - a[2].length)[0];
+  const r = [...rest.matchAll(RAR_RE)].map((m) => [m[1], m[2].trim()]).sort((a, b) => b[1].length - a[1].length)[0];
   if (r) {
-    const want = r[1] + r[2];
+    const want = r[0] + r[1];
     const hit = cands.filter((c) => normRar(c.rarity) === want);
     if (hit.length === 1) return hit[0].id;
     // 同一稀有度有幾款：標題冇講異畫就揀原版
@@ -125,13 +127,10 @@ for (const shop of shops.filter((s) => !s.disabled)) {
     report.push(`${shop.id}: ${rows.length} listings, ${matched} matched (${Date.now() - t0}ms)`);
   } catch (e) { keepOld(`FAILED (${e.message})`); }
 }
-// 防配錯：同一張卡有 3 個或以上報價時，貴過中位數 10 倍嗰啲多數係特別版，唔收
+// 防配錯：明顯係另一個版本嘅價錢唔收（sane-prices.mjs）
 let dropped = 0;
 for (const [id, list] of Object.entries(prices)) {
-  list.sort((a, b) => a.price - b.price);
-  if (list.length < 3) continue;
-  const mid = list[list.length >> 1].price;
-  prices[id] = list.filter((o) => o.price < 50 || o.price <= mid * 10);
+  prices[id] = sane(list.sort((a, b) => a.price - b.price));
   dropped += list.length - prices[id].length;
 }
 report.push(`outliers dropped: ${dropped}`);

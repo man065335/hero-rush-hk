@@ -6,6 +6,7 @@ import { fetchFx } from '../overseas.mjs';
 import { marketPrices } from '../market-prices.mjs';
 import { shopDays } from '../shop-days.mjs';
 import { buyPrices } from '../buy-prices.mjs';
+import { sane } from '../sane-prices.mjs';
 import { packCards, unpackCards, packPrices, unpackPrices, packHist, unpackHist, SHARDS, shardOf } from '../pack.mjs';
 
 const root = new URL('../../', import.meta.url);
@@ -161,11 +162,10 @@ export function dropOdd(prices, byId) {
     if (g[0][1].price >= 10000 || gap >= 4 || (g.length >= 10 && new Set(g.map(([id]) => byId.get(id)?.rarity)).size >= 4)) for (const [id, o] of g) fake.add(o);
   }
   for (const id of new Set(Object.keys(prices))) keep(id, (o) => !fake.has(o));
-  // 防配錯：3 個或以上報價時，貴過中位數 10 倍嘅多數係特別版；香港舖平過中位數 8 倍嘅多數係攞咗普通版嘅價
+  // 防配錯：明顯係另一個版本嘅價錢唔收（sane-prices.mjs）；3 個或以上報價時，香港舖平過中位數 8 倍嘅多數係攞咗普通版嘅價
   for (const [id, l] of Object.entries(prices)) {
-    if (l.length < 3) continue;
-    const mid = [...l].sort((a, b) => a.price - b.price)[l.length >> 1].price;
-    keep(id, (o) => (o.price < 50 || o.price <= mid * 10) && !(mid >= 200 && o.region !== 'overseas' && o.price * 8 < mid));
+    const mid = [...l].sort((a, b) => a.price - b.price)[l.length >> 1].price, ok = new Set(sane(l));
+    keep(id, (o) => ok.has(o) && !(l.length >= 3 && mid >= 200 && o.region !== 'overseas' && o.price * 8 < mid));
   }
   return n;
 }
