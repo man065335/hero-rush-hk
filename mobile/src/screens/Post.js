@@ -115,7 +115,7 @@ export default function Post({ route, navigation }) {
     // 分開 = 每款一個帖；合併 = 一個帖（影相放售認到中英文都有，就每個語言一個）
     const by = new Map(); its.forEach((r) => { const k = each ? r.k : r.l; by.set(k, [...(by.get(k) || []), r]); }); const posts = [...by.values()]; let n = 0;
     try {
-      const base = { type: f.type, condition: sell ? f.cond : null, area: f.area.trim(), contactType: f.ct, contact, nickname: f.nick.trim(), note: f.note.trim() };
+      const base = { scan: sc, type: f.type, condition: sell ? f.cond : null, area: f.area.trim(), contactType: f.ct, contact, nickname: f.nick.trim(), note: f.note.trim() };
       for (const g of posts) {
         const pics = [...cuts.filter((p) => p.k === (each ? g[0].k : '*')), ...photos].slice(0, 4), one = g.length === 1;
         if (needPhoto && !pics.length) throw new Error(`「${COND[f.cond]}」一定要放相，請加最少一張卡牌相片`);

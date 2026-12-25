@@ -28,9 +28,10 @@ appId: hk.cardprice.native.test
 - takeScreenshot: "32b-picked"
 - tapOn:
     text: "Add|Done|加入"
+# 啱啱開機嘅模擬器第一次開相試過要 90 秒以上（之後 1 至 2 秒），所以等耐啲
 - extendedWaitUntil:
     visible: "搵到 1 張卡.*"
-    timeout: 90000
+    timeout: 200000
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "33-scan-found"

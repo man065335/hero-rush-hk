@@ -52,7 +52,7 @@ export const latestSells = async () => (await api('public_listings?select=*&type
 
 export async function createListing(l) {
   const key = hex(24);
-  const id = await api('rpc/create_listing', {
+  const id = await api(l.scan ? 'rpc/create_scan_listing' : 'rpc/create_listing', { // 影相放售另外記數：supabase/usage.sql
     p_key: key, p_type: l.type, p_card_id: l.card, p_lang: l.lang, p_price: l.price, p_qty: l.qty, p_condition: l.condition || null,
     p_area: l.area || null, p_contact_type: l.contactType, p_contact: l.contact, p_nickname: l.nickname || null, p_note: l.note || null,
     p_items: l.items || null, ...(l.photos ? { p_photos: l.photos } : {}), p_game: S.gameId,
