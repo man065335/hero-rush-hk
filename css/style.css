@@ -294,7 +294,7 @@ button.ghost { background: transparent; color: var(--muted); border-color: trans
 .stick > .primary { width: 100%; min-height: 44px; border-radius: 10px; font-weight: 700; }
 #authDlg, #setDlg, #fbDlg, #ownDlg, #editDlg, #renDlg, #reportDlg, #dealDlg, #repDlg { max-width: 460px; }
 #chatDlg, #mineDlg, #dealsDlg, #followDlg, #setsDlg { max-width: 480px; overflow: hidden; }
-#postDlg, #boxDlg { max-width: 560px; }
+#postDlg, #boxDlg, #picDlg { max-width: 560px; }
 #outDlg, #bulkDlg { max-width: 660px; }
 .chatBox { display: flex; flex-direction: column; height: min(680px, 86vh); }
 .listBody { flex: 1; min-height: 0; margin: 0; padding: 12px 14px; overflow: auto; overscroll-behavior: contain; list-style: none; }
@@ -489,7 +489,7 @@ a.who { font-weight: 700; } a.who::after { content: ' ›'; }
 .bfTable td.why { cursor: pointer; line-height: 1.4; } .why b { display: block; color: var(--price); font-size: calc(13px * var(--fs, 1)); } .why small { color: var(--muted); font-size: calc(11px * var(--fs, 1)); }
 #bulkForm.scan #bfAll { display: none; } #bulkForm.scan .bfQ { width: 34px; } #bulkForm.scan [data-bf-del] { padding: 4px; line-height: 0; }
 .pfScan { display: flex; flex-direction: column; gap: 6px; } .pfScan button { min-height: 46px; border-color: var(--accent); border-radius: 10px; font-weight: 700; } .pfScan .i { margin-right: 6px; }
-#scanFoot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #scanFoot button { min-height: 44px; border-radius: 10px; font-weight: 700; } #scanFoot.sell #scanSell { order: -1; }
+:is(#scanFoot, .postFoot) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } :is(#scanFoot, .postFoot) button { min-height: 44px; border-radius: 10px; font-weight: 700; } .postFoot [data-pic] { border-color: var(--accent); } .postFoot .i { margin-right: 6px; } #picImg { width: 100%; border-radius: 10px; } #scanFoot.sell #scanSell { order: -1; }
 .bfSplit { display: flex; flex-direction: column; gap: 6px; }
 
 /* ---------- 牌組 ---------- */

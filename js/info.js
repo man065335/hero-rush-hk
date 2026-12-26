@@ -54,7 +54,7 @@ async function draw() {
       y += RH;
     });
   }
-  g.fillStyle = '#8b93a7'; g.font = `26px ${F}`; g.fillText(`${T('卡牌單卡格價網')} · ${location.host}`, 44, H - 26);
+  g.fillStyle = '#8b93a7'; g.font = `26px ${F}`; g.fillText(`${T('TCG單卡格價網')} · ${location.host}`, 44, H - 26);
   return new Promise((ok) => cv.toBlob(ok, 'image/png'));
 }
 $('#share').addEventListener('click', async (e) => {

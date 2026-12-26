@@ -9,6 +9,7 @@ import { best, card, deckRows, ensureGame, game, gameList, money, nameOf, read, 
 import { setCart } from '../cart';
 import { suggest } from '../own';
 import { COND, CONTACT, createListing, NEED_PHOTO, refreshMarket, uploadPhotos } from '../market';
+import { PostPic } from '../postpic';
 import { cutPhotos, dropScanned } from '../scanned';
 import { user } from '../auth';
 import { CH, loadInfo } from '../chat';
@@ -57,7 +58,7 @@ export default function Post({ route, navigation }) {
   const saved = read('contact', {}), me = CH.info, sc = route.params.from === 'scan', cond0 = sc ? saved.cond || 'binder' : '';
   const [items, setItems] = useState(() => { const l = S.g ? start(route.params) : []; return sc ? autoPrice(l, cond0) : l; });
   const [f, setF] = useState({ type: route.params.type || 'sell', lang: route.params.lang || S.lang, cond: cond0, area: saved.area || me.area || '', ct: saved.type || 'dm', contact: saved.type === 'dm' ? '' : saved.contact || '', nick: saved.nickname || me.nickname || '', note: '' });
-  const [split, setSplit] = useState(route.params.type !== 'want' && !(sc && items.length > 10)), [photos, setPhotos] = useState([]), [pick, setPick] = useState(false), [busy, setBusy] = useState(false);
+  const [split, setSplit] = useState(route.params.type !== 'want' && !(sc && items.length > 10)), [photos, setPhotos] = useState([]), [pick, setPick] = useState(false), [busy, setBusy] = useState(false), [pic, setPic] = useState(null);
   const [cuts, setCuts] = useState([]), [cutting, setCutting] = useState(sc), [more, setMore] = useState(!sc), [at, setAt] = useState(''); // cuts = 由原相剪返出嚟嘅相 [{ k, uri, width, height }]，k = 邊款卡，'*' = 合併放帖用
   useEffect(() => { if (!sc) return undefined; let on = true; cutPhotos(route.params.rows, (k, p) => { if (on) setCuts((l) => [...l, { ...p, k }]); }).catch(() => { if (on) toast('有啲相剪唔到，可以自己加相'); }).finally(() => { if (on) setCutting(false); }); return () => { on = false; }; }, []);
   const gameId = useRef(S.gameId);
@@ -89,6 +90,7 @@ export default function Post({ route, navigation }) {
     setItems(items.map((r) => { const s = !r.p && suggest(r.c, f.lang, f.cond); if (s) n++; return s ? { ...r, p: String(s.p) } : r; }));
     toast(n ? `已填 ${n} 款建議價，記得睇一次先放帖` : '暫時冇參考價可以填');
   };
+  const exportPic = () => (items.length ? setPic({ type: f.type, rows: items.map((r) => ({ c: card(r.c), l: r.l || f.lang, q: r.q, p: Number(r.p) || null })).filter((r) => r.c), cond: sell && COND[f.cond], area: f.area.trim(), note: f.note.trim().replace(/\s+/g, ' '), nick: f.nick.trim(), no: me.no }) : toast('請至少揀一張卡'));
   const addPhoto = async (camera) => {
     if (photos.length >= 4) return toast('每個帖最多 4 張相');
     if (!CH.info.no) { await loadInfo().catch(() => {}); if (!CH.info.no) return toast('攞唔到你嘅會員編號，請檢查網絡再試'); } // 冇編號就印唔到水印
@@ -189,7 +191,8 @@ export default function Post({ route, navigation }) {
         <Field label="備註（可留空）" value={f.note} onChangeText={set('note')} maxLength={200} multiline placeholder="例如 可換卡、多買有優惠" /></> : null}
         <Hint style={{ lineHeight: 18 }}>買家可以喺站內私訊你。如果揀其他聯絡方式，登入咗嘅會員先可以睇到。帖子 30 日後自動過期。</Hint>
       </ScrollView>
-      <View style={{ padding: 12, paddingBottom: ins.bottom + 12, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bar }}><Btn kind="primary" t={at || (cutting ? '準備緊相片…' : '放帖')} busy={busy} disabled={cutting || !items.length && sc} onPress={submit} /></View>
+      <View style={{ flexDirection: 'row', gap: 10, padding: 12, paddingBottom: ins.bottom + 12, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bar }}><Btn icon="download-outline" t="匯出圖片" onPress={exportPic} style={{ flex: 1, borderColor: C.accent }} /><Btn kind="primary" t={at || (cutting ? '準備緊相片…' : '放帖')} busy={busy} disabled={cutting || !items.length && sc} onPress={submit} style={{ flex: 1 }} /></View>
+      <PostPic d={pic} onClose={() => setPic(null)} />
       <PickCard onGame={onGame} visible={pick} onClose={() => setPick(false)} onPick={(id) => (items.some((r) => r.c === id) ? toast('呢張卡已經揀咗') : setItems((l) => [...l, { c: id, k: id, q: 1, p: '' }]))} />
     </KeyboardAvoidingView>
   );

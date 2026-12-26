@@ -32,7 +32,10 @@ if [ "$1" = play ]; then # 新功能：影低一張卡嘅詳情頁放入相簿�
   xcrun simctl io "$DEV" screenshot card.png; CW=$(sips -g pixelWidth card.png | awk '/pixelWidth/{print $2}'); CH=$(sips -g pixelHeight card.png | awk '/pixelHeight/{print $2}')
   sips -c $((CH * 27 / 100)) $((CW * 46 / 100)) --cropOffset $((CH * 12 / 100)) 1 card.png > /dev/null; sips -r 8 card.png > /dev/null; cp card.png shots/card-source.png; # 打斜 8 度，試剪相識唔識轉正
   xcrun simctl addmedia "$DEV" card.png; sleep 3
-  run play; crash; exit 0
+  run play
+  # 存咗入相簿嗰張圖攞出嚟睇
+  P=$(find ~/Library/Developer/CoreSimulator/Devices/"$DEV"/data/Media/DCIM -type f -iname '*.jp*g' -newer shots/card-source.png | tail -1); echo "saved picture: ${P:-NONE}"; [ -n "$P" ] && sips -g pixelWidth -g pixelHeight "$P" && cp "$P" shots/pic-saved.jpg
+  crash; exit 0
 fi
 run light
 xcrun simctl ui "$DEV" appearance dark; sleep 2

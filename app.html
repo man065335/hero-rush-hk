@@ -4,16 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="google-site-verification" content="9qPDLX7isK5btB9142dCueqHoS-Gb8Z5Rm5ew63vCec">
-<title>Marvel Hero Rush 單卡格價網 & 組牌工具</title>
-<meta name="description" content="Marvel Hero Rush（漫威超英擊戰）TCG 單卡比價：香港卡舖同星馬台菲海外價一次睇晒，每日更新，附價格走勢、組牌計價、匯出牌組圖同交易區。Hero Rush card price checker &amp; deck builder for Hong Kong and overseas shops.">
-<meta name="keywords" content="Marvel Hero Rush, Hero Rush TCG, 漫威超英擊戰, 單卡, 比價, 格價, 卡價, 組牌, deck builder, card prices, Hong Kong">
-<link rel="alternate" hreflang="zh-HK" href="https://herorushcardprice-hk.pages.dev/">
-<link rel="alternate" hreflang="en" href="https://herorushcardprice-hk.pages.dev/?ui=en">
-<link rel="alternate" hreflang="x-default" href="https://herorushcardprice-hk.pages.dev/">
+<title>TCG單卡格價網 & 組牌工具</title>
+<meta name="description" content="香港 TCG 單卡比價：香港卡舖同海外價一次睇晒，每日更新，附價格走勢、組牌計價、匯出圖片同玩家交易區。Hero Rush、One Piece、Gundam、Pokémon、遊戲王等 14 隻遊戲。Hong Kong TCG single card price checker &amp; deck builder.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://herorushcardprice-hk.pages.dev/">
-<meta property="og:title" content="Marvel Hero Rush 單卡格價網 &amp; 組牌工具">
-<meta property="og:description" content="香港卡舖同海外單卡價一次睇晒，每日更新。組牌計價、匯出牌組圖、交易區。">
+<meta property="og:title" content="TCG單卡格價網">
+<meta property="og:description" content="香港卡舖單卡價一次睇晒，每日更新。Hero Rush、One Piece、Pokémon、遊戲王等 14 隻遊戲，仲有價格走勢、組牌計價、影相認卡同玩家交易區。">
 <meta property="og:image" content="https://herorushcardprice-hk.pages.dev/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -25,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="卡牌格價">
+<meta name="apple-mobile-web-app-title" content="TCG單卡格價">
 <link rel="stylesheet" href="/css/style.css">
 <link rel="stylesheet" href="/css/theme.css">
 <link rel="stylesheet" href="/css/app.css">
@@ -655,7 +650,7 @@
     </div>
     <label>備註（可留空） <textarea id="pfNote" maxlength="200" rows="2" placeholder="例如 可換卡、多買有優惠"></textarea></label>
     <p class="hint">買家可以喺站內私訊你。如果揀其他聯絡方式，登入咗嘅會員先可以睇到。帖子 30 日後自動過期，過期或者落架 30 日後會清走聯絡資料；修改及落架只可以喺放帖嘅呢部機進行。</p>
-    <div class="stick"><button type="submit" class="primary" id="pfSubmit">放帖</button></div>
+    <div class="stick postFoot"><button type="button" data-pic="pf"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#download-outline"/></svg>匯出圖片</button><button type="submit" class="primary" id="pfSubmit">放帖</button></div>
   </form>
 </dialog>
 
@@ -712,8 +707,17 @@
     </div>
     <button type="button" class="ghost" id="bfMore">更多：聯絡方式、暱稱、備註</button>
     <label class="opt">備註（可留空） <textarea id="bfNote" maxlength="200" rows="2" placeholder="例如 齊卡優先、可散買"></textarea></label>
-    <div class="stick"><button type="submit" class="primary" id="bfSubmit">放帖</button></div>
+    <div class="stick postFoot"><button type="button" data-pic="bf"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#download-outline"/></svg>匯出圖片</button><button type="submit" class="primary" id="bfSubmit">放帖</button></div>
   </form>
+</dialog>
+
+<dialog id="picDlg" class="page">
+  <div class="reportForm">
+    <div class="pgBar"><button type="button" class="close" id="picClose" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#chevron-back"/></svg><svg class="i" aria-hidden="true"><use href="/img/icons.svg#close"/></svg></button><h3 tabindex="-1" autofocus>匯出圖片</h3></div>
+    <p class="hint">可以放上 WhatsApp、Facebook 或者 IG。圖入面唔會印你嘅聯絡資料，備註就會照印。</p>
+    <img id="picImg" alt="匯出圖片">
+    <div class="stick"><button type="button" class="primary" id="picGo"></button></div>
+  </div>
 </dialog>
 
 <dialog id="msgDlg" role="alertdialog" aria-labelledby="msgTitle" aria-describedby="msgText">

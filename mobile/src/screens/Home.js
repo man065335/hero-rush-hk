@@ -77,7 +77,7 @@ export default function Home({ navigation }) {
       refreshControl={<RefreshControl refreshing={busy} tintColor={C.gold} onRefresh={async () => { setBusy(true); setSells(null); await load(); setBusy(false); }} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#9f1016', padding: 12, borderBottomWidth: 2, borderColor: C.gold }}>
         <HomeLogo s={40} />
-        <View style={{ flex: 1 }}><T s={20} b c="#fff" accessibilityRole="header">卡牌格價</T><T s={11} c="#ffdcdc">香港卡舖單卡價 · 價格走勢 · 玩家交易區</T></View>
+        <View style={{ flex: 1 }}><T s={20} b c="#fff" accessibilityRole="header">TCG單卡格價</T><T s={11} c="#ffdcdc">香港卡舖單卡價 · 價格走勢 · 玩家交易區</T></View>
         <MenuBtn light top={66} />
       </View>
       <T s={17} b style={{ margin: 12, marginTop: 14, marginBottom: 10 }}>揀卡牌遊戲</T>
