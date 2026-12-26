@@ -58,6 +58,7 @@ def battle():
     tab('牌組'); time.sleep(1); shot('deck'); tap('^同電腦打', wait=4); shot('battle-setup'); seek('^開始對戰$'); shot('battle-setup-2'); tap('^開始對戰$', wait=4)
     t = time.time(); over = play(26); print('BATTLE 26 steps', round(time.time() - t, 1), 's', 'over' if over else 'going'); shot('battle-later')
     if not over:  # 離開再返嚟，要接得返同一局
+        if seen('^關閉$'): back()  # 啱啱停喺張卡嘅選項：返回鍵會先收埋佢，再撳先離開牌局
         a = score(); back(); find('^同電腦打'); tap('^同電腦打', wait=3); find('^繼續上一局$'); shot('battle-resume'); tap('^繼續上一局$', wait=5); b = score(); print('RESUME', a == b, a, b); shot('battle-resumed')
     m = ui().get('menu')
     if m: hit(m[0]); shot('battle-menu'); maybe('^認輸，結束呢局$'); shot('battle-quit'); maybe('^結束$', wait=3)
@@ -78,6 +79,8 @@ def scan():  # 影低 App 自己嘅卡牌詳情當相，再由相簿揀返
     pick('found')
     # 放售：價錢自動填、由原相剪返張卡出嚟（要轉正）；未登入都睇到，撳放帖先叫登入
     tap('^直接放售（1 張）$', wait=3); find('^影相放售$'); find('^移除卡相 1$', 60); time.sleep(2); shot('sell-form'); print('SELL PRICE', [t for t, d, b in nodes() if t.startswith('建議 HK')])
+    # 匯出圖片：卡圖載入齊 → 系統分享頁 → 返嚟張表格仲喺度
+    tap('^匯出圖片$', wait=2); find('^分享$', 60); time.sleep(2); shot('pic-preview'); tap('^分享$', last=True, wait=6); shot('pic-share'); back(); tap('^關閉$', last=True); find('^移除卡相 1$')
     tap('^放帖$', last=True); find('^登入 ID 或電郵$'); shot('sell-login'); back(); find('^移除卡相 1$'); back()
     tap('^加入卡冊（', wait=1); shot('scan-added'); find('^總值'); find('BP01-001')
     # One Piece 索引最大（2.3 MB）：載入到、唔死機，亦唔可以將 Hero Rush 卡亂認
@@ -95,5 +98,10 @@ for f in (battle, scan):  # 一樣唔得都試埋另一樣
             gms = go == 1 and 'depends on provider com.google.android.gms' in sh('logcat -d -b events'); print('PLAY SERVICES RESTARTED, again' if gms else 'FAILED', f.__name__); fresh(); once.clear()
             if gms: sh('logcat -b events -c'); continue
             bad.append(f.__name__); break
+# 匯出嗰張圖攞出嚟睇（App 自己嘅暫存，要 root）
+adb('root'); time.sleep(5); adb('wait-for-device')
+for d in (f'/data/data/{PKG}/cache', f'/sdcard/Android/data/{PKG}/cache'):
+    p = sh(f'ls -t {d} | grep ReactNative-snapshot').split(); print('PIC', d, p[:2])
+    if p: open('shots/pic-out.jpg', 'wb').write(adb('exec-out', 'cat', f'{d}/{p[0]}'))
 if bad: why(); sys.exit('唔得：' + '、'.join(bad))
 finish()

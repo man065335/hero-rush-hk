@@ -62,8 +62,8 @@ export const MATCH = {
   follow: ['你追蹤嘅賣家有 # 個放售帖', (l) => l.type === 'sell' && follows(l.seller)],
 };
 
-// 放售建議價：卡舖最低價同其他玩家最低價，揀平嗰個；唔係美品就再減（同網站 js/market.js 一致）
-const COND_RATE = { offcenter: 0.9, binder: 0.7, near: 0.9, played: 0.7 };
+// 放售建議價：卡舖最低價同其他玩家最低價，揀平嗰個；有大細邊再減一成，美品同入簿品唔減（同網站 js/market.js 一致）
+const COND_RATE = { offcenter: 0.9, near: 0.9, played: 0.7 };
 export function suggest(id, lang, cond) {
   const q = quote(S.gameId, id, lang), shop = q?.p;
   const ps = S.g.listings.filter((l) => l.type === 'sell' && l.lang === lang && !isMine(l)).flatMap(itemsOf).filter((it) => it.c === id && it.p && !(shop && it.p < shop / 2)).map((it) => it.p); // 平過卡舖一半：當佢亂開價
@@ -72,7 +72,7 @@ export function suggest(id, lang, cond) {
   const v = Math.min(shop || Infinity, player || Infinity) * (COND_RATE[cond] || 1), p = Math.max(1, v >= 20 ? Math.round(v) : Math.round(v * 2) / 2), buy = buys(id, lang)[0]?.p;
   return {
     p, os: q?.os && !player,
-    why: [shop && `${q.os ? '海外參考價' : '卡舖最低'} HK$${shop}`, player && `其他玩家最低 HK$${player}`, buy && (buy > p && !COND_RATE[cond] ? `卡舖收 HK$${buy}，高過建議價，可以考慮直接賣俾卡舖` : `卡舖收 HK$${buy}`), COND_RATE[cond] && `${COND[cond]}減 ${Math.round((1 - COND_RATE[cond]) * 100)}%`].filter(Boolean).join(' · '),
+    why: [shop && `${q.os ? '海外參考價' : '卡舖最低'} HK$${shop}`, player && `其他玩家最低 HK$${player}`, buy && (buy > p && (!cond || cond === 'mint') ? `卡舖收 HK$${buy}，高過建議價，可以考慮直接賣俾卡舖` : `卡舖收 HK$${buy}`), COND_RATE[cond] && `${COND[cond]}減 ${Math.round((1 - COND_RATE[cond]) * 100)}%`].filter(Boolean).join(' · '),
   };
 }
 

@@ -1,19 +1,20 @@
 {
   "expo": {
-    "name": "卡牌格價（測試）",
+    "name": "TCG單卡格價（測試）",
     "slug": "cardprice",
-    "version": "0.24.2",
+    "version": "0.25.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "hk.cardprice.native.test",
-      "buildNumber": "20",
+      "buildNumber": "21",
       "infoPlist": {
         "CFBundleDevelopmentRegion": "zh-Hant-HK",
         "CFBundleLocalizations": ["zh-Hant-HK"],
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryAddUsageDescription": "用嚟將匯出嘅圖片存入你嘅相簿"
       }
     },
     "android": {
@@ -27,7 +28,7 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 24
+      "versionCode": 25
     },
     "web": {
       "favicon": "./assets/favicon.png"

@@ -30,7 +30,7 @@ export function StampHost() {
           <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize: big, fontWeight: '800', color: 'rgba(255,255,255,0.28)', textShadowColor: 'rgba(0,0,0,0.25)', textShadowOffset: { width: px * 2, height: px * 2 }, textShadowRadius: px * 3, transform: [{ rotate: '-26deg' }] }}>{txt}</Text>
         </View>
         <View style={{ position: 'absolute', right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', paddingHorizontal: small * 0.6, paddingVertical: small * 0.35 }}>
-          <Text allowFontScaling={false} style={{ fontSize: small, fontWeight: '700', color: '#fff' }}>會員 {txt} · 卡牌單卡格價網</Text>
+          <Text allowFontScaling={false} style={{ fontSize: small, fontWeight: '700', color: '#fff' }}>會員 {txt} · TCG單卡格價網</Text>
         </View>
       </View>
     </View>

@@ -27,7 +27,7 @@ export default function Checkout({ route, navigation }) {
     by.get(k).rows.push(r);
   });
   const ver = (r) => GAMES[r.g].langs[sellerOf(r)?.post.lang];
-  const msg = (rows) => ['你好，我喺「卡牌格價」見到你放售，想買：',
+  const msg = (rows) => ['你好，我喺「TCG單卡格價網」見到你放售，想買：',
     ...rows.map((r) => { const c = cardOf(r), p = priceOf(r); return `${r.q}× ${GAMES[r.g].short} ${c?.number || r.c} ${c?.rarity || ''} ${titleOf(r)}（${ver(r)}）${p ? ' ' + money(p * r.q) : ''}`; }),
     `合共 ${money(cartSum(rows))}`, '請問仲有冇貨？點樣交收？'].join('\n');
   const talk = (g) => {

@@ -47,7 +47,7 @@ const ShareCard = ({ innerRef, game, w }) => (
         ))}
       </View>
     ))}
-    <T s={10} c="#8b93a7" style={{ padding: 14 }}>卡牌單卡格價網 · {SITE.replace('https://', '')}</T>
+    <T s={10} c="#8b93a7" style={{ padding: 14 }}>TCG單卡格價網 · {SITE.replace('https://', '')}</T>
   </View>
 );
 

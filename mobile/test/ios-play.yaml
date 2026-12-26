@@ -43,6 +43,35 @@ appId: hk.cardprice.native.test
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: "33b-sell-form"
+# 匯出圖片：卡圖載入齊 → 系統分享頁 → 儲存影像（冇相簿權限說明嘅話，呢步會閃退）→ 返嚟張表格仲喺度
+- tapOn: "匯出圖片"
+- extendedWaitUntil:
+    visible: "分享或者儲存"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: "33d-pic-preview"
+- tapOn: "分享或者儲存"
+- extendedWaitUntil:
+    visible: "儲存影像|Save Image"
+    timeout: 40000
+- takeScreenshot: "33e-pic-share"
+- tapOn: "儲存影像|Save Image"
+- tapOn:
+    text: "允許|Allow|好|OK"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: "33f-pic-saved"
+- extendedWaitUntil:
+    visible: "分享或者儲存"
+    timeout: 20000
+- tapOn:
+    text: "關閉"
+    index: 1
+- extendedWaitUntil:
+    visible: "移除卡相 1"
+    timeout: 20000
 - tapOn: "放帖"
 - extendedWaitUntil:
     visible: "登入 ID 或電郵"
