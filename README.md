@@ -1,4 +1,4 @@
-# 卡牌單卡格價網 & 組牌工具
+# TCG單卡格價網 & 組牌工具
 
 網站：**https://herorushcardprice-hk.pages.dev**
 

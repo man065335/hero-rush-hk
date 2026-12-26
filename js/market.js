@@ -62,7 +62,7 @@ const Market = !GAME.trade ? undefined : (() => {
     g.font = `800 ${big}px ${F}`; g.lineWidth = big / 22; g.strokeStyle = 'rgba(0,0,0,.18)'; g.fillStyle = 'rgba(255,255,255,.26)';
     g.strokeText(txt, 0, 0); g.fillText(txt, 0, 0);
     g.restore(); g.save();
-    const line = `會員 ${txt} · 卡牌單卡格價網`;
+    const line = `會員 ${txt} · TCG單卡格價網`;
     g.font = `700 ${small}px ${F}`; g.textAlign = 'right'; g.textBaseline = 'bottom';
     const w = g.measureText(line).width;
     g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(W - w - small * 1.2, H - small * 1.8, w + small * 1.2, small * 1.8);
@@ -591,7 +591,7 @@ const Market = !GAME.trade ? undefined : (() => {
     const ver = (r) => verOf(r.g, sellerOf(r).post.lang), num = (r) => cardOf(r)?.number || r.c, rar = (r) => cardOf(r)?.rarity || '';
     const line = (r) => { const p = priceOf(r); return `<li><span>${r.q}× ${esc(num(r))} ${rarTag(rar(r))} ${esc(nameOf(r))} <span class="tag">${esc(gameTitle(r.g))}</span>${r.l && sellerOf(r) ? ` <span class="tag">${ver(r)}</span>` : ''}</span><b>${p ? money(p * r.q) : T('暫無報價')}</b></li>`; };
     groups.forEach((g) => {
-      g.text = [T('你好，我喺「卡牌單卡格價網」見到你放售，想買：'),
+      g.text = [T('你好，我喺「TCG單卡格價網」見到你放售，想買：'),
         ...g.rows.map((r) => { const p = priceOf(r); return `${r.q}× ${gameTitle(r.g)} ${num(r)} ${rar(r)} ${nameOf(r)}（${ver(r)}）${p ? ' ' + money(p * r.q) : ''}`; }),
         T('合共 {m}', { m: money(cartSum(g.rows)) }), T('請問仲有冇貨？點樣交收？')].join('\n');
     });
@@ -666,8 +666,8 @@ const Market = !GAME.trade ? undefined : (() => {
     condChanged('pf');
     showSuggest();
   }
-  // ---------- 放售建議價：卡舖最低價同其他玩家最低價，揀平嗰個；唔係美品就再減 ----------
-  const COND_RATE = { offcenter: 0.9, binder: 0.7, near: 0.9, played: 0.7 };
+  // ---------- 放售建議價：卡舖最低價同其他玩家最低價，揀平嗰個；有大細邊再減一成，美品同入簿品唔減 ----------
+  const COND_RATE = { offcenter: 0.9, near: 0.9, played: 0.7 };
   function suggest(id, lang, cond) {
     const q = Own.quote(GAME_ID, id, lang), shop = q?.p;
     const ps = all.filter((l) => l.type === 'sell' && l.lang === lang && !isMine(l.id)).flatMap(itemsOf).filter((it) => it.c === id && it.p && !(shop && it.p < shop / 2)).map((it) => it.p); // 平過卡舖一半：當佢亂開價
@@ -676,7 +676,7 @@ const Market = !GAME.trade ? undefined : (() => {
     const p = Math.min(shop || Infinity, player || Infinity) * (COND_RATE[cond] || 1);
     return { p: Math.max(1, p >= 20 ? Math.round(p) : Math.round(p * 2) / 2), shop, player, os: q?.os };
   }
-  const whyOf = (s, id, lang, cond) => { const buy = Own.buys(GAME_ID, id, lang)[0]; return [s.shop && T(s.os ? '海外參考價 {p}' : '卡舖最低 {p}', { p: 'HK$' + s.shop }), s.player && T('其他玩家最低 {p}', { p: 'HK$' + s.player }), buy && T(buy.p > s.p && !COND_RATE[cond] ? '卡舖收 {p}，高過建議價，可以考慮直接賣俾卡舖' : '卡舖收 {p}', { p: 'HK$' + buy.p }), COND_RATE[cond] && T('{c}減 {n}%', { c: COND[cond], n: Math.round((1 - COND_RATE[cond]) * 100) })].filter(Boolean).join(' · '); };
+  const whyOf = (s, id, lang, cond) => { const buy = Own.buys(GAME_ID, id, lang)[0]; return [s.shop && T(s.os ? '海外參考價 {p}' : '卡舖最低 {p}', { p: 'HK$' + s.shop }), s.player && T('其他玩家最低 {p}', { p: 'HK$' + s.player }), buy && T(buy.p > s.p && (!cond || cond === 'mint') ? '卡舖收 {p}，高過建議價，可以考慮直接賣俾卡舖' : '卡舖收 {p}', { p: 'HK$' + buy.p }), COND_RATE[cond] && T('{c}減 {n}%', { c: COND[cond], n: Math.round((1 - COND_RATE[cond]) * 100) })].filter(Boolean).join(' · '); };
   // 出售要揀卡況；美品、有大細邊要放相。回傳仲欠啲咩，齊晒就係空字串
   const condMissing = (p) => {
     const v = $(`#${p}Cond`).value;
@@ -816,6 +816,50 @@ const Market = !GAME.trade ? undefined : (() => {
     const total = its.reduce((a, it) => a + (it.p || 0) * it.q, 0);
     $('#bfSummary').textContent = T(sc ? '共 {k} 款、{n} 張' : '已揀 {k} 款、共 {n} 張', { k: its.length, n: its.reduce((a, it) => a + it.q, 0) }) + (total ? T('，合共 {m}', { m: money(total) }) : '');
   }
+  // ---------- 匯出圖片：將表格入面嘅卡、價錢、卡況、交收、備註砌做一張圖，放去其他地方用（App：mobile/src/postpic.js 一致）。唔會印聯絡資料 ----------
+  const hkd = (n) => Cur.fmt(n, 'HKD');
+  function picData(p) { // pf = 一張卡嘅表格，bf = 一次過放
+    const v = (k) => $(`#${p}${k}`).value.trim(), id = p === 'pf' && resolveId(v('Card').split(/\s+/)[0]), type = v('Type');
+    const rows = p === 'bf' ? bulkItems() : id ? [{ c: id, q: Number(v('Qty')) || 1, p: Number(v('Price')) || null }] : [];
+    return { type, rows: rows.map((r) => ({ ...r, l: r.l || v('Lang'), c: S.byId.get(r.c) })), cond: type === 'sell' && COND[v('Cond')], area: v('Area'), note: v('Note').replace(/\s+/g, ' '), nick: v('Nick') };
+  }
+  async function drawPost({ type, rows, cond, area, note, nick }) {
+    const W = 1080, P = 36, G = 18, n = rows.length, cols = n < 4 ? n : n === 4 ? 2 : n < 10 ? 3 : n < 17 ? 4 : n < 31 ? 5 : 6;
+    const cw = Math.min(480, (W - P * 2 - G * (cols - 1)) / cols), ch = cw * 1.4, ps = Math.max(24, Math.min(40, cw / 8)), ts = Math.max(15, Math.min(24, cw / 14)), rh = ch + ps + ts * 3.2 + 30, x0 = (W - cols * cw - G * (cols - 1)) / 2;
+    const ims = await Promise.all(rows.map(({ c, l }) => { const u = (l === 'zh' && c.imageUrlZh) || c.imageUrl; return u ? loadImg(HR_IMG(u)) : null; }));
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'), langs = [...new Set(rows.map((r) => r.l))], total = rows.every((r) => r.p) ? rows.reduce((a, r) => a + r.p * r.q, 0) : 0;
+    const put = (t, x, y, s, c, b, max) => { do g.font = `${b ? 'bold ' : ''}${s}px ${FONT}`; while (max && g.measureText(t).width > max && --s > 13); g.fillStyle = c; max ? fitText(g, t, x, y, max) : g.fillText(t, x, y); };
+    const lines = (t) => { g.font = `28px ${FONT}`; const o = ['']; for (const k of t) { if (g.measureText(o.at(-1) + k).width > W - P * 2 - 210) o.push(''); o[o.length - 1] += k; } return o; };
+    const info = [[T('卡況'), cond], [T('交收'), area], [T('備註'), note]].filter((x) => x[1]).map(([k, t]) => [k, lines(t)]);
+    const top = 180, end = top + Math.ceil(n / cols) * rh, box = info.length && info.reduce((a, x) => a + x[1].length * 40, 0) + 34;
+    cv.width = W; cv.height = Math.round(end + box + 104);
+    g.fillStyle = '#0f1117'; g.fillRect(0, 0, W, cv.height);
+    const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#b31217'); gr.addColorStop(1, '#e23636'); g.fillStyle = gr; g.fillRect(0, 0, W, 144); g.fillStyle = '#f5c518'; g.fillRect(0, 144, W, 6);
+    put(GAME.logo, P, 46, 24, '#fff', 1); put(T(type === 'sell' ? '放售卡牌' : '徵求卡牌'), P, 112, 54, '#fff', 1);
+    g.textAlign = 'right'; put(T('{k} 款 · {n} 張', { k: n, n: rows.reduce((a, r) => a + r.q, 0) }), W - P, 62, 32, '#fff', 1);
+    put([langs.length < 2 && Object.keys(GAME.langs).length > 1 && LANG_LABEL[langs[0]], n > 1 && total && T('合共 {m}', { m: hkd(total) })].filter(Boolean).join(' · '), W - P, 108, 28, '#fff'); g.textAlign = 'left';
+    rows.forEach((r, i) => {
+      const x = x0 + (i % cols) * (cw + G), y = top + Math.floor(i / cols) * rh, rar = r.c.rarity || '';
+      if (ims[i]) g.drawImage(ims[i], x, y, cw, ch); else { g.fillStyle = '#20242f'; g.fillRect(x, y, cw, ch); put(r.c.number || '', x + 10, y + 30, ts, '#8b93a7', 0, cw - 20); }
+      if (r.q > 1) { g.fillStyle = '#e23636'; roundRect(g, x + cw - 72, y + ch - 50, 64, 42, 21); g.fill(); g.textAlign = 'center'; put('×' + r.q, x + cw - 40, y + ch - 20, 26, '#fff', 1); g.textAlign = 'left'; }
+      let ty = y + ch + ps + 4; put(!r.p ? T(type === 'sell' ? '未定價' : '可議') : r.q > 1 ? T('{p} / 張', { p: hkd(r.p) }) : hkd(r.p), x, ty, ps, '#f5c518', 1, cw);
+      ty += ts * 1.6; g.font = `bold 14px ${FONT}`; const rw = rar ? g.measureText(rar).width + 20 : 0; put(r.c.number || r.c.id, x, ty, ts, '#8b93a7', 0, cw - rw); rarBadge(g, rar, x + Math.min(g.measureText(r.c.number || r.c.id).width, cw - rw) + 8, ty - 17);
+      put((langs.length > 1 ? LANG_LABEL[r.l] + ' · ' : '') + name(r.c), x, ty + ts * 1.6, ts, '#e8eaf0', 1, cw);
+    });
+    if (box) { g.fillStyle = '#181b24'; roundRect(g, P, end, W - P * 2, box, 14); g.fill(); let y = end + 46; for (const [k, l] of info) { put(k, P + 24, y, 26, '#8b93a7', 0, 150); for (const t of l) { put(t, P + 186, y, 28, '#e8eaf0'); y += 40; } } }
+    const no = Settings.info().no; put([nick, no && T('會員 {n}', { n: 'M' + no }), new Date().toLocaleDateString(UI === 'en' ? 'en-GB' : 'zh-HK')].filter(Boolean).join(' · '), P, cv.height - 60, 24, '#8b93a7');
+    put(`${T('TCG單卡格價網')} · ${location.host}`, P, cv.height - 26, 24, '#8b93a7');
+    return new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.92));
+  }
+  let picFile = null; const picShare = () => matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [picFile] }); // 手機開分享選單（可以儲存入相簿），電腦就下載
+  async function exportPic(b) {
+    const d = picData(b.dataset.pic); if (!d.rows.length) return toast(T(b.dataset.pic === 'pf' ? '請由清單揀選卡牌' : '請至少揀一張卡'));
+    b.disabled = true; toast(T('正在生成圖片…'));
+    try {
+      picFile = new File([await drawPost(d)], `${GAME_ID}-${d.type}.jpg`, { type: 'image/jpeg' });
+      URL.revokeObjectURL($('#picImg').src); $('#picImg').src = URL.createObjectURL(picFile); $('#picGo').textContent = T(picShare() ? '分享或者儲存' : '下載圖片'); $('#picDlg').showModal();
+    } catch (e) { oops(T('出唔到圖，請再試'), e); } finally { b.disabled = false; }
+  }
   async function submitBulk(e) {
     e.preventDefault();
     const type = $('#bfType').value;
@@ -902,6 +946,9 @@ const Market = !GAME.trade ? undefined : (() => {
       bulkSummary();
     });
     $('#bfMore').addEventListener('click', () => $('#bulkForm').classList.add('more'));
+    document.querySelectorAll('[data-pic]').forEach((b) => b.addEventListener('click', () => exportPic(b)));
+    $('#picClose').addEventListener('click', () => $('#picDlg').close());
+    $('#picGo').addEventListener('click', () => (picShare() ? navigator.share({ files: [picFile] }).catch((e) => { if (e.name !== 'AbortError') download(picFile.name, picFile); }) : download(picFile.name, picFile)));
     $('#bfAll').addEventListener('change', (e) => { document.querySelectorAll('.bfOn').forEach((x) => { x.checked = e.target.checked; }); bulkSummary(); });
     document.querySelectorAll('[data-mk-type]').forEach((b) => b.addEventListener('click', () => {
       typeFilter = b.dataset.mkType;

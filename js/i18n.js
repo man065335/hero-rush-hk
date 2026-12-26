@@ -16,7 +16,7 @@ const UI = (() => {
 
 const EN = {
   // ---- 頁頭／分頁 ----
-  'Marvel Hero Rush 單卡格價網 & 組牌工具': 'Marvel Hero Rush Card Price Checker & Deck Builder',
+  'TCG單卡格價網 & 組牌工具': 'TCG Card Prices Hong Kong & Deck Builder',
   '單卡格價網': 'Card Prices',
   '返主頁': 'Home',
   '載入中…': 'Loading…',
@@ -125,7 +125,7 @@ const EN = {
   '✓ 已複製': '✓ Copied',
   '已聯絡，移出購物車': 'Contacted, remove from cart',
   '合共 {m}': 'Total {m}',
-  '你好，我喺「卡牌單卡格價網」見到你放售，想買：': 'Hi, I saw your listing on Card Prices and would like to buy:',
+  '你好，我喺「TCG單卡格價網」見到你放售，想買：': 'Hi, I saw your listing on TCG Card Prices and would like to buy:',
   '請問仲有冇貨？點樣交收？': 'Are they still available, and how can we meet?',
   '逐個賣家聯絡，確認有貨同交收方式。本站唔會收錢，亦唔會通知賣家。': 'Contact each seller to confirm stock and hand-over. This site takes no payment and does not notify sellers.',
   '載入緊…': 'Loading…',
@@ -594,8 +594,8 @@ const EN = {
   '已填 {n} 款建議價，記得睇一次先放帖': 'Filled {n} suggested price(s). Check them before posting',
   '冇卡需要填：已經有價，或者暫時冇參考價': 'Nothing to fill: prices are already set, or there is no reference price yet',
   // ---- 主頁 ----
-  '卡牌單卡格價網': 'TCG Card Prices Hong Kong',
-  '卡牌單卡格價網 & 組牌工具 · TCG Card Prices Hong Kong': 'TCG Card Prices Hong Kong · Price Checker & Deck Builder',
+  'TCG單卡格價網': 'TCG Card Prices Hong Kong',
+  'TCG單卡格價網 & 組牌工具 · TCG Card Prices Hong Kong': 'TCG Card Prices Hong Kong · Price Checker & Deck Builder',
   '揀卡牌遊戲': 'Choose a card game',
   '寶可夢集換式卡牌': 'Pokémon TCG',
   '遊戲王 OCG': 'Yu-Gi-Oh! OCG',
@@ -630,7 +630,7 @@ const EN = {
   '價格記錄未夠日子，過幾日就會見到升幅最大嘅卡。': 'Not enough price history yet. Check back in a few days.',
   '· 價格為香港卡舖有貨最低價，只供參考；本網站與任何卡店無關。卡圖及卡名版權屬各遊戲版權持有人。': '· Prices are the lowest in-stock price at Hong Kong shops, for reference only. This site is not affiliated with any shop. Card images and names belong to their respective owners.',
   // ---- 行情頁 ----
-  '升跌榜、發售日曆、卡舖地圖 · 卡牌單卡格價網': 'Price Movers, Release Calendar & Shop Map · TCG Card Prices Hong Kong',
+  '升跌榜、發售日曆、卡舖地圖 · TCG單卡格價網': 'Price Movers, Release Calendar & Shop Map · TCG Card Prices Hong Kong',
   '卡舖': 'Shops',
   '出圖分享': 'Share as image',
   '出緊圖…': 'Making image…',
@@ -733,7 +733,7 @@ const EN = {
   '或者用電郵收登入連結（唔使密碼）': 'Or get a login link by email (no password needed)',
   '買家可以喺站內私訊你。如果揀其他聯絡方式，登入咗嘅會員先可以睇到。帖子 30 日後自動過期，過期或者落架 30 日後會清走聯絡資料；修改及落架只可以喺放帖嘅呢部機進行。': 'Buyers can message you on this site. If you choose another contact method, only logged-in members can see it. Listings expire after 30 days, and contact details are erased 30 days after a listing expires or is taken down. You can only edit or take down a listing on the device you posted it from.',
   // ---- 同電腦打 Hero Rush（用卡面嘅官方英文字眼） ----
-  '同電腦打 Hero Rush（試用）· 卡牌單卡格價網': 'Play Hero Rush vs Computer (trial) · Card Prices', '同電腦打（試用）': 'Play vs computer (trial)', '返去牌組': 'Back to deck',
+  '同電腦打 Hero Rush（試用）· TCG單卡格價網': 'Play Hero Rush vs Computer (trial) · Card Prices', '同電腦打（試用）': 'Play vs computer (trial)', '返去牌組': 'Back to deck',
   '用呢副牌同電腦打一局，免費，唔使登入。': 'Play this deck against the computer. Free, no login needed.', '電腦': 'Computer', '你': 'You', '先鋒': 'Front', '側翼': 'Wing', '後衛': 'Back', '基地': 'Base', '手牌': 'Hand', '撤退區': 'Retreat', '虛空區': 'Void', '卡組': 'Deck', '撤退': 'Retreat', '虛空': 'Void',
   '紅色': 'Red', '黃色': 'Yellow', '藍色': 'Blue', '綠色': 'Green', '橙色': 'Orange', '紫色': 'Purple', '應對': 'COUNTER', '攔截': 'BLOCK', '連擊': 'DOUBLE ATTACK', '強襲': 'ASSAULT', '空襲': 'AIR STRIKE', '速攻': 'QUICK ATTACK', '猛襲': 'ONSLAUGHT', '戰力': 'Power',
   '你用邊副牌': 'Your deck', '電腦用邊副牌': "Computer's deck", '難度': 'Difficulty', '普通': 'Normal', '難': 'Hard', '開始對戰': 'Start', '繼續上一局': 'Resume', '唔要': 'Discard it', '你有一局未打完：{a}': 'Unfinished game: {a}', '隨機': 'Random', '六副預組抽一副': 'One of the six starter decks', '官方預組': 'Starter',
@@ -865,6 +865,10 @@ const EN = {
   '放緊 {i}／{n}…': 'Posting {i} of {n}…',
   '放咗 {n} 個帖，仲有 {m} 個未放': '{n} posted, {m} still to go',
   '影相認卡': 'Scanning cards',
+  // ---- 放帖匯出圖片 ----
+  '匯出圖片': 'Export image', '分享或者儲存': 'Share or save', '下載圖片': 'Download image',
+  '可以放上 WhatsApp、Facebook 或者 IG。圖入面唔會印你嘅聯絡資料，備註就會照印。': 'Post it on WhatsApp, Facebook or Instagram. Your contact details are not in the picture, but your note is.',
+  '放售卡牌': 'Cards for sale', '徵求卡牌': 'Cards wanted', '{k} 款 · {n} 張': '{k} different · {n} total', '交收': 'Meet-up', '備註': 'Note', '會員 {n}': 'Member {n}',
 };
 
 function T(s, vars) {
