@@ -1,9 +1,10 @@
 'use strict';
 // 登入（Supabase Auth，直接用佢嘅 REST API，唔使額外載入程式庫）。
 // 兩種登入：
-//   * 登入 ID + 密碼：註冊要填登入 ID、密碼、電郵，Supabase 寄確認信，撳咗連結先完成註冊（要開「Confirm email」）。
+//   * 登入 ID + 密碼：註冊要填登入 ID、密碼、電郵，Supabase 寄確認碼，輸入咗先完成註冊（要開「Confirm email」）。
 //     登入時輸入 ID：先 call login_email()（資料庫核對密碼，啱先回傳電郵），再用電郵 + 密碼登入。見 supabase/login-id.sql。
-//   * 電郵登入連結：輸入電郵 → 收信撳連結 → 返嚟網站就登入咗。
+//   * 電郵登入碼：輸入電郵 → 收信 → 輸入信入面嘅數字就登入咗。
+// 兩種信都淨係得數字、冇連結：Hotmail／Outlook 會擋有 supabase.co 連結嘅信，又會自己開咗條連結令佢失效。信嘅內容喺 supabase/emails/。
 // Google 登入要喺 Supabase 開咗先會顯示。
 // 登入資料（access／refresh token）只存喺呢部機嘅瀏覽器。
 
@@ -20,7 +21,7 @@ const Auth = (() => {
     if (!res.ok) throw new Error(j?.message === 'too many attempts' ? T('試錯太多次，請 15 分鐘後再試') : j?.message || res.statusText);
     return j;
   }
-  const ERR = { invalid_credentials: '登入 ID 或密碼唔啱', user_already_exists: '呢個電郵已經註冊咗', email_exists: '呢個電郵已經註冊咗', email_not_confirmed: '電郵未確認：請先撳確認信入面嘅連結', email_address_invalid: '電郵地址唔啱', weak_password: '密碼太弱，請用最少 8 個字', same_password: '新密碼同舊密碼一樣', over_request_rate_limit: '試得太多次，請等一陣再試', over_email_send_rate_limit: '寄信次數到咗上限，請過一個鐘再試', email_address_not_authorized: '寄信服務未開通俾呢個電郵地址，請用「設定 → 回報問題」通知我哋' };
+  const ERR = { invalid_credentials: '登入 ID 或密碼唔啱', user_already_exists: '呢個電郵已經註冊咗', email_exists: '呢個電郵已經註冊咗', otp_expired: '數字唔啱或者過咗期。請用最新嗰封信嘅數字，或者撳「再寄一次」。', email_address_invalid: '電郵地址唔啱', weak_password: '密碼太弱，請用最少 8 個字', same_password: '新密碼同舊密碼一樣', over_request_rate_limit: '試得太多次，請等一陣再試', over_email_send_rate_limit: '寄信次數到咗上限，請過一個鐘再試', email_address_not_authorized: '寄信服務未開通俾呢個電郵地址，請用「設定 → 回報問題」通知我哋' };
   let session = null; // { access_token, refresh_token, expires_at, user: { id, email } }
   let refreshing = null;
   let google = false;
@@ -32,12 +33,13 @@ const Auth = (() => {
     const res = await fetch(BASE + path, { ...opt, headers: headers(opt.token) });
     const text = await res.text();
     let j = null; try { j = text ? JSON.parse(text) : null; } catch {}
-    if (!res.ok) throw new Error(T(ERR[j?.error_code] || '') || j?.msg || j?.error_description || j?.message || res.statusText);
+    const wait = /after (\d+) second/.exec(j?.msg || '')?.[1]; // 同一個電郵一分鐘先可以寄一次
+    if (!res.ok) throw Object.assign(new Error((wait ? T('請等 {n} 秒先再寄', { n: wait }) : T(ERR[j?.error_code] || '')) || j?.msg || j?.error_description || j?.message || res.statusText), { code: j?.error_code });
     return j;
   }
   function save(s) {
     session = s;
-    if (s) localStorage.setItem(STORE, JSON.stringify(s)); else localStorage.removeItem(STORE);
+    if (s) { localStorage.setItem(STORE, JSON.stringify(s)); setPend(null); } else localStorage.removeItem(STORE);
     renderBtn();
     listeners.forEach((f) => f(user()));
   }
@@ -79,12 +81,20 @@ const Auth = (() => {
   }
   const user = () => session?.user || null;
 
-  async function sendLink(email) {
-    await call(`/otp?redirect_to=${encodeURIComponent(back())}`, { method: 'POST', body: JSON.stringify({ email, create_user: true }) });
+  // 等緊用戶輸入確認碼：{ email, id（註冊時填嘅登入 ID）, up（註冊未完成）, msg }。
+  // 存喺 sessionStorage：手機轉去睇信再返嚟，頁面重新載入咗都接得返；登入咗、收咗個分頁就冇
+  let pend = null;
+  function setPend(p) {
+    pend = p;
+    if (p) sessionStorage.setItem('hr_code', JSON.stringify(p)); else sessionStorage.removeItem('hr_code');
   }
-  // 註冊：寄確認信，撳信入面連結返嚟網站就登入咗（fromLink）
+  const sendCode = (email, up) => (up
+    ? call('/resend', { method: 'POST', body: JSON.stringify({ type: 'signup', email }) })
+    : call(`/otp?redirect_to=${encodeURIComponent(back())}`, { method: 'POST', body: JSON.stringify({ email, create_user: true }) }));
+  const verify = async (email, token) => save(toSession(await call('/verify', { method: 'POST', body: JSON.stringify({ type: 'email', email, token }) })));
+  // 註冊：寄確認碼。回傳 true = 要等用戶輸入確認碼
   async function signUp(id, pw, email) {
-    if (!(await rpc('login_id_available', { p_id: id }))) throw new Error(T('呢個登入 ID 已經有人用'));
+    if (!(await rpc('login_id_available', { p_id: id }))) throw new Error(T('呢個登入 ID 已經有人用。如果係你啱啱註冊嘅，去「登入」輸入返 ID 同密碼，就可以攞過確認碼。'));
     const j = await call(`/signup?redirect_to=${encodeURIComponent(back())}`, { method: 'POST', body: JSON.stringify({ email, password: pw, data: { login_id: id } }) });
     if (j?.access_token) save(toSession(j)); // Supabase 冇開電郵確認嘅情況
     return !j?.access_token;
@@ -93,7 +103,8 @@ const Auth = (() => {
   async function signIn(id, pw) {
     const email = id.includes('@') ? id : await rpc('login_email', { p_id: id, p_password: pw });
     if (!email) throw new Error(T('登入 ID 或密碼唔啱'));
-    save(toSession(await call('/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password: pw }) })));
+    try { save(toSession(await call('/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password: pw }) }))); }
+    catch (e) { throw Object.assign(e, { email }); } // 未確認電郵：對話框要知寄去邊
   }
   async function setPassword(pw) {
     await call('/user', { method: 'PUT', token: await token(), body: JSON.stringify({ password: pw }) });
@@ -134,8 +145,25 @@ const Auth = (() => {
     $('#authWhy').hidden = !why;
     setMode('in');
     $('#authGoogle').hidden = !google;
-    $('#authSent').hidden = $('#authMsg').hidden = true;
+    showCode();
     $('#authDlg').showModal();
+  }
+  // 有嘢等緊確認就出輸入確認碼嗰版，否則出登入／註冊
+  function showCode() {
+    $('#authIn').hidden = !!pend; $('#authCodeForm').hidden = !pend;
+    if (pend) $('#authCodeMsg').textContent = pend.msg;
+  }
+  function askCode(p) { setPend(p); $('#authCodeForm').reset(); showCode(); $('#authCode').focus(); }
+  let until = 0, timer;
+  function coolDown() { // 寄完要等一分鐘先可以再寄
+    until = Date.now() + 60e3;
+    clearInterval(timer);
+    const f = () => {
+      const n = Math.ceil((until - Date.now()) / 1000), b = $('#authResend');
+      b.disabled = n > 0; b.textContent = n > 0 ? T('再寄一次（{n}）', { n }) : T('再寄一次');
+      if (n <= 0) clearInterval(timer);
+    };
+    timer = setInterval(f, 1000); f();
   }
   let mode = 'in';
   function setMode(m) {
@@ -161,16 +189,17 @@ const Auth = (() => {
       const btn = $('#authPwSubmit'); btn.disabled = true;
       try {
         if (mode === 'up' && (await signUp(id, pw, email))) {
-          $('#authPwForm').reset();
-          $('#authMsg').textContent = T('確認信已經寄咗去 {e}。請撳信入面嘅連結完成註冊（可能喺垃圾郵件）；完成之後就可以用登入 ID 同密碼登入。', { e: email });
-          $('#authMsg').hidden = false;
-          return;
+          $('#authPwForm').reset(); coolDown();
+          return askCode({ email, id, up: true, msg: T('確認碼已經寄咗去 {e}，輸入信入面嗰串數字就完成註冊。如果呢個電郵之前註冊過，唔會再收到信，直接登入就得。', { e: email }) });
         }
         if (mode === 'in') await signIn(id, pw);
         $('#authPwForm').reset();
         $('#authDlg').close();
         toast(T(mode === 'up' ? '註冊成功，已登入：{e}' : '已登入：{e}', { e: user().name }));
-      } catch (err) { oops(T(mode === 'up' ? '註冊唔到' : '登入唔到'), err); }
+      } catch (err) {
+        if (err.code === 'email_not_confirmed') return askCode({ email: err.email, up: true, msg: T('呢個帳戶仲未確認電郵。輸入寄咗去 {e} 嗰串數字；搵唔到封信或者過咗一個鐘，就撳「再寄一次」。', { e: err.email }) });
+        oops(T(mode === 'up' ? '註冊唔到' : '登入唔到'), err);
+      }
       finally { btn.disabled = false; }
     });
     $('#authSetPwForm').addEventListener('submit', async (e) => {
@@ -190,17 +219,37 @@ const Auth = (() => {
       const email = $('#authEmail').value.trim();
       const btn = $('#authSend'); btn.disabled = true;
       try {
-        await sendLink(email);
-        $('#authSent').textContent = T('登入連結已經寄咗去 {e}，請喺同一部機撳信入面嘅連結（可能喺垃圾郵件）。', { e: email });
-        $('#authSent').hidden = false;
-      } catch (err) { oops(T('寄唔到登入連結'), err); }
+        await sendCode(email); coolDown();
+        askCode({ email, msg: T('登入碼已經寄咗去 {e}，輸入信入面嗰串數字就登入到。', { e: email }) });
+      } catch (err) { oops(T('寄唔到信'), err); }
       finally { btn.disabled = false; }
     });
+    $('#authCodeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = $('#authCode').value.normalize('NFKC').replace(/\D/g, ''), p = pend; // 全形數字、空格都得
+      if (code.length < 6) return toast(T('請輸入信入面嗰串數字'));
+      const btn = $('#authCodeGo'); btn.disabled = true;
+      try {
+        await verify(p.email, code);
+        $('#authDlg').close();
+        // 呢個電郵之前註冊過但未確認：Supabase 沿用第一次嘅登入 ID 同密碼，唔講用戶下次會登入唔到
+        if (p.id && p.id !== user().name) oops(T('註冊成功'), T('呢個電郵之前註冊過，所以今次填嘅登入 ID 同密碼冇用到。你而家登入緊「{a}」，想改密碼可以去「設定」。', { a: user().name }));
+        else toast(T(p.up ? '註冊成功，已登入：{e}' : '已登入：{e}', { e: user().name }));
+      } catch (err) { oops(T('確認唔到'), err); }
+      finally { btn.disabled = false; }
+    });
+    $('#authResend').addEventListener('click', async () => {
+      $('#authResend').disabled = true;
+      try { await sendCode(pend.email, pend.up); coolDown(); toast(T('已經再寄咗一次，請用最新嗰封信嘅數字')); }
+      catch (err) { $('#authResend').disabled = false; oops(T('寄唔到信'), err); }
+    });
+    $('#authCodeBack').addEventListener('click', () => { setPend(null); showCode(); });
   }
 
   async function init() {
     if (!ON) { renderBtn(); return; }
     try { session = JSON.parse(localStorage.getItem(STORE)) || null; } catch { session = null; }
+    try { pend = JSON.parse(sessionStorage.getItem('hr_code')); } catch {}
     bind();
     renderBtn();
     await fromLink();

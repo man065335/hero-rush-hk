@@ -39,6 +39,11 @@ def play(steps, acts=3):  # 照畫面撳：有得做就做，返返打完未
             first('computer'); idle += 1; time.sleep(.5)
             if idle > 40: shot('battle-stuck'); print('BATTLE STUCK', {t: v[1] for t, v in u.items()}); why(); sys.exit(1)
     return False
+def leave():  # 離開牌局返去牌組頁：開住張卡嘅選項或者其他視窗嘅話，返回鍵會先收埋佢，所以睇到牌組頁先算
+    for _ in range(4):
+        if seen('^同電腦打'): return
+        back()
+    find('^同電腦打')
 def score(): return [d for t, d, b in nodes() if re.search(r'\d+ 張$', d)]
 
 def photo(b, out='card.png', turn=0.14):  # 由畫面剪一忽，打斜 8 度做「相」（唔使裝圖片套件），放入相簿
@@ -59,12 +64,12 @@ def battle():
     t = time.time(); over = play(26); print('BATTLE 26 steps', round(time.time() - t, 1), 's', 'over' if over else 'going'); shot('battle-later')
     if not over:  # 離開再返嚟，要接得返同一局
         if seen('^關閉$'): back()  # 啱啱停喺張卡嘅選項：返回鍵會先收埋佢，再撳先離開牌局
-        a = score(); back(); find('^同電腦打'); tap('^同電腦打', wait=3); find('^繼續上一局$'); shot('battle-resume'); tap('^繼續上一局$', wait=5); b = score(); print('RESUME', a == b, a, b); shot('battle-resumed')
+        a = score(); leave(); tap('^同電腦打', wait=3); find('^繼續上一局$'); shot('battle-resume'); tap('^繼續上一局$', wait=5); b = score(); print('RESUME', a == b, a, b); shot('battle-resumed')
     m = ui().get('menu')
     if m: hit(m[0]); shot('battle-menu'); maybe('^認輸，結束呢局$'); shot('battle-quit'); maybe('^結束$', wait=3)
     # 冇網絡、難、暗黑：全部喺部機計，照樣打得
     sh('svc wifi disable'); sh('svc data disable'); sh('cmd uimode night yes'); time.sleep(4)
-    seek('^難$'); tap('^難$'); seek('^開始對戰$'); tap('^開始對戰$', wait=4); once.clear(); t = time.time(); over = play(14); print('OFFLINE HARD 14 steps', round(time.time() - t, 1), 's'); shot('battle-dark'); back()
+    seek('^難$'); tap('^難$'); seek('^開始對戰$'); tap('^開始對戰$', wait=4); once.clear(); t = time.time(); over = play(14); print('OFFLINE HARD 14 steps', round(time.time() - t, 1), 's'); shot('battle-dark'); leave()
     sh('cmd uimode night no'); sh('svc wifi enable'); sh('svc data enable'); time.sleep(8)
 def scan():  # 影低 App 自己嘅卡牌詳情當相，再由相簿揀返
     tab('比價'); find('張卡（', 60); time.sleep(4); tap('^搜尋卡名、編號或系列$'); sh('input text BP01-001'); time.sleep(3); back(); tap('^BP01-001 '); time.sleep(6); b = find('^「反物質」鋼鐵俠$'); shot('scan-source'); m = (b[3] - b[1]) // 5; photo([b[0] - m, b[1] - m, b[2] + m, b[3] + m]); back()

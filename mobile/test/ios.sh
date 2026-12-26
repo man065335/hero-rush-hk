@@ -32,9 +32,14 @@ if [ "$1" = play ]; then # 新功能：影低一張卡嘅詳情頁放入相簿�
   xcrun simctl io "$DEV" screenshot card.png; CW=$(sips -g pixelWidth card.png | awk '/pixelWidth/{print $2}'); CH=$(sips -g pixelHeight card.png | awk '/pixelHeight/{print $2}')
   sips -c $((CH * 27 / 100)) $((CW * 46 / 100)) --cropOffset $((CH * 12 / 100)) 1 card.png > /dev/null; sips -r 8 card.png > /dev/null; cp card.png shots/card-source.png; # 打斜 8 度，試剪相識唔識轉正
   xcrun simctl addmedia "$DEV" card.png; sleep 3
-  run play
-  # 存咗入相簿嗰張圖攞出嚟睇
-  P=$(find ~/Library/Developer/CoreSimulator/Devices/"$DEV"/data/Media/DCIM -type f -iname '*.jp*g' -newer shots/card-source.png | tail -1); echo "saved picture: ${P:-NONE}"; [ -n "$P" ] && sips -g pixelWidth -g pixelHeight "$P" && cp "$P" shots/pic-saved.jpg
+  LIB=~/Library/Developer/CoreSimulator/Devices/"$DEV"/data; db() { sqlite3 -readonly "$LIB/Media/PhotoData/Photos.sqlite" "select count(*) from ZASSET" 2>/dev/null || echo "?"; }
+  N0=$(db); run play; sleep 5
+  # 「儲存影像」有冇真係入到相簿：張數要多咗一張；順便攞出嚟睇
+  N1=$(db); echo "photo library: $N0 -> $N1"; [ "$N1" != "$N0" ] || { echo "Save Image did not keep the picture"; crash; exit 1; }
+  find "$LIB/Media/DCIM" -type f -print0 | xargs -0 ls -lT | tail -12
+  sqlite3 -readonly "$LIB/Library/TCC/TCC.db" "select service, auth_value from access where client = '$ID'" 2>/dev/null || true
+  xcrun simctl spawn "$DEV" log show --last 6m --style compact --predicate 'eventMessage CONTAINS "PhotosAdd" OR eventMessage CONTAINS "SaveToCameraRoll" OR eventMessage CONTAINS "CreationRequest"' 2>/dev/null | cut -c1-220 | tail -12 || true
+  P=$(find "$LIB/Media/DCIM" -type f -newer shots/card-source.png ! -iname '*.png' | tail -1); echo "saved picture: ${P:-NONE}"; [ -n "$P" ] && cp "$P" "shots/pic-saved.${P##*.}"
   crash; exit 0
 fi
 run light
