@@ -678,7 +678,8 @@ a.who { font-weight: 700; } a.who::after { content: ' ›'; }
 /* 登入 */
 .authAlt { color: var(--muted); font-size: calc(12px * var(--fs, 1)); } .authAlt summary { cursor: pointer; } .authAlt form { margin-top: 10px; }
 #authIn { display: flex; flex-direction: column; gap: 14px; }
-#authPwSubmit, #authSend, #authGoogle { width: 100%; min-height: 44px; border-radius: 10px; font-weight: 700; }
+#authPwSubmit, #authSend, #authGoogle, #authCodeForm button { width: 100%; min-height: 44px; border-radius: 10px; font-weight: 700; }
+#authCodeMsg { margin: 0; line-height: 1.6; } .reportForm #authCode { min-height: 52px; font-size: calc(24px * var(--fs, 1)); font-weight: 700; letter-spacing: .15em; text-align: center; }
 .demoNote { margin: 0 0 10px; padding: 8px 12px; border: 1px dashed var(--accent2); border-radius: 8px; background: #f5c51818; color: var(--price); font-size: calc(12px * var(--fs, 1)); }
 .formBtns { display: flex; justify-content: flex-end; gap: 8px; }
 .formBtns button { min-height: 40px; padding: 0 14px; border-radius: 10px; font-weight: 700; }
