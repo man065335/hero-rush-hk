@@ -170,7 +170,7 @@ const Market = !GAME.trade ? undefined : (() => {
       const key = newKey();
       let id;
       if (CLOUD) {
-        id = await api('rpc/create_listing', await withTs({
+        id = await api(l.scan ? 'rpc/create_scan_listing' : 'rpc/create_listing', await withTs({ // 影相放售另外記數：supabase/usage.sql
           p_key: key, p_type: l.type, p_card_id: l.card, p_lang: l.lang, p_price: l.price, p_qty: l.qty, p_condition: l.condition,
           p_area: l.area, p_contact_type: l.contactType, p_contact: l.contact, p_nickname: l.nickname, p_note: l.note,
           p_items: l.items || null, ...(l.photos ? { p_photos: l.photos } : {}), p_game: GAME_ID,
@@ -849,7 +849,7 @@ const Market = !GAME.trade ? undefined : (() => {
         if (posts.length > 1) btn.textContent = T('放緊 {i}／{n}…', { i: n + 1, n: posts.length });
         for (const x of pics) photos.push(x.name ||= await uploadOne(x.k ? await shrink(x.blob) : x.blob)); // 傳咗嘅記低名：幾個帖共用，或者失敗再撳，都唔使傳多次
         await db.create({
-          ...l, lang: its[0].l || lang, card: its[0].c, qty: Math.min(99, its.reduce((a, it) => a + it.q, 0)),
+          ...l, scan: bulkFrom === 'scan', lang: its[0].l || lang, card: its[0].c, qty: Math.min(99, its.reduce((a, it) => a + it.q, 0)),
           price: one ? its[0].p : null, items: one ? null : its.map(({ c, q, p }) => ({ c, q, p })), photos: photos.length ? photos : null,
         });
         // 放咗嘅即刻剔走：中途斷網再撳，唔會放多次

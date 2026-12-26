@@ -116,7 +116,7 @@ const Scan = (() => {
         ${x.ids.length > 1 ? `<div class="scanVers" role="group" aria-label="${T('揀版本')}">${x.ids.map((k) => { const d = S.byId.get(k); return `<button type="button" data-v="${esc(k)}" class="${k === x.id ? 'on' : ''}" aria-pressed="${k === x.id}" aria-label="${esc(`${d.number} ${d.rarity} ${nm(d, l)}`)}"><img loading="lazy" src="${pic(d, l)}" alt=""><small data-noi18n>${esc(`${setCode(d.set)} ${d.rarity}`)}</small></button>`; }).join('')}</div>` : ''}</li>`;
     }).join('');
     const n = list.reduce((a, x) => a + x.q, 0);
-    $('#scanAdd').disabled = $('#scanSell').disabled = !n; $('#scanAdd').textContent = n ? T('加入卡冊（{n} 張）', { n }) : T('加入卡冊'); $('#scanSell').textContent = n ? T('放售（{n} 張）', { n }) : T('放售');
+    $('#scanAdd').disabled = $('#scanSell').disabled = !n; $('#scanAdd').textContent = n ? T('加入卡冊（{n} 張）', { n }) : T('加入卡冊'); $('#scanSell').textContent = n ? T(sell ? '放售（{n} 張）' : '直接放售（{n} 張）', { n }) : T(sell ? '放售' : '直接放售');
     $('#scanVer').hidden = !list.some((x) => x.ids.length > 1);
   }
 
@@ -144,7 +144,7 @@ const Scan = (() => {
   // 影相放帖而家係試用期免費。之後要收費，就喺 forSell = true 呢條路加檢查（真正把關要喺資料庫做，網頁程式人人改得到）
   function open(forSell = false) {
     sell = forSell; $('#scanT').textContent = T(sell ? '影相放售（試用）' : '影相加卡（試用）'); $('#scanFree').hidden = !sell;
-    $('#scanSell').classList.toggle('primary', sell); $('#scanAdd').classList.toggle('primary', !sell); $('#scanFoot').classList.toggle('sell', sell);
+    $('#scanAdd').classList.toggle('primary', !sell); $('#scanFoot').classList.toggle('sell', sell);
     document.querySelectorAll('#scanGames a').forEach((a) => { a.href = a.pathname + '#view=scan' + (sell ? 'sell' : ''); });
     if (!GAME.scan) { $('#scanDlg').showModal(); return; }
     const L = Object.entries(GAME.langs), sel = $('#scanLang');
