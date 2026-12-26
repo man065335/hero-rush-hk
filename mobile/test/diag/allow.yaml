@@ -1,0 +1,4 @@
+appId: hk.cardprice.native.test
+---
+- tapOn:
+    text: "允許|Allow|好|OK|允許加入相片|Allow Adding Photos|Add Photos Only|Allow Full Access|允許完整取用"

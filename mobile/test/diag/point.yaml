@@ -1,0 +1,4 @@
+appId: hk.cardprice.native.test
+---
+- tapOn:
+    point: "39%,89%"

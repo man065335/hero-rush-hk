@@ -1,0 +1,3 @@
+appId: hk.cardprice.native.test
+---
+- tapOn: "儲存影像|Save Image"

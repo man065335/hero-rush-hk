@@ -16,6 +16,7 @@ if ! xcrun simctl list devices booted | grep -q "$DEV"; then # 第一次先開�
   xcrun simctl install "$DEV" "$T/Payload/App.app"
 fi
 xcrun simctl ui "$DEV" appearance light
+set +e; . test/diag/diag.sh # 臨時：查儲存影像
 crash() { ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -v -i "maestro\|xctest" || true; cp ~/Library/Logs/DiagnosticReports/*.ips shots/ 2>/dev/null || true; }
 walk() { (cd shots && maestro --device "$DEV" test "../test/ios-$1.yaml"); }
 # 新模擬器會彈一次 Siri 通知遮住返回掣，撳中就會去咗「設定」：只係呢個情況先重跑一次
