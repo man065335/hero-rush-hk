@@ -46,22 +46,28 @@ jobs:
           def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
           allprojects { buildscript { repositories { maven { url = mirror } } }; repositories { maven { url = mirror } } }
           EOF
-          cd android
-          for i in 1 2 3; do
-            ./gradlew --no-daemon --console=plain :app:assembleRelease \
-              -Pandroid.injected.signing.store.file="$KEYSTORE_FILE" -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
-              -Pandroid.injected.signing.key.alias=cardprice -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/build.log" 2>&1 && break
-            tail -60 "$RUNNER_TEMP/build.log"
-            [ $i = 3 ] && exit 1
-            grep -qE "429|Could not (GET|resolve|download)" "$RUNNER_TEMP/build.log" || exit 1
-            sleep 30
-          done
-          tail -5 "$RUNNER_TEMP/build.log"
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/emulator.apk"
+          build() {
+            for i in 1 2 3; do
+              (cd android && ./gradlew --no-daemon --console=plain :app:assembleRelease \
+                -Pandroid.injected.signing.store.file="$KEYSTORE_FILE" -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+                -Pandroid.injected.signing.key.alias=cardprice -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/build.log" 2>&1) && break
+              tail -60 "$RUNNER_TEMP/build.log"
+              [ $i = 3 ] && exit 1
+              grep -qE "429|Could not (GET|resolve|download)" "$RUNNER_TEMP/build.log" || exit 1
+              sleep 30
+            done
+            tail -5 "$RUNNER_TEMP/build.log"
+            cp android/app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/$1"
+          }
+          # 兩個版本淨係 src/config.js 嘅 TEST 唔同：模擬器逐頁測試用測試場（有假帖子），俾人裝嘅連正式場
+          sed -i.bak 's/^export const TEST = false;/export const TEST = true;/' src/config.js; grep -q '^export const TEST = true;' src/config.js
+          build emulator.apk
+          mv src/config.js.bak src/config.js; grep -q '^export const TEST = false;' src/config.js
+          build prod.apk
           # 俾手機用嘅版本：拎走模擬器先用到嘅 x86_64 部分（細好多），再重新簽名
           cd "$GITHUB_WORKSPACE"
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          cp emulator.apk tmp.apk
+          cp prod.apk tmp.apk
           zip -qd tmp.apk 'lib/x86_64/*'
           $BT/zipalign -f -P 16 4 tmp.apk cardprice-native-test.apk
           $BT/apksigner sign --ks "$KEYSTORE_FILE" --ks-key-alias cardprice --ks-pass env:KEYSTORE_PASSWORD cardprice-native-test.apk
@@ -69,7 +75,7 @@ jobs:
         working-directory: .
         run: |
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          for f in emulator.apk cardprice-native-test.apk; do
+          for f in emulator.apk prod.apk cardprice-native-test.apk; do
             ls -la $f
             $BT/apksigner verify --print-certs $f | grep SHA-256
           done
@@ -82,7 +88,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: emulator-apk
-          path: emulator.apk
+          path: |
+            emulator.apk
+            prod.apk
           retention-days: 3
   # 喺 Android 模擬器安裝，逐頁撳同影相
   emulator:
@@ -92,7 +100,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [walk, play] # 兩部機同時行，快啲
+        part: [walk, play, prod] # 三部機同時行，快啲。prod = 俾人裝嗰個版本（連正式場）
     steps:
       - uses: actions/checkout@v5
         with:

@@ -42,6 +42,12 @@ const Settings = (() => {
       $('#blockList').innerHTML = l.map((c) => `<li><span data-noi18n>${esc(c.name)}</span><button type="button" data-unblock="${esc(c.id)}">${T('解除封鎖')}</button></li>`).join('') || `<li class="hint">${T('冇封鎖任何人。喺私訊入面撳「封鎖」就會加入呢度。')}</li>`;
     } catch (err) { $('#blockList').innerHTML = ''; oops(T('操作唔成功'), err); }
   }
+  // 改電郵：填新電郵 → 輸入新舊兩個電郵各自收到嘅數字。mail = { old, to, done：舊電郵嗰串已經過咗，新嗰串打錯唔使由頭嚟過 }
+  let mail = null;
+  function mailStep(m) {
+    mail = m; $('#mailForm').hidden = !!m; $('#mailCodeForm').hidden = !m; $('#mailCodeForm').reset();
+    $('#mailOldT').textContent = m ? T('舊電郵 {e} 收到嘅數字', { e: m.old }) : ''; $('#mailToT').textContent = m ? T('新電郵 {e} 收到嘅數字', { e: m.to }) : '';
+  }
   function render() {
     const u = Auth.user();
     $('#setIn').hidden = !!u;
@@ -86,14 +92,31 @@ const Settings = (() => {
     $('#setDlg').addEventListener('close', () => { if (games.join() !== MY_GAMES.join()) setTimeout(() => location.reload(), 80); });
     $('#setPaused').addEventListener('change', (e) => setPaused(e.target.checked));
     $('#mkResume')?.addEventListener('click', () => setPaused(false));
-    $('#mailForm').addEventListener('submit', async (e) => {
+    const sendMail = async (to, b) => {
+      b.disabled = true;
+      try { const old = Auth.user().email; await Auth.setEmail(to); $('#mailForm').reset(); mailStep({ old, to, done: false }); toast(T('已經寄咗去新舊兩個電郵，請用最新嗰封信嘅數字')); }
+      catch (err) { oops(T('寄唔到信'), err); } finally { b.disabled = false; }
+    };
+    $('#mailForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const v = $('#mailNew').value.trim(), b = $('#mailGo');
       if (v.toLowerCase() === (Auth.user()?.email || '').toLowerCase()) return toast(T('新電郵同而家嘅一樣'));
-      b.disabled = true;
-      try { await Auth.setEmail(v); $('#mailForm').reset(); toast(T('確認信已經寄去新舊兩個電郵，兩封都撳咗先會改。可能喺垃圾郵件。')); }
-      catch (err) { oops(T('改唔到電郵'), err); } finally { b.disabled = false; }
+      sendMail(v, b);
     });
+    $('#mailCodeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const a = Auth.digits($('#mailOld').value), n = Auth.digits($('#mailTo').value), b = $('#mailOk');
+      if (a.length < 6 || n.length < 6) return toast(T('請輸入兩封信入面嘅數字'));
+      b.disabled = true;
+      try {
+        if (!mail.done) { await Auth.confirmEmail(mail.old, a); mail.done = true; }
+        await Auth.confirmEmail(mail.to, n);
+        mailStep(null); render(); toast(T('電郵已改做 {e}', { e: Auth.user().email }));
+      } catch (err) { oops(err.code === 'otp_expired' ? T(mail.done ? '新電郵嗰串數字唔啱' : '舊電郵嗰串數字唔啱') : T('改唔到電郵'), err); }
+      finally { b.disabled = false; }
+    });
+    $('#mailAgain').addEventListener('click', (e) => sendMail(mail.to, e.currentTarget));
+    $('#mailBack').addEventListener('click', () => mailStep(null));
     $('#blockBox').addEventListener('toggle', () => { if ($('#blockBox').open) renderBlocks(); });
     on('#blockList', async (b) => {
       b.disabled = true;
@@ -142,6 +165,7 @@ const Settings = (() => {
     });
     let uid = Auth.user()?.id;
     Auth.onChange((u) => {
+      if (!u) mailStep(null); // 唔好留低上一個人嘅電郵
       if (u?.id === uid) return;
       uid = u?.id; info = {}; showPaused();
       load().catch(() => {});

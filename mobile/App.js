@@ -18,6 +18,7 @@ import './src/mine';
 import { onReport, Toast } from './src/toast';
 import { StampHost } from './src/stamp';
 import { EngineHost } from './src/engine';
+import { HumanHost } from './src/human';
 import { afterSheet, applyTheme, closeSheets, PageBar } from './src/ui';
 import Home from './src/screens/Home';
 import Market from './src/screens/Market';
@@ -112,6 +113,7 @@ export default function App() {
           <Stack.Screen name="Seen" component={Seen} options={{ title: '瀏覽紀錄' }} />
         </Stack.Navigator>
       </NavigationContainer>
+      <HumanHost />
       <Toast />
     </SafeAreaProvider>
   );
