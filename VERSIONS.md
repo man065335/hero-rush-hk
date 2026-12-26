@@ -1,10 +1,20 @@
 # 版本紀錄
 
-最新版本喺最上面。全部只喺測試網站：https://staging.herorushcardprice-hk.pages.dev 。正式網站未改。
+最新版本喺最上面。由 v0.27.1 起，網站已經搬上正式網站：https://herorushcardprice-hk.pages.dev 。之後新功能照樣先上測試網站：https://staging.herorushcardprice-hk.pages.dev 。
 
 **點樣返去舊版本：** 每個版本喺 Git 都有同名標籤（例如 `v0.9.0`），叫我「還原去 v0.9.0」就得。標籤備份嘅係程式；資料庫入面嘅帳號、帖子、私訊唔喺入面，資料庫改動要另外還原。
 
 ---
+
+## v0.27.1（2026-12-26）搬上正式網站
+**正式網站由最初嘅 Hero Rush 單一遊戲版，一次過升級到而家呢版**：14 隻遊戲、登入同會員編號、私訊、購物車同卡冊同步、成交紀錄同評價、影相認卡、影相放售、同電腦對戰、放帖匯出圖片。
+**改動**
+- 正式網站卡圖改用圖庫（R2 自帶網址，有限速；有自己網域之後要換）。
+- 每日價錢更新改喺正式場做：朝早一次更新晒 14 隻遊戲，下晝同夜晚再更新 Hero Rush、One Piece、高達。測試網站改為抄正式場嘅資料，唔再重複抓卡舖。
+- 貼網址去 WhatsApp、Facebook 會見到新預覽圖同介紹；搜尋器介紹寫返 14 隻遊戲。
+- Riftbound 頁尾同私隱政策加咗 Riot 指定聲明。
+**舊用戶：** 舊網址、舊卡牌專頁會自動轉去新位置；瀏覽器入面嘅牌組會保留。放帖改為要登入，舊帖照留。
+**資料庫改動：** 正式資料庫行咗 13 份程式（auth、login-id、cart、messages、deals、collection、privacy、members、games、condition、settings、me、usage），用 `supabase/compare.sql` 同測試場比對過。
 
 ## v0.27.0（2026-12-26）放帖匯出圖片；入簿品唔再自動減價；改名「TCG單卡格價網」；App 0.25.0
 **新加（網站同 App 一樣）**

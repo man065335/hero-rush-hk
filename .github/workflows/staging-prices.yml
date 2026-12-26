@@ -1,0 +1,35 @@
+name: Copy prices to staging
+
+# 正式場每次更新完價錢，將同一份資料抄去測試網站（staging）。測試網站唔會自己再去抓卡舖，費事同一日抓人哋兩次。
+on:
+  workflow_run:
+    workflows: [Update prices]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: copy-to-staging
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: staging
+      - name: Copy data from main
+        run: |
+          git config user.name "price-bot"
+          git config user.email "price-bot@users.noreply.github.com"
+          git fetch --depth 1 origin main
+          git checkout FETCH_HEAD -- data hero-rush/card sitemap.xml
+          git diff --cached --quiet && exit 0
+          git commit -m "Copy prices from main $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do
+            git pull --rebase origin staging && git push origin HEAD:staging && exit 0
+            sleep 5
+          done
+          exit 1

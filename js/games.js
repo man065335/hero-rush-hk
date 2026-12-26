@@ -65,7 +65,7 @@ const GAMES = {
   riftbound: {
     title: 'Riftbound', short: 'Riftbound', zh: '符文戰場', logo: 'RIFTBOUND',
     data: '/data/riftbound/', store: 'rb_', pngKey: 'riftbound-deck', langs: { en: '英文版' }, setOrder: [], rarOrder: ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'],
-    trade: true, sorted: true, shards: true, overseasFallback: true, copyright: 'Riot Games',
+    trade: true, sorted: true, shards: true, overseasFallback: true, copyright: `Riot Games。TCG單卡格價網 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project`, // 後面嗰句係 Riot 規定要寫：https://developer.riotgames.com/policies/riftbound
   },
   lorcana: {
     title: 'Disney Lorcana TCG', short: 'Lorcana', zh: '迪士尼 Lorcana', logo: 'DISNEY LORCANA',
