@@ -69,7 +69,7 @@ export default function Scan({ navigation, route }) {
   const toPost = () => { const rows = mine.map((x) => ({ c: x.id, l: langBy(x), q: Math.min(99, x.q), src: x.src, k: scKey(x) })); if (g !== S.gameId) switchGame(g); navigation.navigate('Post', { type: 'sell', from: 'scan', rows }); };
   const btns = [
     <Btn key="own" kind={sell ? undefined : 'primary'} t={total ? `加入卡冊（${total} 張）` : '加入卡冊'} disabled={!total || busy} onPress={done} style={{ flex: 1 }} />,
-    <Btn key="sell" kind={sell ? 'primary' : undefined} t={n ? `放售（${n} 張）` : '放售'} disabled={!n || busy} onPress={toPost} style={{ flex: 1 }} />,
+    <Btn key="sell" kind="primary" t={(sell ? '放售' : '直接放售') + (n ? `（${n} 張）` : '')} disabled={!n || busy} onPress={toPost} style={{ flex: 1 }} />,
   ];
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -79,7 +79,7 @@ export default function Scan({ navigation, route }) {
         {langs.length > 1 && g !== 'hero-rush' ? <Seg value={l0} onChange={setLang} opts={langs} /> : null}
         <View style={{ flexDirection: 'row', gap: 10 }}><Btn icon="camera" t="影相" kind="primary" busy={busy} style={{ flex: 1, minHeight: 52 }} onPress={() => take(true)} /><Btn icon="images" t="揀相" disabled={busy} style={{ flex: 1, minHeight: 52 }} onPress={() => take(false)} /></View>
         {pic ? <Photo p={pic} /> : null}
-        {say ? <T accessibilityLiveRegion="polite" style={{ lineHeight: 20 }}>{say}</T> : <Hint style={{ lineHeight: 18 }}>一張相可以有幾張卡：影清楚、避開反光，每張卡都要入晒鏡。認卡喺你部機度計；撳「放售」先會將剪出嚟嘅卡相放上帖。</Hint>}
+        {say ? <T accessibilityLiveRegion="polite" style={{ lineHeight: 20 }}>{say}</T> : <Hint style={{ lineHeight: 18 }}>一張相可以有幾張卡：影清楚、避開反光，每張卡都要入晒鏡。影完可以加入卡冊，或者直接放售。認卡喺你部機度計，放售先會將剪出嚟嘅卡相放上帖。</Hint>}
         {list.map((x) => {
           const by = gameData(x.g)?.byId, c = by?.get(x.id); if (!c) return null; const l = langBy(x), v = value(x.g, x.id, l);
           return (

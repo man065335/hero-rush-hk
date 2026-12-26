@@ -36,7 +36,7 @@ appId: hk.cardprice.native.test
     timeout: 4000
 - takeScreenshot: "33-scan-found"
 # 放售：價錢自動填、由原相剪返張卡出嚟（要轉正）；未登入都睇到，撳放帖先叫登入
-- tapOn: "放售（1 張）"
+- tapOn: "直接放售（1 張）"
 - extendedWaitUntil:
     visible: "移除卡相 1"
     timeout: 60000

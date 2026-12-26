@@ -77,7 +77,7 @@ def scan():  # 影低 App 自己嘅卡牌詳情當相，再由相簿揀返
     find('^揀相$', 10); time.sleep(8); shot('camera-back'); print('FAKE SCENE', 'false card' if seen('^搵到 ') else 'ok')
     pick('found')
     # 放售：價錢自動填、由原相剪返張卡出嚟（要轉正）；未登入都睇到，撳放帖先叫登入
-    tap('^放售（1 張）$', wait=3); find('^影相放售$'); find('^移除卡相 1$', 60); time.sleep(2); shot('sell-form'); print('SELL PRICE', [t for t, d, b in nodes() if t.startswith('建議 HK')])
+    tap('^直接放售（1 張）$', wait=3); find('^影相放售$'); find('^移除卡相 1$', 60); time.sleep(2); shot('sell-form'); print('SELL PRICE', [t for t, d, b in nodes() if t.startswith('建議 HK')])
     tap('^放帖$', last=True); find('^登入 ID 或電郵$'); shot('sell-login'); back(); find('^移除卡相 1$'); back()
     tap('^加入卡冊（', wait=1); shot('scan-added'); find('^總值'); find('BP01-001')
     # One Piece 索引最大（2.3 MB）：載入到、唔死機，亦唔可以將 Hero Rush 卡亂認
