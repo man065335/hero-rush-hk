@@ -57,8 +57,11 @@ appId: hk.cardprice.native.test
     timeout: 40000
 - takeScreenshot: "33e-pic-share"
 - tapOn: "儲存影像|Save Image"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: "33e2-after-save"
 - tapOn:
-    text: "允許|Allow|好|OK"
+    text: "允許|Allow|好|OK|允許加入相片|Allow Adding Photos|Add Photos Only"
     optional: true
 - waitForAnimationToEnd:
     timeout: 5000

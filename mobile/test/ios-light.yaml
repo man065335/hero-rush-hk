@@ -590,7 +590,7 @@ appId: hk.cardprice.native.test
     timeout: 6000
 - takeScreenshot: "24h-weiss-schwarz"
 - tapOn:
-    text: "AZL/S139-001 .*"
+    text: "[A-Za-z0-9]+/[A-Za-z]+[0-9]+-.*" # 有新系列就會排第一，唔好寫死卡號
     index: 0
 - extendedWaitUntil:
     visible: "收藏"
