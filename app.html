@@ -385,17 +385,23 @@
         <p class="hint authUpOnly" hidden>註冊即表示你同意<a href="/privacy/" target="_blank" rel="noopener">私隱政策</a>。</p>
         <button class="primary" id="authPwSubmit">登入</button>
       </form>
-      <p class="ok" id="authMsg" hidden></p>
       <details class="authAlt">
-        <summary>或者用電郵收登入連結（唔使密碼）</summary>
+        <summary>或者用電郵收登入碼（唔使密碼）</summary>
         <form id="authForm">
           <label>電郵<input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
-          <button class="primary" id="authSend">寄登入連結</button>
+          <button class="primary" id="authSend">寄登入碼</button>
         </form>
-        <p class="ok" id="authSent" hidden></p>
       </details>
       <button type="button" id="authGoogle" hidden>用 Google 登入</button>
     </div>
+    <form id="authCodeForm" hidden>
+      <p class="ok" id="authCodeMsg"></p>
+      <label>信入面嘅數字<input id="authCode" required inputmode="numeric" autocomplete="one-time-code" maxlength="20"></label>
+      <button class="primary" id="authCodeGo">確認</button>
+      <p class="hint">收唔到？先睇垃圾郵件。等兩分鐘都冇，就撳「再寄一次」。</p>
+      <button type="button" id="authResend">再寄一次</button>
+      <button type="button" class="ghost" id="authCodeBack">返去登入</button>
+    </form>
   </div>
 </dialog>
 
