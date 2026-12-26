@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "TCG單卡格價（測試）",
+    "name": "TCG單卡格價",
     "slug": "cardprice",
-    "version": "0.25.0",
+    "version": "0.26.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "hk.cardprice.native.test",
-      "buildNumber": "21",
+      "buildNumber": "22",
       "infoPlist": {
         "CFBundleDevelopmentRegion": "zh-Hant-HK",
         "CFBundleLocalizations": ["zh-Hant-HK"],
@@ -28,7 +28,7 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 25
+      "versionCode": 26
     },
     "web": {
       "favicon": "./assets/favicon.png"

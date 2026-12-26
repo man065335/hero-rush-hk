@@ -1,12 +1,48 @@
 appId: hk.cardprice.native.test
 ---
-# 影相加卡、同電腦打。上一步（ios-photo.yaml）影低咗 App 自己嘅卡牌詳情頁，放咗入相簿
+# 真人驗證、影相加卡、同電腦打。上一步（ios-photo.yaml）影低咗 App 自己嘅卡牌詳情頁，放咗入相簿
 - launchApp
 - extendedWaitUntil:
     visible: "熱門單卡"
     timeout: 60000
 - tapOn:
     text: "我的, tab.*"
+# 放帖前嘅真人驗證：用測試版先有嘅兩粒掣同 Cloudflare 官方測試金鑰。背景過到；要用戶自己撳嗰陣有彈出嚟；撳取消唔會卡住
+- tapOn:
+    text: ".*設定.*"
+- scrollUntilVisible:
+    element:
+      text: "試真人驗證（要自己撳）"
+    direction: DOWN
+    timeout: 40000
+- tapOn: "試真人驗證"
+- extendedWaitUntil:
+    visible: "真人驗證：過咗 XXXX.*"
+    timeout: 45000
+- takeScreenshot: "30-human"
+- tapOn: "試真人驗證（要自己撳）"
+- extendedWaitUntil:
+    visible: "請確認你係真人"
+    timeout: 45000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "30b-human-ask"
+- tapOn: # Cloudflare 個格喺網頁入面，測試工具見唔到，所以直接撳嗰點
+    point: "19%,51%"
+- extendedWaitUntil:
+    visible: "真人驗證：過咗 XXXX.*"
+    timeout: 30000
+- takeScreenshot: "30c-human-passed"
+- tapOn: "試真人驗證（要自己撳）"
+- extendedWaitUntil:
+    visible: "請確認你係真人"
+    timeout: 45000
+- tapOn: "取消"
+- extendedWaitUntil:
+    visible: "真人驗證：未過真人驗證.*"
+    timeout: 10000
+- tapOn:
+    id: "BackButton"
 - tapOn:
     text: "影相加卡"
 - extendedWaitUntil:

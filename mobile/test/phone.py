@@ -49,9 +49,9 @@ def alert(price, name):  # 喺卡牌詳情設定減價通知；第一次會問�
     if ok: sh(f'input tap {(ok[0][0]+ok[0][2])//2} {(ok[0][1]+ok[0][3])//2}'); time.sleep(2)
     find(f'^減價通知 HK.{price}$')
 def tab(name): tap(rf'^{name}(,|$)', last=True)
-def start():  # 安裝同開 App
+def start(apk='emulator.apk'):  # 安裝同開 App
     sh('settings put global window_animation_scale 0'); sh('cmd uimode night no'); time.sleep(20)  # 等系統開機後嘅更新靜落嚟
-    print(adb('install', '-r', 'emulator.apk').decode())
+    print(adb('install', '-r', apk).decode())
     t = time.time(); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(1); shot('launch')
     find('熱門單卡', 60); print('home after', round(time.time() - t, 1), 's'); time.sleep(6); shot('home')
 def finish():  # 有冇死過、有冇 JS 錯誤

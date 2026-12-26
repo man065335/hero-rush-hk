@@ -1,10 +1,10 @@
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, GAMES, SITE } from '../config';
+import { C, GAMES, SITE, TEST } from '../config';
 import { clearSeen, favs, game, gameData, money, S, seen, switchGame, unfav, useS } from '../store';
-import { signIn, signUp, user } from '../auth';
+import { digits, sendCode, signIn, signUp, user, verifyCode } from '../auth';
 import { cartRows } from '../cart';
 import { ownRows } from '../own';
 import { CH } from '../chat';
@@ -12,7 +12,7 @@ import { isMine, itemsOf } from '../market';
 import { nowOf } from '../mine';
 import { ME, refreshMe } from '../me';
 import { Btn, Empty, Field, Hint, Icon, open, Seg, st, T } from '../ui';
-import { toast } from '../toast';
+import { oops, toast } from '../toast';
 import Header, { GameSheet } from './Header';
 import { confirm } from './Listing';
 import { CardRow, day, useGames } from './Mine';
@@ -78,7 +78,7 @@ export default function Me({ navigation }) {
       {panel('收卡', [['cart-outline', '購物車', cartRows().length, go('Trade', { tab: 'list' })], ['search-outline', '搵卡買', 0, go('Trade', { tab: 'feed' })], ['heart-outline', '徵求卡', 0, go('Post', { type: 'want' })], ['checkbox-outline', '齊卡進度', 0, go('Sets')]])}
       {panel('放卡', [['pricetag-outline', '放售', 0, go('Post', { type: 'sell' })], ['camera-outline', '影相放售', 0, go('Scan', { sell: true })], ['reader-outline', '我的帖子', mine, go('Trade', { tab: 'mine' })], ['receipt-outline', '成交紀錄', todo.ask + todo.rate, go('Deals')]])}
       {panel('', [['swap-horizontal', '切換遊戲', 0, () => setGames(true)], ['settings-outline', '設定', 0, go('Settings')], ['globe-outline', '開網站版', 0, () => open(SITE)]])}
-      <Hint style={{ lineHeight: 19 }}>測試版，連去測試場資料庫。{'\n'}價格只供參考，海外價以每日匯率換算，未計運費。{'\n'}卡圖及卡名版權屬 {game().copyright}。本 App 與任何卡店或遊戲公司無關。</Hint>
+      <Hint style={{ lineHeight: 19 }}>{TEST ? '測試版，連去測試場資料庫。\n' : ''}價格只供參考，海外價以每日匯率換算，未計運費。{'\n'}卡圖及卡名版權屬 {game().copyright}。本 App 與任何卡店或遊戲公司無關。</Hint>
       <GameSheet visible={games} onClose={() => setGames(false)} />
     </ScrollView>
     </View>
@@ -118,42 +118,68 @@ export function Seen({ navigation }) {
   return <CardList navigation={navigation} rows={rows} empty="未有紀錄。睇過嘅卡會喺呢度出現。" />;
 }
 
+let waiting = null, until = 0; // 等緊確認碼：{ email, id（註冊時填嘅登入 ID）, up（註冊未完成）, msg }；until = 幾時先可以再寄。離開呢頁再入嚟都接得返
 export function Login({ navigation }) {
   useS();
   const ins = useSafeAreaInsets();
-  const [mode, setMode] = useState('in'), [id, setId] = useState(''), [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [email, setEmail] = useState(''), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
-  const up = mode === 'up';
-  const go = async () => {
-    const name = id.trim().toLowerCase();
-    setErr('');
-    if (!name || !pw) return setErr('請填登入 ID 同密碼');
+  const [mode, setMode] = useState('in'), [id, setId] = useState(''), [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [email, setEmail] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const [pend, setPend] = useState(waiting), [code, setCode] = useState(''), [left, setLeft] = useState(0);
+  const up = mode === 'up', byMail = mode === 'mail';
+  const ask = (p) => { waiting = p; setPend(p); setCode(''); setPw(''); setPw2(''); setErr(''); };
+  const tick = () => setLeft(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
+  const sent = () => { until = Date.now() + 60e3; tick(); };
+  useEffect(() => { if (!pend) return undefined; tick(); const t = setInterval(tick, 1000); return () => clearInterval(t); }, [pend]);
+  const run = async (fn) => { setErr(''); setBusy(true); try { await fn(); } catch (e) { setErr(e.message === 'Network request failed' ? '連唔到伺服器，請檢查網絡' : e.message); } finally { setBusy(false); } };
+  const done = () => { toast(`已登入：${user().name}`); navigation.goBack(); };
+  const go = () => {
+    const name = id.trim().toLowerCase(), mail = email.trim();
+    if (!byMail && (!name || !pw)) return setErr('請填登入 ID 同密碼');
     if (up && pw !== pw2) return setErr('兩次輸入嘅密碼唔一樣');
-    if (up && !/^\S+@\S+\.\S+$/.test(email.trim())) return setErr('請填有效嘅電郵');
-    setBusy(true);
-    try {
-      if (up && (await signUp(name, pw, email.trim()))) {
-        setMsg(`確認信已經寄咗去 ${email.trim()}。撳信入面嘅連結完成註冊（可能喺垃圾郵件），之後返嚟用登入 ID 同密碼登入。`);
-        setMode('in'); setPw(''); setPw2('');
-        return;
+    if ((up || byMail) && !/^\S+@\S+\.\S+$/.test(mail)) return setErr('請填有效嘅電郵');
+    return run(async () => {
+      if (byMail) { await sendCode(mail); sent(); return ask({ email: mail, msg: `登入碼已經寄咗去 ${mail}，輸入信入面嗰串數字就登入到。` }); }
+      if (up && (await signUp(name, pw, mail))) { sent(); return ask({ email: mail, id: name, up: true, msg: `確認碼已經寄咗去 ${mail}，輸入信入面嗰串數字就完成註冊。如果呢個電郵之前註冊過，唔會再收到信，直接登入就得。` }); }
+      try { if (!up) await signIn(name, pw); } catch (e) {
+        if (e.code !== 'email_not_confirmed') throw e;
+        return ask({ email: e.email, up: true, msg: `呢個帳戶仲未確認電郵。輸入寄咗去 ${e.email} 嗰串數字；搵唔到封信或者過咗一個鐘，就撳「再寄一次」。` });
       }
-      if (!up) await signIn(name, pw);
-      toast(`已登入：${user().name}`);
-      navigation.goBack();
-    } catch (e) { setErr(e.message === 'Network request failed' ? '連唔到伺服器，請檢查網絡' : e.message); } finally { setBusy(false); }
+      done();
+    });
   };
+  const check = () => (digits(code).length < 6 ? setErr('請輸入信入面嗰串數字') : run(async () => {
+    await verifyCode(pend.email, digits(code)); waiting = null; done();
+    // 呢個電郵之前註冊過但未確認：Supabase 沿用第一次嘅登入 ID 同密碼，唔講用戶下次會登入唔到
+    if (pend.id && pend.id !== user().name) oops('註冊成功', `呢個電郵之前註冊過，所以今次填嘅登入 ID 同密碼冇用到。你而家登入緊「${user().name}」，想改密碼可以去「設定」。`);
+  }));
+  const again = () => run(async () => { await sendCode(pend.email, pend.up); sent(); toast('已經再寄咗一次，請用最新嗰封信嘅數字'); });
+  if (pend) {
+    return (
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding" keyboardVerticalOffset={ins.top + 56}>
+        <ScrollView contentContainerStyle={{ padding: 14, gap: 14 }} keyboardShouldPersistTaps="handled">
+          <T c={C.ok} style={{ lineHeight: 22 }}>{pend.msg}</T>
+          <Field big label="信入面嘅數字" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" maxLength={20} />
+          {err ? <T c={C.up} accessibilityLiveRegion="polite">{err}</T> : null}
+          <Btn kind="primary" t="確認" busy={busy} onPress={check} />
+          <Hint style={{ lineHeight: 18 }}>收唔到？先睇垃圾郵件。等兩分鐘都冇，就撳「再寄一次」。</Hint>
+          <Btn t={left ? `再寄一次（${left}）` : '再寄一次'} disabled={!!left || busy} onPress={again} />
+          <Btn kind="ghost" t="返去登入" onPress={() => { ask(null); setMode('in'); }} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    );
+  }
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding" keyboardVerticalOffset={ins.top + 56}>
       <ScrollView contentContainerStyle={{ padding: 14, gap: 14 }} keyboardShouldPersistTaps="handled">
         <Seg value={mode} onChange={(m) => { setMode(m); setErr(''); }} opts={[['in', '登入'], ['up', '註冊']]} />
-        {msg ? <View style={[st.panel, { borderColor: C.ok }]}><T style={{ lineHeight: 21 }}>{msg}</T></View> : null}
-        <Field label={up ? '登入 ID（3–20 個細楷英文、數字或 _）' : '登入 ID 或電郵'} value={id} onChangeText={setId} autoCapitalize="none" autoCorrect={false} autoComplete="username" />
+        {byMail ? null : <Field label={up ? '登入 ID（3–20 個細楷英文、數字或 _）' : '登入 ID 或電郵'} value={id} onChangeText={setId} autoCapitalize="none" autoCorrect={false} autoComplete="username" />}
         {up ? <Hint style={{ lineHeight: 18 }}>其他人唔會見到你嘅登入 ID，只會見到暱稱或者會員編號。</Hint> : null}
-        <Field label="密碼" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete={up ? 'new-password' : 'current-password'} />
+        {byMail ? null : <Field label="密碼" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete={up ? 'new-password' : 'current-password'} />}
         {up ? <Field label="再輸入一次密碼" value={pw2} onChangeText={setPw2} secureTextEntry autoCapitalize="none" autoComplete="new-password" /> : null}
-        {up ? <Field label="電郵（用嚟確認註冊，唔會公開）" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" /> : null}
+        {up || byMail ? <Field label={up ? '電郵（用嚟確認註冊，唔會公開）' : '電郵'} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" /> : null}
         {up ? <Pressable onPress={() => open(`${SITE}/privacy/`)} accessibilityRole="link"><Hint>註冊即表示你同意<Hint c={C.info}>私隱政策</Hint>。</Hint></Pressable> : null}
         {err ? <T c={C.up} accessibilityLiveRegion="polite">{err}</T> : null}
-        <Btn kind="primary" t={up ? '註冊' : '登入'} busy={busy} onPress={go} />
+        <Btn kind="primary" t={up ? '註冊' : byMail ? '寄登入碼' : '登入'} busy={busy} onPress={go} />
+        {up || byMail ? null : <Btn kind="ghost" t="或者用電郵收登入碼（唔使密碼）" onPress={() => { setMode('mail'); setErr(''); }} />}
         <Hint style={{ lineHeight: 18 }}>同網站用同一個帳戶。登入資料會加密存喺呢部手機。</Hint>
       </ScrollView>
     </KeyboardAvoidingView>

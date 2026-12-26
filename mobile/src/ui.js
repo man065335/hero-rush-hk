@@ -166,11 +166,11 @@ export function Select({ label, value, opts, onChange, style, placeholder = '', 
     </View>
   );
 }
-export function Field({ label, style, multiline, ...p }) {
+export function Field({ label, style, multiline, big, ...p }) { // big：確認碼，大字置中
   return (
     <View style={style}>
       {label ? <Hint style={{ marginBottom: 5 }}>{label}</Hint> : null}
-      <TextInput placeholderTextColor={C.muted} accessibilityLabel={label} multiline={multiline} style={[st.input, NO_OUTLINE, multiline && { minHeight: 76, textAlignVertical: 'top', paddingTop: 11 }]} {...p} />
+      <TextInput placeholderTextColor={C.muted} accessibilityLabel={label} multiline={multiline} style={[st.input, NO_OUTLINE, multiline && { minHeight: 76, textAlignVertical: 'top', paddingTop: 11 }, big && { minHeight: 52, fontSize: 24 * fs(), fontWeight: '700', letterSpacing: 3, textAlign: 'center' }]} {...p} />
     </View>
   );
 }

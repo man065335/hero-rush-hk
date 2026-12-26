@@ -5,13 +5,14 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import app from '../../app.json';
-import { C, GAMES, SITE, THEME_NAME, THEMES } from '../config';
+import { C, GAMES, SITE, TEST, THEME_NAME, THEMES } from '../config';
 import { CURRENCIES, fs, imgOf, pickGame, r2, S, save, setCur, setSize, setTheme, SIZES, useS } from '../store';
-import { setEmail, setPassword, signOut, signOutOthers, user } from '../auth';
+import { confirmEmail, digits, setEmail, setPassword, signOut, signOutOthers, user } from '../auth';
 import { blockChat, CH, loadChats, loadInfo, saveInfo, setPaused } from '../chat';
 import { Btn, Check, Field, Hint, Icon, open, Seg, Select, Sheet, st, T } from '../ui';
 import { api, deleteAccount } from '../market';
 import { stampPhoto } from '../stamp';
+import { HumanTest } from '../human';
 import { forgetAll } from '../sync';
 import { dmNotify, setDmNotify } from '../alerts';
 import { oops, toast } from '../toast';
@@ -57,19 +58,43 @@ function Password() {
 }
 function Email() {
   const [on, setOn] = useState(false), [v, setV] = useState(''), [busy, setBusy] = useState(false);
+  const [m, setM] = useState(null), [a, setA] = useState(''), [b, setB] = useState(''); // m：寄咗數字，等緊輸入 { old, to, done：舊電郵嗰串已經過咗，新嗰串打錯唔使由頭嚟過 }
   if (!on) return <Btn icon="mail-outline" t="更改電郵" onPress={() => setOn(true)} />;
-  const go = async () => {
+  const send = async (to) => {
+    setBusy(true);
+    try { const old = user().email; await setEmail(to); setM({ old, to, done: false }); setA(''); setB(''); toast('已經寄咗去新舊兩個電郵，請用最新嗰封信嘅數字'); } catch (e) { oops('寄唔到信', e); } finally { setBusy(false); }
+  };
+  const go = () => {
     const x = v.trim();
     if (!/^\S+@\S+\.\S+$/.test(x)) return toast('請填有效嘅電郵');
     if (x.toLowerCase() === (user()?.email || '').toLowerCase()) return toast('新電郵同而家嘅一樣');
-    setBusy(true);
-    try { await setEmail(x); setV(''); setOn(false); toast('確認信已經寄去新舊兩個電郵，兩封都撳咗先會改。可能喺垃圾郵件。'); } catch (e) { oops('改唔到電郵', e); } finally { setBusy(false); }
+    return send(x);
   };
+  const ok = async () => {
+    if (digits(a).length < 6 || digits(b).length < 6) return toast('請輸入兩封信入面嘅數字');
+    setBusy(true);
+    try {
+      if (!m.done) { await confirmEmail(m.old, digits(a)); m.done = true; }
+      await confirmEmail(m.to, digits(b));
+      setM(null); setV(''); setOn(false); toast(`電郵已改做 ${user().email}`);
+    } catch (e) { oops(e.code === 'otp_expired' ? (m.done ? '新電郵嗰串數字唔啱' : '舊電郵嗰串數字唔啱') : '改唔到電郵', e); } finally { setBusy(false); }
+  };
+  if (m) {
+    return (
+      <View style={{ gap: 10 }}>
+        <Field label={`舊電郵 ${m.old} 收到嘅數字`} value={a} onChangeText={setA} keyboardType="number-pad" maxLength={20} />
+        <Field label={`新電郵 ${m.to} 收到嘅數字`} value={b} onChangeText={setB} keyboardType="number-pad" maxLength={20} />
+        <Hint style={{ lineHeight: 18 }}>收唔到？先睇垃圾郵件。等兩分鐘都冇，就撳「再寄一次」。</Hint>
+        <Btn kind="primary" t="確認改電郵" busy={busy} onPress={ok} />
+        <View style={{ flexDirection: 'row', gap: 10 }}><Btn t="取消" style={{ flex: 1 }} onPress={() => setM(null)} /><Btn t="再寄一次" style={{ flex: 1 }} disabled={busy} onPress={() => send(m.to)} /></View>
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 10 }}>
       <Field label="新電郵" value={v} onChangeText={setV} keyboardType="email-address" autoCapitalize="none" autoComplete="email" autoCorrect={false} />
-      <Hint style={{ lineHeight: 18 }}>我哋會寄確認信去舊電郵同新電郵，兩封都撳咗先會改，咁樣就算有人攞咗你部機都改唔到。</Hint>
-      <View style={{ flexDirection: 'row', gap: 10 }}><Btn t="取消" style={{ flex: 1 }} onPress={() => setOn(false)} /><Btn kind="primary" t="寄確認信" style={{ flex: 1 }} busy={busy} onPress={go} /></View>
+      <Hint style={{ lineHeight: 18 }}>我哋會寄數字去舊電郵同新電郵，兩串都啱先會改，咁樣就算有人攞咗你部機都改唔到。</Hint>
+      <View style={{ flexDirection: 'row', gap: 10 }}><Btn t="取消" style={{ flex: 1 }} onPress={() => setOn(false)} /><Btn kind="primary" t="寄確認碼" style={{ flex: 1 }} busy={busy} onPress={go} /></View>
     </View>
   );
 }
@@ -235,6 +260,7 @@ export default function Settings({ navigation }) {
         {u ? <Btn icon="log-out-outline" t="登出" onPress={() => confirm('登出呢部手機？', '登出', () => signOut().then(() => toast('已登出')))} /> : null}
         <Btn kind="ghost" icon="shield-checkmark-outline" t="私隱政策" onPress={() => open(`${SITE}/privacy/`)} />
         {u ? <DeleteAccount /> : null}
+        {TEST ? <HumanTest /> : null}
         <Hint style={{ textAlign: 'center' }}>版本 {app.expo.version}</Hint>
       </ScrollView>
     </KeyboardAvoidingView>
