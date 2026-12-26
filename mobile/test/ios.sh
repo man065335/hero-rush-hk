@@ -35,7 +35,8 @@ if [ "$1" = play ]; then # 新功能：影低一張卡嘅詳情頁放入相簿�
   LIB=~/Library/Developer/CoreSimulator/Devices/"$DEV"/data; db() { sqlite3 -readonly "$LIB/Media/PhotoData/Photos.sqlite" "select count(*) from ZASSET" 2>/dev/null || echo "?"; }
   N0=$(db); run play; sleep 5
   # 「儲存影像」有冇真係入到相簿：張數要多咗一張；順便攞出嚟睇
-  echo "photo library: $N0 -> $(db)"; find "$LIB/Media/DCIM" -type f -print0 | xargs -0 ls -lT | tail -12
+  N1=$(db); echo "photo library: $N0 -> $N1"; [ "$N1" != "$N0" ] || { echo "Save Image did not keep the picture"; crash; exit 1; }
+  find "$LIB/Media/DCIM" -type f -print0 | xargs -0 ls -lT | tail -12
   sqlite3 -readonly "$LIB/Library/TCC/TCC.db" "select service, auth_value from access where client = '$ID'" 2>/dev/null || true
   xcrun simctl spawn "$DEV" log show --last 6m --style compact --predicate 'eventMessage CONTAINS "PhotosAdd" OR eventMessage CONTAINS "SaveToCameraRoll" OR eventMessage CONTAINS "CreationRequest"' 2>/dev/null | cut -c1-220 | tail -12 || true
   P=$(find "$LIB/Media/DCIM" -type f -newer shots/card-source.png ! -iname '*.png' | tail -1); echo "saved picture: ${P:-NONE}"; [ -n "$P" ] && cp "$P" "shots/pic-saved.${P##*.}"
