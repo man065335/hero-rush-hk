@@ -49,8 +49,12 @@ jobs:
             cp -R dd/Build/Products/Release-$sdk/*.app out/Payload/App.app
             (cd out && zip -qry "$out" Payload && rm -r Payload && ls -la)
           }
+          # 兩個版本淨係 src/config.js 嘅 TEST 唔同：俾人裝嘅連正式場，模擬器逐頁測試用測試場（有假帖子）
+          grep -q '^export const TEST = false;' src/config.js
           build cardprice-ios-unsigned.ipa iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          sed -i '' 's/^export const TEST = false;/export const TEST = true;/' src/config.js; grep -q '^export const TEST = true;' src/config.js
           build app.zip iphonesimulator ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
+          git checkout src/config.js
       # 編譯完即刻存低：之後測試失敗都唔使重新編譯
       - uses: actions/cache/save@v4
         if: steps.app.outputs.cache-hit != 'true'

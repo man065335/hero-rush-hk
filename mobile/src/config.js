@@ -1,9 +1,10 @@
-// App 連去邊個網站同資料庫。而家係測試場；轉正式時改呢度（同 app.json 嘅名同 package）。
-export const SITE = 'https://staging.herorushcardprice-hk.pages.dev';
-// 全部卡圖、原盒、散包圖放喺 Cloudflare R2（測試網址，有限速；正式用之前要換做自己網域）
+// App 連去邊個網站同資料庫：正式場。雲端測試會將 TEST 改做 true 先編譯（.github/workflows），用測試場嘅假帖子同測試用真人驗證；俾人用嘅版本一定係 false。
+export const TEST = false;
+export const SITE = TEST ? 'https://staging.herorushcardprice-hk.pages.dev' : 'https://herorushcardprice-hk.pages.dev';
+// 全部卡圖、原盒、散包圖放喺 Cloudflare R2（R2 自帶網址，有限速；有自己網域之後要換）
 export const IMG_BASE = 'https://pub-cd9695d8eb5249baa81db5e475566a43.r2.dev';
-export const SUPABASE_URL = 'https://isrlzvoplebmtryzaedl.supabase.co';
-export const SUPABASE_KEY = 'sb_publishable_CQXPxUFmclNefp2RhJDjKA_GHSJeBu5'; // publishable key，可以公開
+export const SUPABASE_URL = TEST ? 'https://isrlzvoplebmtryzaedl.supabase.co' : 'https://epszrgeioeamhtoimhiv.supabase.co';
+export const SUPABASE_KEY = TEST ? 'sb_publishable_CQXPxUFmclNefp2RhJDjKA_GHSJeBu5' : 'sb_publishable_k40MMeJrPHl1nO-SVIQWFw_rJZttH0X'; // publishable key，可以公開
 
 // 背景色：同網站 css/theme.css 一致；auto = 跟手機明亮／暗黑模式。C 永遠係而家用緊嗰套（轉色喺 ui.js 嘅 applyTheme）。
 // gold 用嚟做底色同框；price 係價錢同重點字（淺底要深色先睇得清）；series 係走勢圖線色（每種底色都驗證過色盲分辨）

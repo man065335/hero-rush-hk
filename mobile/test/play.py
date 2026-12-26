@@ -1,4 +1,4 @@
-# 影相加卡、同電腦打（逐頁巡查喺 walk.py，兩份喺兩部模擬器同時行）
+# 真人驗證、影相加卡、同電腦打（逐頁巡查喺 walk.py，喺另一部模擬器同時行）
 from phone import *
 import math, struct, zlib
 
@@ -93,9 +93,15 @@ def scan():  # 影低 App 自己嘅卡牌詳情當相，再由相簿揀返
     # 冇網絡都認到（索引存咗喺手機）
     sh('svc wifi disable'); sh('svc data disable'); time.sleep(3); tap('^影相加卡', wait=3); pick('offline')
 
+def human():  # 放帖前嘅真人驗證：用測試版先有嘅兩粒掣同 Cloudflare 官方測試金鑰。背景過到；要用戶自己撳嗰陣有彈出嚟；撳取消唔會卡住
+    tab('我的'); tap('^設定'); seek('^試真人驗證$'); tap('^試真人驗證$', wait=0); t = time.time(); find('^真人驗證：過咗 XXXX', 45); print('HUMAN', round(time.time() - t, 1), 's'); shot('human')
+    ask = lambda: (tap('^試真人驗證（要自己撳）$', wait=0), find('^請確認你係真人$', 45), time.sleep(3))
+    ask(); shot('human-ask'); b = ui()['human'][0]; sh(f'input tap {b[0] + (b[2] - b[0]) // 10} {(b[1] + b[3]) // 2}'); find('^真人驗證：過咗 XXXX', 30); shot('human-passed')
+    ask(); tap('^取消$', last=True); find('^真人驗證：未過真人驗證'); shot('human-cancel'); back()
+
 def fresh(): sh('svc wifi enable'); sh('svc data enable'); sh('cmd uimode night no'); sh(f'am force-stop {PKG}'); time.sleep(3); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(10)
 start(); bad = []
-for f in (battle, scan):  # 一樣唔得都試埋另一樣
+for f in (human, battle, scan):  # 一樣唔得都試埋另一樣
     for go in (1, 2):
         try: f(); break
         except SystemExit:

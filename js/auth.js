@@ -4,7 +4,7 @@
 //   * 登入 ID + 密碼：註冊要填登入 ID、密碼、電郵，Supabase 寄確認碼，輸入咗先完成註冊（要開「Confirm email」）。
 //     登入時輸入 ID：先 call login_email()（資料庫核對密碼，啱先回傳電郵），再用電郵 + 密碼登入。見 supabase/login-id.sql。
 //   * 電郵登入碼：輸入電郵 → 收信 → 輸入信入面嘅數字就登入咗。
-// 兩種信都淨係得數字、冇連結：Hotmail／Outlook 會擋有 supabase.co 連結嘅信，又會自己開咗條連結令佢失效。信嘅內容喺 supabase/emails/。
+// 所有信都淨係得數字、冇連結：Hotmail／Outlook 會擋有 supabase.co 連結嘅信，又會自己開咗條連結令佢失效。信嘅內容喺 supabase/emails/。
 // Google 登入要喺 Supabase 開咗先會顯示。
 // 登入資料（access／refresh token）只存喺呢部機嘅瀏覽器。
 
@@ -109,10 +109,16 @@ const Auth = (() => {
   async function setPassword(pw) {
     await call('/user', { method: 'PUT', token: await token(), body: JSON.stringify({ password: pw }) });
   }
-  // 改電郵：要新舊兩個電郵都撳咗確認信先會改（Supabase「Secure email change」）
+  // 改電郵：新舊兩個電郵會各自收到一串數字，兩串都啱先會改（Supabase「Secure email change」）
   async function setEmail(email) {
     await call(`/user?redirect_to=${encodeURIComponent(back())}`, { method: 'PUT', token: await token(), body: JSON.stringify({ email }) });
   }
+  // 核對其中一串數字。頭一串啱咗淨係得一句說話，兩串都啱先會有新嘅登入資料
+  async function confirmEmail(email, token) {
+    const j = await call('/verify', { method: 'POST', body: JSON.stringify({ type: 'email_change', email, token }) });
+    if (j?.access_token) save(toSession(j));
+  }
+  const digits = (s) => s.normalize('NFKC').replace(/\D/g, ''); // 全形數字、空格都得
   // 登出其他裝置。佢哋手上嘅短期憑證最多仲用到一個鐘，之後就要重新登入
   const signOutOthers = async () => call('/logout?scope=others', { method: 'POST', token: await token() });
   // 刪走自己上載嘅相（落架、刪除帳戶）
@@ -226,7 +232,7 @@ const Auth = (() => {
     });
     $('#authCodeForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const code = $('#authCode').value.normalize('NFKC').replace(/\D/g, ''), p = pend; // 全形數字、空格都得
+      const code = digits($('#authCode').value), p = pend;
       if (code.length < 6) return toast(T('請輸入信入面嗰串數字'));
       const btn = $('#authCodeGo'); btn.disabled = true;
       try {
@@ -257,5 +263,5 @@ const Auth = (() => {
     call('/settings').then((s) => { google = !!s?.external?.google; }).catch(() => {});
   }
 
-  return { init, token, user, open, setEmail, signOutOthers, deletePhotos, onChange: (f) => listeners.push(f), get on() { return ON; } };
+  return { init, token, user, open, setEmail, confirmEmail, digits, signOutOthers, deletePhotos, onChange: (f) => listeners.push(f), get on() { return ON; } };
 })();

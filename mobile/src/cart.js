@@ -1,6 +1,6 @@
 // 購物車：三隻遊戲共用一架，登入咗跟帳號，同網站同步（規則同網站 js/cart.js 一致；資料庫：supabase/cart.sql）。
 // 一行 = { g: 遊戲, c: 卡, q: 數量, p: 自訂單價, l: 賣家帖子 id（冇就係未揀賣家）}
-import { GAMES } from './config';
+import { GAMES, SUPABASE_URL } from './config';
 import { bestIn, card, ensureGame, gameData, langOf, read, S, save } from './store';
 import { isMine, rawItems, refreshMarket } from './market';
 import { syncList } from './sync';
@@ -9,6 +9,7 @@ import { toast } from './toast';
 export const key = (r) => `${r.g}|${r.c}|${r.l || ''}`;
 // 舊版每隻遊戲各有一架：搬晒入嚟
 function prepare(l) {
+  const b = read('cartBase'); if (b && b.at !== SUPABASE_URL) l = l.filter((r) => !r.l); // 測試場嘅賣家帖子喺正式場冇，唔好帶過嚟（見 sync.js）
   for (const g of Object.keys(GAMES)) {
     const old = read(`${g}:sellList`);
     if (!old?.length) continue;

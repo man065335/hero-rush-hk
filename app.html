@@ -440,8 +440,16 @@
       <details><summary><svg class="i" aria-hidden="true"><use href="/img/icons.svg#mail-outline"/></svg>更改電郵</summary>
         <form id="mailForm">
           <label>新電郵<input id="mailNew" type="email" required autocomplete="email"></label>
-          <p class="hint">我哋會寄確認信去舊電郵同新電郵，兩封都撳咗先會改，咁樣就算有人攞咗你部機都改唔到。</p>
-          <button type="submit" class="primary" id="mailGo">寄確認信</button>
+          <p class="hint">我哋會寄數字去舊電郵同新電郵，兩串都啱先會改，咁樣就算有人攞咗你部機都改唔到。</p>
+          <button type="submit" class="primary" id="mailGo">寄確認碼</button>
+        </form>
+        <form id="mailCodeForm" hidden>
+          <label><span id="mailOldT" data-noi18n></span><input id="mailOld" required inputmode="numeric" autocomplete="off" maxlength="20"></label>
+          <label><span id="mailToT" data-noi18n></span><input id="mailTo" required inputmode="numeric" autocomplete="off" maxlength="20"></label>
+          <p class="hint">收唔到？先睇垃圾郵件。等兩分鐘都冇，就撳「再寄一次」。</p>
+          <button type="submit" class="primary" id="mailOk">確認改電郵</button>
+          <button type="button" id="mailAgain">再寄一次</button>
+          <button type="button" class="ghost" id="mailBack">取消</button>
         </form>
       </details>
       <button type="button" class="wide" id="setOthers"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#phone-portrait-outline"/></svg>登出其他裝置</button>

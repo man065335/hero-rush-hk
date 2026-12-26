@@ -6,6 +6,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
 import { card, emit, gameData, onGameLoaded, qtyOf, read, S, save } from './store';
 import { onAuth, token, user } from './auth';
+import { humanToken } from './human';
 import { stampPhoto } from './stamp';
 
 export const COND = { mint: '美品', offcenter: '有大細邊', binder: '入簿品', new: '全新', near: '近全新', played: '有使用痕跡' }; // 後三個淨係舊帖先有
@@ -51,11 +52,11 @@ onAuth(() => refreshMarket());
 export const latestSells = async () => (await api('public_listings?select=*&type=eq.sell&order=created_at.desc&limit=60')).map(fromRow);
 
 export async function createListing(l) {
-  const key = hex(24);
+  const key = hex(24), ts = await humanToken(); // 真人驗證：supabase/turnstile.sql
   const id = await api(l.scan ? 'rpc/create_scan_listing' : 'rpc/create_listing', { // 影相放售另外記數：supabase/usage.sql
     p_key: key, p_type: l.type, p_card_id: l.card, p_lang: l.lang, p_price: l.price, p_qty: l.qty, p_condition: l.condition || null,
     p_area: l.area || null, p_contact_type: l.contactType, p_contact: l.contact, p_nickname: l.nickname || null, p_note: l.note || null,
-    p_items: l.items || null, ...(l.photos ? { p_photos: l.photos } : {}), p_game: S.gameId,
+    p_items: l.items || null, ...(l.photos ? { p_photos: l.photos } : {}), ...(ts ? { p_ts: ts } : {}), p_game: S.gameId,
   });
   save('mykeys', { ...read('mykeys', {}), [id]: key });
 }
