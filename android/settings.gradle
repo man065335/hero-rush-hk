@@ -1,0 +1,6 @@
+// Maven Central 會對 GitHub 共用機限流（429），所以先用 Google 官方鏡像
+pluginManagement { repositories { google(); maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral(); gradlePluginPortal() } }
+plugins { id 'com.android.application' version '9.5.3' apply false }
+dependencyResolutionManagement { repositories { google(); maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral() } }
+rootProject.name = 'cardprice'
+include ':app'

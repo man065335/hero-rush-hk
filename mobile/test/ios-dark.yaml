@@ -1,0 +1,47 @@
+appId: hk.cardprice.native.test
+---
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "26-dark-market"
+- tapOn:
+    text: "主頁, tab.*"
+    retryTapIfNoChange: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "27-dark-home"
+- tapOn:
+    text: "交易, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "28-dark-trade"
+- tapOn:
+    text: "我的, tab.*"
+- extendedWaitUntil:
+    visible: "瀏覽紀錄"
+    timeout: 8000
+- takeScreenshot: "29-dark-me"
+# 試過影到仲停喺購物車：來回多撳 4 次，每次都要真係轉到頁
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          text: "交易, tab.*"
+      - extendedWaitUntil:
+          visible: "結算"
+          timeout: 8000
+      - tapOn:
+          text: "我的, tab.*"
+      - extendedWaitUntil:
+          visible: "瀏覽紀錄"
+          timeout: 8000
+- tapOn:
+    text: "比價, tab.*"
+- tapOn:
+    text: "GD01-001.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "收藏"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "30-dark-card"

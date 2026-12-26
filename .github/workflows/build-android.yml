@@ -1,0 +1,62 @@
+name: Build Android app
+# android/ 有改動先編譯。APK 喺呢次執行嘅 Artifacts 下載。
+on:
+  push:
+    branches: [staging]
+    paths: ['android/**', '.github/workflows/build-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: android
+      - uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches
+          key: gradle-${{ hashFiles('android/**/*.gradle') }}
+          restore-keys: gradle-
+      - name: Build APK
+        working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_TEST_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_TEST_KEYSTORE_PASSWORD }}
+          KEYSTORE_FILE: ${{ runner.temp }}/key.p12
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64
+          echo "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_FILE"
+          gradle --no-daemon --console=plain :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../cardprice-test.apk
+      - name: Check APK
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/36.0.0)
+          $BT/apksigner verify --verbose --print-certs cardprice-test.apk | grep -v WARNING
+          $BT/aapt2 dump badging cardprice-test.apk | grep -E "^package|sdkVersion|targetSdk|application-label:|launchable"
+          ls -la cardprice-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cardprice-test-apk
+          path: cardprice-test.apk
+  # 喺 Android 模擬器裝返個 App，開一次同影相
+  emulator:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: android
+      - uses: actions/download-artifact@v5
+        with:
+          name: cardprice-test-apk
+      - name: Install and open the app
+        run: bash android/emulator-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-screenshots
+          path: shots/

@@ -1,21 +1,27 @@
-# Marvel Hero Rush 單卡格價網 & 組牌工具
+# TCG單卡格價網 & 組牌工具
 
 網站：**https://herorushcardprice-hk.pages.dev**
 
-Marvel Hero Rush TCG（漫威超英擊戰）香港單卡比價網站：
+香港單卡比價同玩家交易網站，另有 Android／iPhone App（`mobile/`）。每版改咗乜睇 [VERSIONS.md](VERSIONS.md)。
+
+測試站（`staging` branch）有十四隻遊戲：漫威超英擊戰、航海王、高達、寶可夢（日、英）、符文戰場（英）、Digimon、Union Arena、WS 黑白雙翼、遊戲王、Lorcana（英）、Ultraman、勝利女神妮姬、龍珠 Fusion World、哥斯拉 Godzilla（日、英）。冇寫明嘅都係日文版。新遊戲嘅卡表同配對規則喺 `scripts/games/<遊戲>/game.mjs`，共用引擎係 `scripts/games/engine.mjs`；行 `node scripts/games/run.mjs catalog|prices|all [遊戲…]`（遊戲之間用空格分開）。
+
+以下係最早嗰隻遊戲（漫威超英擊戰）嘅說明：
 
 1. **卡牌比價**：872 張卡（BP01／BP02／SP01／LP01／SD01–06／促銷卡），顯示各卡店及玩家報價的最低～最高價，按入去睇每筆價錢、有冇貨同每日價格走勢。卡店價只作參考，唔附連結。
 2. **組牌工具**：加卡、調數量、多副牌組（存喺瀏覽器），自動計最平組合總價，同「一間店買齊」要幾錢。
 3. **匯出**：每張卡可以自訂單價（出售／收購用）；牌組圖片 (PNG，卡圖格仔或清單樣式)、文字清單、.txt、CSV（連價格）、分享連結；亦可貼上文字清單匯入。
-4. **交易區**：玩家免登入放售／徵求單卡，自填 WhatsApp／IG／FB／Telegram 聯絡；放售價會一併出現喺比價。帖子 30 日過期，被檢舉 3 次自動隱藏。
+4. **交易區**：玩家登入之後可以放售／徵求單卡，買賣家用站內私訊或者自填嘅聯絡方法聯絡；放售價會一併出現喺比價。帖子 30 日過期，被檢舉 3 次自動隱藏。
 
 ## 資料來源
 
 | 來源 | 方式 |
 |---|---|
 | 卡表、卡圖、英文／簡中卡名 | 官方卡牌資料庫 marvelherorush.com（`scripts/build-catalog.mjs`） |
-| ACard TCG、BG TCG、Champion Hall TCG、Card Slash | 自動抓取網店（`scripts/shops.mjs`） |
+| ACard TCG、BG TCG、Champion Hall TCG、Card Slash、TOP3 Card Game | 自動抓取網店（`scripts/shops.mjs`） |
 | 海外：Kyo Cards（新加坡）、The Imaginarium（新加坡）、Spectre（馬來西亞）、SecretBase TCG（馬來西亞）、Hobby Collect（菲律賓）、露天拍賣（台灣） | 自動抓取（`scripts/overseas.mjs`），按 open.er-api.com 每日匯率換算港幣；預設唔計入最平價，剔「計埋海外報價」先計。SecretBase 要逐頁抓，只喺每朝 07:00 更新。露天只收有註明英文版／簡中嘅帖 |
+
+其他遊戲嘅卡表來源、授權同鳴謝（Yugipedia CC BY-SA、PokéAPI BSD、TCGdex、TCGCSV、Lorcast、Cardmarket）寫喺網站「私隱政策 → 資料來源同版權」（[privacy/index.html](privacy/index.html)）。遊戲王卡表（`data/yugioh/`）整理自 Yugipedia，以 CC BY-SA 提供。
 
 $1、$9,999 等佔位價會自動過濾；冇報價就顯示「暫無公開報價」。
 
@@ -28,6 +34,9 @@ $1、$9,999 等佔位價會自動過濾；冇報價就顯示「暫無公開報�
 - **原盒／單包**：`scripts/sealed.mjs` 抓 ACard、BG、Champion Hall、Card Slash、Imaginarium、Spectre 嘅原盒同單包，寫入 `data/sealed.json`（連盒相連結，ACard 優先）。比價頁頂一列盒圖顯示最平原盒同每包平均價（BP／SP 一盒 20 包、LP 30 包），撳落去睇各舖。預組 SD01–06 以「一副」計。預訂／訂單、First Edition、Case、卡套、冇寫明邊副嘅預組唔收。單獨試：`node scripts/sealed.mjs`。
 - **每日檢查卡表**：每朝 07:00 嗰次自動抓價會行 `scripts/update-catalog.mjs`，重新攞官方卡表，有新卡就加入（卡頁同 sitemap 跟住重建）。官方出錯、卡數少咗 5% 以上、或者有舊卡消失，就保留舊卡表唔覆蓋，記錄喺 Actions log。
 - **交易帖相片**：放帖可以上載最多 4 張卡牌相（瀏覽器先縮細到長邊 1600px、清走 GPS 等資料）。要先喺 Supabase SQL Editor 行一次 `supabase/photos.sql`（開 Storage bucket `listing-photos`、加 `photos` 欄、更新 `create_listing`）。要刪相：Supabase → Storage → listing-photos。
+- **影相認卡**：Hero Rush、One Piece、高達。影一張相可以認到幾張卡，之後加入卡冊，或者直接「放售」：卡、版本、張數、建議價同相片自動填好（由原相剪返每張卡出嚟，轉正兼印水印），用家改價、寫交收地區就放得。認卡全部喺用戶部機計（`js/scan-core.js`，App 用同一份）；放售嗰條路而家標明試用期免費，之後要收費就喺 `js/scan.js` 同 `mobile/src/screens/Scan.js` 寫住嗰兩個位加檢查，把關喺資料庫做：由影相放售放嘅帖行 `create_scan_listing`（`supabase/usage.sql`），而家淨係記每個會員每月放咗幾多款、幾多張（唔記相、唔記係咩卡），管理員喺 `admin.scan_usage` 睇。
+- **版面同步**：網站手機版同 App（`mobile/`）用同一套排版、次序同字眼，改其中一邊要兩邊一齊改。圖示由 App 嗰套抽出嚟：`node scripts/icons.mjs` → `img/icons.svg`。
+- **同電腦打（Hero Rush 試用）**：牌組頁入，用自己副牌同電腦對戰，全部喺本機計。網站同 App（0.22.0 起）用同一份規則。檔案、點加新卡效果、點熄，睇 [docs/battle.md](docs/battle.md)。
 - **分享預覽圖**：`img/og.jpg`。
 
 ## 每張卡獨立網頁（Google 收錄用）

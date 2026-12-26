@@ -4,6 +4,7 @@
 //      node shops.mjs acard bg   (subset by id)
 
 import { pathToFileURL } from 'node:url';
+import { unpackCards } from './pack.mjs';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -13,7 +14,7 @@ const CARD_NO = /\b(BP|SP|LP|SD|PB|PR)\d{2}-\d{3}/i;
 async function get(url, { json = false, headers = {}, retries = 2 } = {}) {
   for (let i = 0; ; i++) {
     const res = await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'zh-HK,zh;q=0.9,en;q=0.8', ...headers } });
-    if (res.ok) return json ? res.json() : res.text();
+    if (res.ok) try { return await (json ? res.json() : res.text()); } catch (e) { if (i >= retries) throw e; await sleep(5000); continue; } // 傳到一半斷線：再試
     if (i >= retries || ![429, 500, 502, 503, 504].includes(res.status)) throw new Error(`${res.status} ${url}`);
     await sleep(Number(res.headers.get('retry-after') || 5) * 1000);
   }
@@ -37,16 +38,68 @@ async function mapLimit(items, limit, fn) {
 // ---------- Shopify ----------
 // IMPORTANT: Shopify Markets returns prices in the visitor's geo currency (e.g. TWD/USD on CI runners).
 // Force HKD with ?currency=HKD&country=HK.
-async function shopifyCollection(host, handle) {
+async function shopifyCollection(host, handle, gap = 1000) {
   const all = [];
   for (let page = 1; ; page++) {
     const j = await get(`https://${host}/collections/${handle}/products.json?limit=250&page=${page}&currency=HKD&country=HK`,
       { json: true, headers: { accept: 'application/json', cookie: 'cart_currency=HKD; localization=HK' } });
     all.push(...j.products);
     if (j.products.length < 250) break;
-    await sleep(1000);
+    await sleep(gap);
   }
   return all;
+}
+
+// ---------- 皇巢 Beehive（Shopify，單卡逐彈一個分類，全部日文版） ----------
+// handles：分類名；skip：唔配嘅標題（超級異畫、再版異畫等，配唔準寧願唔要）
+// 由卡表搵出有邊幾彈（例如 GD01…GD06），新彈出咗唔使改程式
+async function setsOf(game, re) {
+  const { readFile } = await import('node:fs/promises');
+  const cards = unpackCards(JSON.parse(await readFile(new URL(`../data/${game}/cards.json`, import.meta.url), 'utf8')));
+  return [...new Set(cards.map((c) => c.set).filter((s) => re.test(s)))].sort();
+}
+async function beehive(handles, skip) {
+  const out = [];
+  for (const h of handles) {
+    for (const p of await shopifyCollection('beehivetcg.com', h)) {
+      if (skip.test(p.title) || /PSA|BGS|CGC|鑑定/i.test(p.title)) continue;
+      out.push({
+        title: p.title, price: Number(p.variants[0]?.price), inStock: p.variants.some((v) => v.available),
+        url: `https://beehivetcg.com/products/${p.handle}`, imageUrl: p.images?.[0]?.src || null, lang: 'ja',
+      });
+    }
+    await sleep(1500);
+  }
+  return out;
+}
+
+// ---------- TCGCSV（TCGplayer 每日公開價）----------
+// 佢嘅規則（tcgcsv.com/docs）：用自己嘅 User-Agent、每個請求停 100ms 以上、每日最多同步一次、先睇 last-updated.txt 有冇更新
+const csvSeen = new Map(); // 同一次執行入面問過嘅唔再問
+async function tcgcsv(path) {
+  const txt = path.endsWith('.txt');
+  if (csvSeen.has(path)) return csvSeen.get(path);
+  const r = await get(`https://tcgcsv.com/${path}`, { json: !txt, headers: { 'user-agent': 'hk-card-price-site/1.0' } });
+  await sleep(150);
+  const out = txt ? r.trim() : r.results;
+  if (!path.endsWith('/products')) csvSeen.set(path, out); // 貨品清單好大份，唔存
+  return out;
+}
+
+// ---------- OverTime TCG 原盒分類（Storeberry，全部遊戲撈埋，得幾版）。佢好多缺貨品仲標住舊價，所以只要有貨嘅 ----------
+async function overtimeSealed() {
+  const rows = [];
+  for (let page = 1; page < 15; page++) {
+    const items = (await get(`https://ottcg.hk/categories/13/sealed-products?lang=zh-HK&page=${page}`)).split('<div class="grid-item">').slice(1);
+    for (const b of items) {
+      const title = (b.match(/class="product_name"[^>]*title="([^"]*)"/) || [])[1];
+      const price = Number((b.match(/sale-price">\s*<span class="presentment">HKD \$([\d,.]+)/) || [])[1]?.replace(/,/g, ''));
+      if (title && !/out_of_stock_tag/.test(b)) rows.push({ title: decodeEntities(title), price, inStock: true, imageUrl: (b.match(/data-src="([^"]+)"/) || [])[1] || null });
+    }
+    if (items.length < 24) break;
+    await sleep(800);
+  }
+  return rows;
 }
 
 // ---------- Shopline (classic, server-rendered category pages) ----------
@@ -76,7 +129,7 @@ const decodeEntities = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').r
 
 async function shoplineCategory(origin, slug) {
   const rows = [];
-  for (let page = 1; page < 50; page++) {
+  for (let page = 1; page < 120; page++) {
     const html = await get(`${origin}/categories/${slug}?page=${page}&limit=72`);
     const got = parseShoplineCategoryHtml(html, origin);
     rows.push(...got);
@@ -93,11 +146,19 @@ async function shopage(domain, categoryFilter) {
   const shopId = info.shop.shop_id;
   const cats = info.category.filter((c) => categoryFilter(c.lang_data?.name || '')).map((c) => c.category_id);
   if (!cats.length) return [];
-  const j = await get(`${SHOPAGE_API}/product/v1/buyer/?shop=${shopId}&category=${cats.join(',')}&page=1&psize=2000`, { json: true });
-  return j.results.map((p) => {
+  // 間舖公告話暫停網上賣散卡（例如 TOP3 由 2026-05-01 起）：價錢照收做參考，但當缺貨，解除公告就自動恢復
+  const paused = /散卡[^。]{0,12}(?:暫停|停止|暂停)/.test(JSON.stringify(info));
+  const all = [];
+  for (let page = 1; page < 20; page++) { // 每頁最多 2,000 件，大舖要攞幾頁
+    const j = await get(`${SHOPAGE_API}/product/v1/buyer/?shop=${shopId}&category=${cats.join(',')}&page=${page}&psize=2000`, { json: true });
+    all.push(...j.results);
+    if (j.results.length < 2000 || all.length >= j.count) break;
+    await sleep(1000);
+  }
+  return all.map((p) => {
     const qtys = (p.product_options || []).map((o) => o.quantity);
     // quantity -1 = not tracked (treated as in stock); 0 = sold out. is_in_stock is NOT reliable.
-    const inStock = !!p.availability && (qtys.length === 0 || qtys.some((q) => q === -1 || q > 0));
+    const inStock = !paused && !!p.availability && (qtys.length === 0 || qtys.some((q) => q === -1 || q > 0));
     return {
       title: p.title,
       price: Number(p.display_price ?? p.price),
@@ -193,6 +254,13 @@ export const shops = [
     },
   },
   {
+    id: 'top3', name: 'TOP3 Card Game', nameZh: 'TOP3 Card Game', url: 'https://top3tcg.com', platform: 'Shopage',
+    async fetchListings() {
+      const rows = await shopage('top3tcg.com', (n) => /hero ?rush/i.test(n));
+      return rows.filter((r) => /^(BP|SP|CB|SD|LP)\d{2}-\d{3}/.test(r.title)).map((r) => ({ ...r, lang: 'en' })); // 佢淨係賣英文版
+    },
+  },
+  {
     id: 'kkzone', name: 'KK zone tcg', nameZh: 'KK zone tcg (荔枝角)', url: 'https://www.theplace.shop/s/100029091S', platform: 'ThePlace (HKTV)',
     // DISABLED: ThePlace's WAF answers Node fetch with 403 (curl from a desktop got 200). The parser below was
     // verified against product pages fetched with curl, but the fetcher has not been run end-to-end.
@@ -221,4 +289,4 @@ if (isMain) {
   }
 }
 
-export { get, sleep, guessLang, shopifyCollection, shoplineCategory, shopage, CARD_NO };
+export { get, sleep, guessLang, shopifyCollection, shoplineCategory, shopage, beehive, setsOf, overtimeSealed, tcgcsv, CARD_NO };

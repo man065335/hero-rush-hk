@@ -5,6 +5,9 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { shops } from './shops.mjs';
 import { overseas, fetchFx } from './overseas.mjs';
 import { buildSealed } from './sealed.mjs';
+import { marketPrices } from './market-prices.mjs';
+import { shopDays } from './shop-days.mjs';
+import { sane } from './sane-prices.mjs';
 
 // 露天標題多數冇講係咩語言版本：只收有註明 英文版／簡中 嘅
 const SOURCES = [
@@ -108,16 +111,22 @@ for (const shop of SOURCES) {
     keepOld(shop, `FAILED (${e.message})`);
   }
 }
-for (const list of Object.values(prices)) list.sort((a, b) => a.price - b.price);
+for (const id in prices) prices[id] = sane(prices[id].sort((a, b) => a.price - b.price)); // 防配錯：明顯係另一個版本嘅價錢唔收
 
 // ---------- 每日價格記錄（data/history.json） ----------
-// days: ['2026-12-20', ...]；s['BP01-001_UR|en'] = [香港最低[], 香港中位數[], 海外最低[]]，同 days 對齊，冇資料 = null
+// days: ['2026-12-20', ...]；s['BP01-001_UR|en'] = [香港最低[], 香港中位數[], 海外最低[], 玩家放售最低[]]，同 days 對齊，冇資料 = null
 // 每日（香港時間）一格；同一日再跑會覆蓋當日數值。保留 180 日。
 const HIST_DAYS = 180;
 const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
 const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 const hist = await readJson('data/history.json', { days: [], s: {} });
-const chg = {};
+// 本站交易區嘅放售帖（public_listings，用公開 publishable key 讀）：每張卡每個版本最低放售價
+let market = {};
+try {
+  const r = await marketPrices(root, 'hero-rush');
+  market = r.market;
+  report.push(`market: ${r.n} sell listings, ${Object.keys(market).length} card prices`);
+} catch (e) { report.push(`market: FAILED (${e.message})`); }
 {
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   let idx = hist.days.indexOf(today);
@@ -126,31 +135,35 @@ const chg = {};
     for (const ser of Object.values(hist.s)) ser.forEach((arr) => arr.push(null));
     idx = hist.days.length - 1;
   }
-  for (const [id, list] of Object.entries(prices)) {
+  const ids = new Set([...Object.keys(prices), ...Object.keys(market).map((k) => k.split('|')[0])]);
+  for (const id of ids) {
+    const list = prices[id] || [];
     for (const lang of ['en', 'zh']) {
       const shopOffers = list.filter((o) => o.kind === 'shop' && o.lang === lang && o.inStock);
-      const hk = shopOffers.filter((o) => o.region !== 'overseas').map((o) => o.price);
+      // 香港有貨就用有貨價；全部缺貨就用卡舖標價，等走勢唔會斷
+      const hkAll = list.filter((o) => o.kind === 'shop' && o.lang === lang && o.region !== 'overseas');
+      const hk = (hkAll.some((o) => o.inStock) ? hkAll.filter((o) => o.inStock) : hkAll).map((o) => o.price);
       const os = shopOffers.filter((o) => o.region === 'overseas').map((o) => o.price);
       const key = `${id}|${lang}`;
-      if (!hk.length && !os.length && !hist.s[key]) continue;
-      const ser = (hist.s[key] ||= [[], [], []]);
+      const mk = market[key] ?? null;
+      if (!hk.length && !os.length && mk == null && !hist.s[key]) continue;
+      const ser = (hist.s[key] ||= [[], [], [], []]);
+      if (ser.length < 4) ser.push([]);
       ser.forEach((arr) => { while (arr.length < hist.days.length) arr.push(null); });
       ser[0][idx] = hk.length ? r1(Math.min(...hk)) : null;
       ser[1][idx] = r1(median(hk));
       ser[2][idx] = os.length ? r1(Math.min(...os)) : null;
+      ser[3][idx] = r1(mk);
     }
   }
   // 清走冇資料嘅舊日子
   while (hist.days.length > HIST_DAYS) { hist.days.shift(); for (const ser of Object.values(hist.s)) ser.forEach((arr) => arr.shift()); }
+  for (const ser of Object.values(hist.s)) while (ser.length < 4) ser.push(hist.days.map(() => null));
   for (const [k, ser] of Object.entries(hist.s)) if (ser.every((arr) => arr.every((v) => v == null))) delete hist.s[k];
   await writeFile(new URL('data/history.json', root), JSON.stringify(hist));
 }
-// 同上一個有記錄嘅日子比較香港最低價：chg[key] = [之前, 今日]
-for (const [k, ser] of Object.entries(hist.s)) {
-  const lo = ser[0], last = lo.length - 1;
-  if (lo[last] == null) continue;
-  for (let i = last - 1; i >= 0; i--) if (lo[i] != null) { chg[k] = [lo[i], lo[last]]; break; }
-}
+// 升跌：同上一個有記錄嘅日子比較，只計兩日都有貨嘅同一批香港舖：chg[key] = [之前, 今日]
+const chg = await shopDays(new URL('data/shop-days.json', root), prices, ['en', 'zh']);
 report.push(`history: ${hist.days.length} day(s), ${Object.keys(hist.s).length} series, ${Object.keys(chg).length} with change`);
 
 const out = {

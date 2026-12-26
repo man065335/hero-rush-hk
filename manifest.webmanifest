@@ -1,7 +1,7 @@
 {
-  "name": "Marvel Hero Rush 單卡格價網",
-  "short_name": "HR 格價",
-  "description": "Marvel Hero Rush 單卡比價、組牌同交易區 Card prices, deck builder & trade board",
+  "name": "TCG單卡格價網",
+  "short_name": "TCG單卡格價",
+  "description": "香港卡牌單卡比價、組牌同交易區 TCG card prices, deck builder & trade board",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

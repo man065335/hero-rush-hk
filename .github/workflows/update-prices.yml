@@ -6,7 +6,12 @@ on:
     - cron: '0 23 * * *'
     - cron: '0 10 * * *'
     - cron: '30 14 * * *'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      light:
+        description: 輕量更新（唔逐頁掃 OverTime 同海外來源，沿用上次價錢）
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -14,7 +19,7 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
-    concurrency: prices
+    concurrency: prices-${{ github.ref_name }} # 測試站同正式站分開排隊，測試站慢都唔會阻到正式站
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -22,27 +27,108 @@ jobs:
           node-version: 20
       - name: Check official card list (daily)
         # 每日朝早 07:00 嗰次（同手動執行）先重新攞官方卡表；有新卡就加入，出錯就沿用舊卡表
-        if: github.event.schedule == '0 23 * * *' || github.event_name == 'workflow_dispatch'
+        if: github.event.schedule == '0 23 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.light)
         run: node scripts/update-catalog.mjs
       - name: Scrape shop prices
         # 要逐頁抓嘅來源（SecretBase）只喺朝早 07:00 嗰次或者手動執行時抓，其餘沿用上次價格
         run: |
-          if [ "${{ github.event.schedule }}" = "0 23 * * *" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event.schedule }}" = "0 23 * * *" ] || [ "${{ github.event_name == 'workflow_dispatch' && !inputs.light }}" = "true" ]; then
             node scripts/update-prices.mjs
           else
             node scripts/update-prices.mjs --skip-heavy
           fi
+      - name: Scrape One Piece prices
+        # OverTime 要逐頁抓（約 170 頁），同 Hero Rush 一樣只喺朝早 07:00 或手動執行時抓。出錯唔影響 Hero Rush
+        continue-on-error: true
+        run: |
+          if [ "${{ github.event.schedule }}" = "0 23 * * *" ] || [ "${{ github.event_name == 'workflow_dispatch' && !inputs.light }}" = "true" ]; then
+            node scripts/games/one-piece/update-prices.mjs
+          else
+            node scripts/games/one-piece/update-prices.mjs --skip-heavy
+          fi
+      - name: Scrape Gundam prices
+        # 同 One Piece 一樣：OverTime 要逐頁抓，只喺朝早 07:00 或手動執行時抓。出錯唔影響其他遊戲
+        continue-on-error: true
+        run: |
+          if [ "${{ github.event.schedule }}" = "0 23 * * *" ] || [ "${{ github.event_name == 'workflow_dispatch' && !inputs.light }}" = "true" ]; then
+            node scripts/games/gundam/update-prices.mjs
+          else
+            node scripts/games/gundam/update-prices.mjs --skip-heavy
+          fi
+      - name: Build release calendar (daily)
+        # 官網商品頁一日睇一次就夠；出錯就沿用上次
+        if: github.event.schedule == '0 23 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.light)
+        continue-on-error: true
+        run: node scripts/build-releases.mjs
+      - name: Build homepage data
+        run: node scripts/build-home.mjs
       - name: Build card pages and sitemap
         run: node scripts/build-pages.mjs
+      - name: Build image list for R2
+        run: node scripts/build-image-list.mjs
       - name: Commit if changed
         run: |
           git config user.name "price-bot"
           git config user.email "price-bot@users.noreply.github.com"
-          git add data/cards.json data/prices.json data/history.json data/sealed.json card sitemap.xml
+          git add data hero-rush/card sitemap.xml
           git diff --cached --quiet || git commit -m "Update prices $(date -u +%Y-%m-%dT%H:%MZ)"
-          # 跑緊期間 main 可能有新 commit：先 rebase 再 push，最多試 3 次
+          # 跑緊期間呢條分支可能有新 commit：先 rebase 再 push，最多試 3 次（手動喺 staging 行都會推返去 staging）
           for i in 1 2 3; do
-            git pull --rebase origin main && git push && exit 0
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
             sleep 5
           done
           exit 1
+
+  # 共用引擎嘅遊戲（scripts/games/<遊戲>/game.mjs，寶可夢同 9 隻新遊戲）：卡表同價錢一日更新一次。獨立一個 job，慢或者出錯都唔會阻到上面嘅遊戲
+  more-games:
+    needs: update
+    if: ${{ !cancelled() && (github.event.schedule == '0 23 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.light)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    concurrency: prices-${{ github.ref_name }} # 測試站同正式站分開排隊，測試站慢都唔會阻到正式站
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - name: Update card lists and prices
+        continue-on-error: true
+        run: node scripts/games/run.mjs all
+      - name: Build homepage data and image list
+        run: node scripts/build-home.mjs && node scripts/build-image-list.mjs
+      - name: Card scan index (new cards only)
+        # 影相認卡索引：淨係計新卡，出錯就沿用上次
+        continue-on-error: true
+        run: npm i sharp@0.35 --no-save --no-package-lock --no-audit --no-fund && node scripts/build-scan.mjs
+      - name: Commit if changed
+        run: |
+          git config user.name "price-bot"
+          git config user.email "price-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Update prices (more games) $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          exit 1
+
+  # 新卡圖縮細打包，等 Worker 放入 R2。淨係正式場做，測試場抄正式場嘅資料（staging-prices.yml）
+  images:
+    needs: more-games
+    if: ${{ !cancelled() && needs.more-games.result != 'skipped' && github.ref_name == 'main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    concurrency: images
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm i sharp@0.35 --no-save --no-package-lock --no-audit --no-fund
+      - run: node scripts/pack-images.mjs 60
+        env:
+          GH_TOKEN: ${{ github.token }}

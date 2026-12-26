@@ -80,7 +80,7 @@ function shopifyRows(host, products, currency, { keep = () => true, lang = null 
 export async function fetchFx(base = 'HKD') {
   const j = await get(`https://open.er-api.com/v6/latest/${base}`, { json: true });
   if (j.result !== 'success') throw new Error('FX fetch failed: ' + JSON.stringify(j).slice(0, 200));
-  const want = ['HKD', 'SGD', 'MYR', 'TWD', 'PHP', 'USD', 'CNY', 'IDR', 'JPY', 'THB'];
+  const want = ['HKD', 'SGD', 'MYR', 'TWD', 'PHP', 'USD', 'CNY', 'IDR', 'JPY', 'THB', 'EUR'];
   const fx = { _source: 'open.er-api.com', _updated: j.time_last_update_utc };
   for (const c of want) if (j.rates[c]) fx[c] = 1 / j.rates[c]; // rates[c] = units of c per 1 HKD -> invert
   fx.HKD = 1;

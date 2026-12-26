@@ -1,24 +1,16 @@
 'use strict';
 // 每張卡的每日價格走勢：線圖（十字線＋提示）、升跌摘要、每日價格表。
-// 資料：data/history.json → { days: [...], s: { 'BP01-001_UR|en': [香港最低[], 香港中位[], 海外最低[]] } }
+// 資料：data/history.json → { days: [...], s: { 'BP01-001_UR|en': [香港最低[], 香港中位[], 海外最低[], 玩家放售最低[]] }（舊資料可能只有三個） }
 
 const History = (() => {
-  // 三個系列用固定次序的分類色（已用 dataviz 驗證器測試深色背景：色盲分辨、對比度全部通過）
+  // 四個系列用固定次序的分類色（已用 dataviz 驗證器測試深色背景：色盲分辨、對比度全部通過）
   const SERIES = [
     { name: T('香港最低'), color: '#338ced' },
     { name: T('香港中位數'), color: '#e76624' },
     { name: T('海外最低'), color: '#00a888' },
+    { name: T('玩家放售最低'), color: '#d28e05' },
   ];
-  let data = null;
-  let loading = null;
   let range = 30;
-
-  async function load() {
-    if (data) return data;
-    loading ||= fetch('data/history.json').then((r) => (r.ok ? r.json() : { days: [], s: {} })).catch(() => ({ days: [], s: {} }));
-    data = await loading;
-    return data;
-  }
 
   const fmtDay = (d) => d.slice(5).replace('-', '/');
   const pct = (a, b) => ((b - a) / a) * 100;
@@ -44,8 +36,8 @@ const History = (() => {
     const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
 
     // recessive grid: 3 ticks
-    const ticks = [lo, (lo + hi) / 2, hi];
-    let g = ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" class="hgrid"/><text x="${L - 6}" y="${y(t) + 4}" class="hax" text-anchor="end">${Math.round(conv(t))}</text>`).join('');
+    const ticks = [lo, (lo + hi) / 2, hi], gap = conv(hi) - conv(lo), dp = gap < 0.3 ? 2 : gap < 4 ? 1 : 0; // 幾毫子嘅卡：刻度要有小數，唔好三條都係 0
+    let g = ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" class="hgrid"/><text x="${L - 6}" y="${y(t) + 4}" class="hax" text-anchor="end">${conv(t).toFixed(dp)}</text>`).join('');
     g += `<text x="${x(0)}" y="${H - 6}" class="hax" text-anchor="${n === 1 ? 'middle' : 'start'}">${fmtDay(days[0])}</text>`;
     if (n > 1) g += `<text x="${x(n - 1)}" y="${H - 6}" class="hax" text-anchor="end">${fmtDay(days[n - 1])}</text>`;
 
@@ -103,7 +95,7 @@ const History = (() => {
   // ---------- public ----------
   async function render(id, el) {
     el.innerHTML = '<p class="hint">載入價格走勢…</p>';
-    const h = await load();
+    const h = await Pack.history(GAME, id);
     if (S.dlgCard !== id) return; // 用戶已經揀咗另一張卡
     const ser = h.s[`${id}|${S.lang}`];
     if (!ser) { el.innerHTML = `<h4>${T('價格走勢')}</h4><p class="hint">${T('暫時未有{l}價格記錄。', { l: LANG_LABEL[S.lang] })}</p>`; return; }
@@ -111,7 +103,7 @@ const History = (() => {
     const start = Math.max(0, h.days.length - range);
     const days = h.days.slice(start);
     const series = SERIES.map((s, k) => {
-      const d = ser[k].slice(start);
+      const d = (ser[k] || []).slice(start);
       let lastIdx = -1;
       d.forEach((v, i) => { if (v != null) lastIdx = i; });
       return { ...s, data: d, lastIdx };
@@ -133,25 +125,32 @@ const History = (() => {
       let p = null;
       for (let j = i - 1; j >= 0; j--) if (lo[j] != null) { p = lo[j]; break; }
       prevLo = p;
-      return `<tr><td>${d}</td><td>${lo[i] == null ? '—' : money(lo[i])}</td><td>${changeHTML(prevLo, lo[i])}</td><td>${ser[1][i] == null ? '—' : money(ser[1][i])}</td><td>${ser[2][i] == null ? '—' : money(ser[2][i])}</td></tr>`;
+      return `<tr><td>${d}</td><td>${lo[i] == null ? '—' : money(lo[i])}</td><td>${changeHTML(prevLo, lo[i])}</td><td>${ser[1][i] == null ? '—' : money(ser[1][i])}</td><td>${ser[2][i] == null ? '—' : money(ser[2][i])}</td><td>${ser[3]?.[i] == null ? '—' : money(ser[3][i])}</td></tr>`;
     }).join('');
 
     el.innerHTML = `
       <div class="hHead">
         <h4>價格走勢</h4>
-        <div class="hRange modeSwitch">${[30, 90, 180].map((r) => `<button type="button" data-hrange="${r}" class="${r === range ? 'active' : ''}">${T('{n} 日', { n: r })}</button>`).join('')}</div>
+        <div class="hRange seg">${[30, 90, 180].map((r) => `<button type="button" data-hrange="${r}" class="${r === range ? 'on' : ''}">${T('{n} 日', { n: r })}</button>`).join('')}</div>
       </div>
-      <p class="hSummary">${cur != null ? `${T('香港最低價')} <b>${money(cur)}</b> (${h.days[ci]}) ${changeHTML(prev, cur)}` : T('香港暫無有貨報價')}
-        ${vis.length > 1 ? `<span class="hint">· ${T('{n} 日內最低 {lo}／最高 {hi}', { n: range, lo: money(Math.min(...vis)), hi: money(Math.max(...vis)) })}</span>` : ''}</p>
+      <p class="hSummary">${cur != null ? `${T('香港最低價')} <b>${money(cur)}</b> <span class="hint">（${+h.days[ci].slice(5, 7)}/${+h.days[ci].slice(8)}）</span> ${changeHTML(prev, cur)}${offers(id, false, true).some((o) => o.region !== 'overseas' && o.inStock) ? '' : ` <span class="hint">${T('（全部缺貨，顯示卡舖標價）')}</span>`}` : T('香港暫無有貨報價')}
+        ${vis.length > 1 ? `<span class="hint rng">${T('{n} 日內最低 {lo}／最高 {hi}', { n: range, lo: money(Math.min(...vis)), hi: money(Math.max(...vis)) })}</span>` : ''}</p>
       ${series.length > 1 ? `<div class="hLegend">${series.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div>` : ''}
       ${geom ? `<div class="hChart">${geom.svg}<div class="htip" hidden></div></div>` : ''}
       ${recorded < 2 ? `<p class="hint">${T('已記錄 {n} 日。每次價格更新都會記低當日價錢，走勢會逐日累積。', { n: recorded })}</p>` : ''}
       <details class="hTable"><summary>${T('每日價格表（{n} 日）', { n: rows.length })}</summary>
-        <table class="priceTable"><thead><tr><th>日期</th><th>香港最低</th><th>升跌</th><th>香港中位數</th><th>海外最低</th></tr></thead><tbody>${tableRows}</tbody></table>
+        <table class="priceTable"><thead><tr><th>日期</th><th>香港最低</th><th>升跌</th><th>香港中位數</th><th>海外最低</th><th>玩家放售最低</th></tr></thead><tbody>${tableRows}</tbody></table>
       </details>`;
     if (geom) bindHover(el.querySelector('.hChart'), days, series, geom);
     el.querySelectorAll('[data-hrange]').forEach((b) => b.addEventListener('click', () => { range = Number(b.dataset.hrange); render(id, el); }));
   }
 
-  return { render, load };
+  // 淨係畫線圖（我的卡冊總值）
+  function line(el, days, name, data) {
+    const series = [{ name, color: SERIES[0].color, data, lastIdx: data.length - 1 }];
+    const geom = chartSVG(days, series, Math.max(300, Math.min(900, Math.round(el.clientWidth || 560))));
+    el.innerHTML = `<div class="hChart">${geom.svg}<div class="htip" hidden></div></div>`;
+    bindHover(el.firstChild, days, series, geom);
+  }
+  return { render, line };
 })();

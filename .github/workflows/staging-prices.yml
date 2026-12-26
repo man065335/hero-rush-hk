@@ -1,19 +1,35 @@
-name: Daily staging prices
+name: Copy prices to staging
 
-# 測試網站（staging）每日自動更新一次價錢。GitHub 嘅定時功能只喺主分支行到，所以由呢度觸發。
-# 唔會改主分支任何內容。
+# 正式場每次更新完價錢，將同一份資料抄去測試網站（staging）。測試網站唔會自己再去抓卡舖，費事同一日抓人哋兩次。
 on:
-  schedule:
-    - cron: '15 21 * * *' # 香港時間 05:15（GitHub 可能遲幾個鐘先開始）
-  workflow_dispatch: # 手動試行只做輕量更新
+  workflow_run:
+    workflows: [Update prices]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
-  actions: write
+  contents: write
+
+concurrency: copy-to-staging
 
 jobs:
-  trigger:
+  copy:
     runs-on: ubuntu-latest
     steps:
-      - run: gh workflow run update-prices.yml --ref staging -R "$GITHUB_REPOSITORY" -f light=${{ github.event_name == 'workflow_dispatch' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v5
+        with:
+          ref: staging
+      - name: Copy data from main
+        run: |
+          git config user.name "price-bot"
+          git config user.email "price-bot@users.noreply.github.com"
+          git fetch --depth 1 origin main
+          git checkout FETCH_HEAD -- data hero-rush/card sitemap.xml
+          git diff --cached --quiet && exit 0
+          git commit -m "Copy prices from main $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do
+            git pull --rebase origin staging && git push origin HEAD:staging && exit 0
+            sleep 5
+          done
+          exit 1

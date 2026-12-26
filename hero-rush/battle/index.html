@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>同電腦打 Hero Rush（試用）· TCG單卡格價網</title>
+<meta name="description" content="用你自己砌嘅 Hero Rush 牌組同電腦對戰，免費，全部喺你部機計，唔使登入。">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#b31217">
+<link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<script src="/js/theme.js"></script>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/theme.css">
+<link rel="stylesheet" href="/css/battle.css">
+</head>
+<body class="bt">
+<header class="btTop">
+  <a class="btBack" href="/hero-rush/#view=deck" title="返去牌組" aria-label="返去牌組"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1 id="ttl">同電腦打（試用）</h1>
+  <button id="uiLang" class="btIco" type="button">EN</button>
+  <button id="more" class="btIco" type="button" hidden title="選單" aria-label="選單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</header>
+
+<main id="setup" class="btSetup">
+  <p id="loading" class="hint">載入中…</p>
+  <div id="form" hidden>
+    <div id="resume" class="btBox btResume" hidden><p></p><div class="btBtns"><button class="primary" id="goOn" type="button">繼續上一局</button><button id="drop" type="button">唔要</button></div></div>
+    <section class="btBox"><h2>你用邊副牌</h2><div id="mine" class="btDecks" role="radiogroup" data-noi18n></div></section>
+    <section class="btBox"><h2>電腦用邊副牌</h2><div id="foe" class="btDecks" role="radiogroup" data-noi18n></div></section>
+    <section class="btBox"><h2>難度</h2><div class="btSeg" id="lv" role="radiogroup"><button type="button" role="radio" data-lv="1">普通</button><button type="button" role="radio" data-lv="2">難</button></div></section>
+    <p id="warn" class="btWarn" hidden></p>
+    <button class="primary btGo" id="go" type="button">開始對戰</button>
+    <details class="btBox btRules"><summary>點玩？規則重點</summary>
+      <ul>
+        <li>先攞到 9 分就贏。對面戰區有空位就叫「破綻」，打中一次攞 1 分。對手卡組冇卡，你都贏。</li>
+        <li>每回合抽 2 張。之後可以：放 1 張手牌落基地（再抽 1 張）、號召最多 3 張角色、移動角色、用效果。</li>
+        <li>Lv3 或以下免費號召。Lv4 或以上要撤退場上嘅卡，Lv 合共要啱啱好；基地嘅蓋卡每張當 Lv1。</li>
+        <li>攻擊距離（R）由自己企嘅位計：先鋒打對面先鋒要 1，打側翼要 2，打後衛要 3。企後一格就要多 1。</li>
+        <li>攻擊次序係先鋒、側翼、後衛。戰力高嗰個贏，一樣就兩個都撤退。</li>
+      </ul>
+      <p class="hint">規則按官方綜合規則書 1.04 版寫。呢個係非官方試玩，同出版商冇關係；官方有任何裁定，以官方為準。</p>
+    </details>
+    <p class="hint">全部喺你部機計，唔使登入，唔會上載你嘅牌組。電腦睇唔到你嘅手牌。</p>
+  </div>
+</main>
+
+<main id="table" class="btTable" hidden>
+  <div class="btBoard">
+    <section class="side foe" data-p="1"></section>
+    <button id="msg" class="btMsg" type="button" data-noi18n></button>
+    <section class="side me" data-p="0"></section>
+    <div id="hand" class="btHand" data-noi18n></div>
+    <div id="bar" class="btBar" data-noi18n></div>
+  </div>
+  <aside class="btLog"><h2>對戰紀錄</h2><ol id="log" data-noi18n></ol></aside>
+</main>
+
+<dialog id="dlg" class="btDlg"><div id="dlgIn"></div></dialog>
+<div id="toast" class="toast" role="status"></div>
+<script src="/js/games.js"></script>
+<script src="/js/i18n.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/battle/core.js"></script>
+<script src="/js/battle/fx.js"></script>
+<script src="/js/battle/ai.js"></script>
+<script src="/js/battle/table.js"></script>
+<script src="/js/battle/play.js"></script>
+</body>
+</html>

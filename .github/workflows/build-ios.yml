@@ -1,0 +1,82 @@
+name: Build iOS app
+# 雲端 Mac 編譯，全部喺一部機做（GitHub 嘅 Mac 好難排，要兩部會更加耐）。simulator = 喺 iPhone 模擬器逐頁撳同影相；device = 未簽名嘅 IPA（要 Apple 開發者帳戶簽名先可以正式裝入 iPhone）
+on:
+  push:
+    branches: [staging]
+    paths: ['mobile/**', '.github/workflows/build-ios.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: mobile
+      # 只係改測試就唔使重新編譯
+      - uses: actions/cache/restore@v4
+        id: app
+        with:
+          path: mobile/out
+          key: ios-both-${{ hashFiles('mobile/App.js', 'mobile/index.js', 'mobile/app.json', 'mobile/package-lock.json', 'mobile/src/**', 'mobile/assets/**') }}
+      - uses: actions/setup-node@v5
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Build
+        if: steps.app.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          npm ci --no-audit --no-fund
+          npx expo prebuild -p ios --no-install
+          (cd ios && pod install) | tail -5
+          WS=$(ls -d ios/*.xcworkspace); NAME=$(basename "$WS" .xcworkspace); echo "$WS"
+          build() { # 名 sdk 其他設定
+            local out=$1 sdk=$2; shift 2
+            xcodebuild -workspace "$WS" -scheme "$NAME" -configuration Release -sdk "$sdk" -derivedDataPath dd "$@" build > "$RUNNER_TEMP/build.log" 2>&1 \
+              || { grep -E "error:|\*\* BUILD" "$RUNNER_TEMP/build.log" | head -40; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+            mkdir -p out/Payload
+            cp -R dd/Build/Products/Release-$sdk/*.app out/Payload/App.app
+            (cd out && zip -qry "$out" Payload && rm -r Payload && ls -la)
+          }
+          build cardprice-ios-unsigned.ipa iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          build app.zip iphonesimulator ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
+      # 編譯完即刻存低：之後測試失敗都唔使重新編譯
+      - uses: actions/cache/save@v4
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          path: mobile/out
+          key: ${{ steps.app.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cardprice-ios-unsigned-ipa
+          path: mobile/out/cardprice-ios-unsigned.ipa
+          overwrite: true
+      # 新功能先試，影咗嘅相即刻上載，唔使等成個巡查做完
+      - name: Try the new features
+        run: bash test/ios.sh play
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-screenshots-play
+          path: mobile/shots/
+          overwrite: true
+      - name: Walk through the app
+        if: ${{ !cancelled() }}
+        run: bash test/ios.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-screenshots
+          path: mobile/shots/
+          overwrite: true

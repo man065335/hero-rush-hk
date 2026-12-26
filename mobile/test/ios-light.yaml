@@ -1,0 +1,614 @@
+appId: hk.cardprice.native.test
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "熱門單卡"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "01-home"
+- swipe:
+    start: 50%, 78%
+    end: 50%, 25%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "02-home-hot"
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
+    duration: 900
+- tapOn:
+    text: "升跌榜"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "升得最多"
+    timeout: 30000
+- tapOn:
+    text: "Gundam"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "02b-movers"
+- tapOn:
+    text: "出圖分享"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "02c-share-preview"
+- tapOn:
+    text: "分享"
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "02d-share-sheet"
+- tapOn:
+    text: "關閉彈出式視窗|dismiss popup"
+- waitForAnimationToEnd:
+    timeout: 4000
+# 雲端 Mac 慢嗰陣，系統分享頁試過撳一次未收起：仲喺度就再撳
+- runFlow:
+    when:
+      visible: "關閉彈出式視窗|dismiss popup"
+    commands:
+      - tapOn: "關閉彈出式視窗|dismiss popup"
+- tapOn:
+    text: "關閉"
+    index: 1
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "02e-after-share"
+- tapOn:
+    id: "BackButton"
+    optional: true
+- tapOn:
+    text: "發售日曆"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: ".*年 .*月"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "02f-calendar"
+- swipe:
+    start: 50%, 78%
+    end: 50%, 25%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "02g-calendar-2"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "香港卡舖"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "皇巢.*"
+    timeout: 30000
+- takeScreenshot: "02h-shops"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "選單.*"
+- extendedWaitUntil:
+    visible: "私隱政策"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "02i-menu-home"
+- tapOn:
+    text: "回報問題"
+- extendedWaitUntil:
+    visible: "傳送"
+    timeout: 20000
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "比價, tab.*"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "03-market"
+- tapOn:
+    text: "篩選"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "04-filter"
+- tapOn:
+    point: "50%,8%"
+- tapOn:
+    text: "選單.*"
+- extendedWaitUntil:
+    visible: "私隱政策"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "04b-menu-market"
+- tapOn:
+    text: "發售日曆"
+- extendedWaitUntil:
+    visible: ".*年 .*月"
+    timeout: 30000
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "搜尋卡名、編號或系列"
+- inputText: "BP01-001"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "05-search-keyboard"
+- pressKey: Enter
+- tapOn:
+    text: "加入牌組"
+    index: 0
+- tapOn:
+    text: "加入購物車"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "06-added"
+- tapOn:
+    text: "BP01-001 .*"
+    index: 0
+- extendedWaitUntil:
+    visible: "收藏"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "07-card"
+- tapOn:
+    text: "我有呢張"
+- extendedWaitUntil:
+    visible: "儲存"
+    timeout: 30000
+- tapOn:
+    text: "每張買入價.*"
+    index: 1
+- inputText: "100"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "07b-own-sheet"
+# 唔用 retryTapIfNoChange：多撳一下會撳中後面嘅卡
+- tapOn: "儲存"
+- runFlow:
+    when:
+      visible: "儲存"
+    commands:
+      - tapOn: "儲存"
+- extendedWaitUntil:
+    visible: "我有 1 張"
+    timeout: 30000
+- tapOn:
+    text: "減價通知"
+- tapOn:
+    text: "跌到呢個價.*"
+    index: 1
+- eraseText: 8
+# 面板入面嘅錯誤提示要見到，唔可以俾面板遮住（提示得 2.6 秒，雲端 Mac 慢，所以影咗相先、唔強制）
+- tapOn: "儲存"
+- takeScreenshot: "07b2-sheet-message"
+- extendedWaitUntil:
+    visible: "請填目標價"
+    timeout: 3000
+    optional: true
+- tapOn:
+    text: "跌到呢個價.*"
+    index: 1
+- inputText: "999"
+- takeScreenshot: "07c-alert-sheet"
+# 唔用 retryTapIfNoChange：多撳一下會撳中後面嘅卡
+- tapOn: "儲存"
+- runFlow:
+    when:
+      visible: "儲存"
+    commands:
+      - tapOn: "儲存"
+- tapOn:
+    text: "Allow|允許"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "07d-alert-banner"
+- extendedWaitUntil:
+    visible: "減價通知 HK.*"
+    timeout: 30000
+- swipe:
+    start: 50%, 78%
+    end: 50%, 25%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "08-card-chart"
+- swipe:
+    start: 50%, 78%
+    end: 50%, 25%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "08b-card-sell"
+- swipe:
+    start: 50%, 78%
+    end: 50%, 25%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "09-card-offers"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "交易, tab.*"
+- extendedWaitUntil:
+    visible: "私訊賣家"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "10-trade"
+- tapOn:
+    text: "篩選"
+- extendedWaitUntil:
+    visible: "地區.*"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "10b-trade-filter"
+- tapOn:
+    point: "50%,8%"
+- tapOn:
+    text: "加入購物車"
+    index: 0
+- tapOn:
+    text: "私訊賣家"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 4000
+# 頭一個帖好長嗰陣，個掣喺底部選單後面，會撳中「比價」：返去交易區、捲上去再撳
+- runFlow:
+    when:
+      notVisible: "登入 ID 或電郵"
+    commands:
+      - tapOn:
+          text: "交易, tab.*"
+      - swipe:
+          start: 50%, 78%
+          end: 50%, 25%
+          duration: 900
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - tapOn:
+          text: "私訊賣家"
+          index: 0
+- extendedWaitUntil:
+    visible: "登入 ID 或電郵"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "11-login"
+- tapOn:
+    text: "登入 ID 或電郵"
+    index: 1
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "12-login-keyboard"
+- tapOn:
+    id: "BackButton"
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: "購物車 .*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "13-cart"
+- tapOn:
+    text: "結算.*"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "逐個賣家聯絡.*"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "14-checkout"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "牌組, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "15-deck"
+- swipe:
+    start: 50%, 78%
+    end: 50%, 25%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "15b-deck-2"
+- tapOn:
+    text: "我的, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "16-me"
+- tapOn:
+    text: "我的卡冊.*"
+- extendedWaitUntil:
+    visible: "總值.*"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "16a-collection"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "瀏覽紀錄"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "16b-seen"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "齊卡進度"
+- extendedWaitUntil:
+    visible: "BP01 .* / .*"
+    timeout: 30000
+- takeScreenshot: "16c-sets"
+- tapOn:
+    text: "BP01 .* / .*"
+- extendedWaitUntil:
+    visible: "一鍵徵求欠嘅卡"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "16d-set-missing"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "成交紀錄"
+- extendedWaitUntil:
+    visible: "登入之後先可以睇成交紀錄"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "16e-deals-logged-out"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "信箱.*"
+- extendedWaitUntil:
+    visible: "登入之後先可以睇訊息"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "17-messages-logged-out"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: ".*設定.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "18-settings"
+- scrollUntilVisible:
+    element:
+      text: "睇下相片水印效果"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "睇下相片水印效果"
+- extendedWaitUntil:
+    visible: "水印示範圖"
+    timeout: 40000
+- takeScreenshot: "18b-watermark"
+- tapOn:
+    text: "關閉"
+    index: 1
+- scrollUntilVisible:
+    element:
+      text: "回報問題"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "回報問題"
+- extendedWaitUntil:
+    visible: "傳送"
+    timeout: 20000
+- takeScreenshot: "18c-report"
+- tapOn:
+    id: "BackButton"
+- scrollUntilVisible:
+    element:
+      text: "特大"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "特大"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "18d-settings-xl"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "主頁, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "18e-home-xl"
+- tapOn:
+    text: "我的, tab.*"
+- tapOn:
+    text: ".*設定.*"
+- scrollUntilVisible:
+    element:
+      text: "標準"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "標準"
+- scrollUntilVisible:
+    element:
+      text: "背景色 米色"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "背景色 米色"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "19-theme"
+- tapOn:
+    text: "背景色 深綠"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "20-theme"
+- tapOn:
+    text: "背景色 深藍"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "21-theme"
+- tapOn:
+    id: "BackButton"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "22-me-navy"
+- tapOn:
+    text: "比價, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "22b-market-navy"
+- tapOn:
+    text: "我的, tab.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "22c-me-navy"
+- tapOn:
+    text: ".*設定.*"
+- tapOn:
+    text: "背景色 跟手機設定"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "23-theme-auto"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "切換遊戲.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "24-games"
+- tapOn:
+    text: "Pokémon TCG"
+- tapOn:
+    text: "比價, tab.*"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "24b-pokemon-ja"
+- tapOn:
+    text: "M.* 盒價"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "24c-pokemon-box"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "英文.*"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "24d-pokemon-en"
+# 新遊戲：連最大嗰隻（WS 六萬幾張）都要開到
+- tapOn:
+    text: "切換遊戲.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: "UNION ARENA"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "24e-union-arena"
+- tapOn:
+    text: "切換遊戲.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: "Disney Lorcana TCG"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "24f-lorcana"
+- tapOn:
+    text: "切換遊戲.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- scrollUntilVisible:
+    element:
+      text: "GODZILLA CARD GAME"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "GODZILLA CARD GAME"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 90000
+- tapOn:
+    text: "英文.*"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "24f2-godzilla-en"
+- tapOn:
+    text: "切換遊戲.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: "Yu-Gi-Oh! OCG"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "24g-yugioh"
+- tapOn:
+    text: "切換遊戲.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: "Wei.*Schwarz"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "24h-weiss-schwarz"
+- tapOn:
+    text: "AZL/S139-001 .*"
+    index: 0
+- extendedWaitUntil:
+    visible: "收藏"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: "24i-ws-card"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: "切換遊戲.*"
+- tapOn:
+    text: "GUNDAM CARD GAME"
+- tapOn:
+    text: "比價, tab.*"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "25-gundam"
