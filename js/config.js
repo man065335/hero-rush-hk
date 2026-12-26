@@ -13,7 +13,7 @@ if (/^(?!herorushcardprice-hk\.pages\.dev$).+\.herorushcardprice-hk\.pages\.dev$
   Object.assign(window.HR_CONFIG, {
     supabaseUrl: 'https://isrlzvoplebmtryzaedl.supabase.co',
     supabaseAnonKey: 'sb_publishable_CQXPxUFmclNefp2RhJDjKA_GHSJeBu5',
-    turnstileSiteKey: '', // 測試場網址未加入 Turnstile
+    turnstileSiteKey: '1x00000000000000000000AA', // Cloudflare 官方測試金鑰，一定過：https://developers.cloudflare.com/turnstile/troubleshooting/testing/
   });
 }
 
