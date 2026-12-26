@@ -114,10 +114,10 @@ jobs:
           done
           exit 1
 
-  # 新卡圖縮細打包，等 Worker 放入 R2
+  # 新卡圖縮細打包，等 Worker 放入 R2。淨係正式場做，測試場抄正式場嘅資料（staging-prices.yml）
   images:
     needs: more-games
-    if: ${{ !cancelled() && needs.more-games.result != 'skipped' && github.ref_name == 'staging' }}
+    if: ${{ !cancelled() && needs.more-games.result != 'skipped' && github.ref_name == 'main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     concurrency: images
