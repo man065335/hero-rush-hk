@@ -66,6 +66,9 @@ jobs:
           name: cardprice-ios-unsigned-ipa
           path: mobile/out/cardprice-ios-unsigned.ipa
           overwrite: true
+      # 俾人裝嗰個版本：真係開一次，睇下連唔連到正式場
+      - name: Open the version for people
+        run: bash test/ios.sh prod
       # 新功能先試，影咗嘅相即刻上載，唔使等成個巡查做完
       - name: Try the new features
         run: bash test/ios.sh play

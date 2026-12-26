@@ -1,0 +1,44 @@
+appId: hk.cardprice.native.test
+---
+# 俾人裝嗰個版本（連正式場）：開得到、有卡、交易區載入到、冇測試用嘅掣、登入頁開得到。淨係睇，唔會送出任何嘢
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "熱門單卡"
+    timeout: 60000
+- tapOn:
+    text: "比價, tab.*"
+- extendedWaitUntil:
+    visible: ".*張卡（.*"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "40-prod-market"
+- tapOn:
+    text: "交易, tab.*"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: "41-prod-trade"
+- assertNotVisible: "交易區暫時載入唔到.*"
+- tapOn:
+    text: "我的, tab.*"
+- tapOn:
+    text: ".*設定.*"
+- scrollUntilVisible:
+    element:
+      text: "版本 .*"
+    direction: DOWN
+    timeout: 40000
+- takeScreenshot: "42-prod-version"
+- assertNotVisible: "試真人驗證.*"
+- tapOn:
+    id: "BackButton"
+- tapOn:
+    text: ".*登入／註冊.*"
+- extendedWaitUntil:
+    visible: "登入 ID 或電郵"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "43-prod-login"
